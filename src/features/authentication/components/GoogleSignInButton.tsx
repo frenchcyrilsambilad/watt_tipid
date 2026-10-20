@@ -35,7 +35,6 @@ export const GoogleSignInButton: FC = (): ReactElement => {
           theme="outline"
           size="large"
           shape="rectangular"
-          width="100%"
           text="continue_with"
           logo_alignment="center"
         />
