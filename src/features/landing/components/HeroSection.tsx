@@ -38,18 +38,17 @@ export const HeroSection: FC<HeroSectionProps> = ({
         <div className="flex-1 space-y-6">
           <SectionBadge className="px-5 py-2 gap-2">
             <Leaf />
-            WattTipid · GenAI-Powered · For Filipino Households
+            WattTipid · Capstone Prototype
           </SectionBadge>
 
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight text-foreground leading-tight">
-            Cut Your <span className="text-primary">Electricity Bill</span> —
-            The Smart Way
+            Understand Your <span className="text-primary">Electricity Use</span>
           </h1>
 
           <p className="text-muted-foreground text-base md:text-lg max-w-xl leading-relaxed">
-            WattTipid helps Filipino households track appliance usage, estimate
-            monthly bills, and get personalized AI recommendations to save on
-            every VECO statement.
+            A University of Cebu Main Campus capstone prototype that helps Filipino
+            households record appliance usage, estimate monthly electricity costs,
+            and explore AI suggestions for saving energy.
           </p>
 
           <div className="flex flex-col sm:flex-row items-center gap-4 pt-2">
@@ -57,7 +56,7 @@ export const HeroSection: FC<HeroSectionProps> = ({
               onClick={onRegisterClick}
               className="w-full sm:w-auto font-semibold text-md px-6 py-8 rounded-2xl gap-2 shadow-lg"
             >
-              Start Saving Free
+              Try WattTipid
               <ArrowRight />
             </Button>
 
@@ -72,20 +71,20 @@ export const HeroSection: FC<HeroSectionProps> = ({
 
           <div className="grid grid-cols-3 pt-10 border-t border-muted-foreground/20 mt-12">
             <div>
-              <p className="text-2xl font-bold text-primary">₱500+</p>
+              <p className="text-2xl font-bold text-primary">Track</p>
               <p className="text-xs text-muted-foreground/80">
-                avg monthly savings
+                appliance usage
               </p>
             </div>
             <div>
-              <p className="text-2xl font-bold text-primary">12K+</p>
+              <p className="text-2xl font-bold text-primary">Estimate</p>
               <p className="text-xs text-muted-foreground/80">
-                households served
+                monthly costs
               </p>
             </div>
             <div>
-              <p className="text-2xl font-bold text-primary">4.9★</p>
-              <p className="text-xs text-muted-foreground/80">user rating</p>
+              <p className="text-2xl font-bold text-primary">Explore</p>
+              <p className="text-xs text-muted-foreground/80">AI suggestions</p>
             </div>
           </div>
         </div>

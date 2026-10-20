@@ -42,10 +42,14 @@ export const DashboardMockup: FC = (): ReactElement => {
           variant="outline"
           className="h-auto gap-2 px-3 py-1 rounded-full bg-chart-1/20 text-xs text-primary border-primary/10"
         >
-          <span className="h-1.5 w-1.5 rounded-full bg-chart-2 animate-pulse" />{" "}
-          Live
+          <span className="h-1.5 w-1.5 rounded-full bg-chart-2" />{" "}
+          Sample Data
         </Badge>
       </div>
+
+      <p className="text-xs text-muted-foreground mb-4">
+        Illustrative figures only. Your dashboard uses your appliance details.
+      </p>
 
       <div className="grid grid-cols-2 gap-3.5 mb-5">
         <div className="bg-[#eef7ee] border border-emerald-100/60 p-4 rounded-2xl">
@@ -119,11 +123,10 @@ export const DashboardMockup: FC = (): ReactElement => {
         </div>
         <div>
           <p className="text-xxxs font-extrabold text-emerald-700 uppercase tracking-wider">
-            AI Tip
+            Example AI Tip
           </p>
           <p className="text-xs text-muted-foreground/70 font-medium mt-0.5 leading-snug">
-            Raise AC to 26°C to save{" "}
-            <span className="text-emerald-700 font-bold">₱456/mo</span>
+            Review your air conditioner&apos;s usage hours for possible energy savings.
           </p>
         </div>
       </div>

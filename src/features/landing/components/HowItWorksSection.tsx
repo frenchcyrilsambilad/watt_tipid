@@ -7,22 +7,22 @@ const STEPS: StepItem[] = [
     number: "01",
     title: "Register your appliances",
     description:
-      "Enter each appliance, its wattage, and your average daily hours of use. WattTipid supports common Philippine household appliances with pre-filled defaults.",
-    bullets: ["Takes under 5 minutes", "Pre-filled wattage database"],
+      "Add your appliances with their wattage and average daily hours of use. Update these details when your household habits change.",
+    bullets: ["Your appliance details", "Daily usage hours"],
   },
   {
     number: "02",
     title: "Get your energy report",
     description:
-      "Your personalised dashboard shows estimated monthly kWh, projected bill, and a breakdown by appliance category — all updated in real time.",
-    bullets: ["Live calculations", "VECO rate support"],
+      "Review estimated monthly kWh, projected electricity costs, and consumption by appliance category. Costs use the electricity rate in your settings.",
+    bullets: ["Estimated consumption", "Configurable electricity rate"],
   },
   {
     number: "03",
-    title: "Follow your AI roadmap",
+    title: "Explore energy-saving suggestions",
     description:
-      "WattTipid ranks savings opportunities by potential impact. Follow the highest-leverage changes first and watch your estimated bill drop month over month.",
-    bullets: ["Ranked by savings", "Effort difficulty rating"],
+      "Ask the AI advisor about your appliance usage and review saving tips. Compare suggestions with your household needs before making changes.",
+    bullets: ["AI chat", "Appliance saving tips"],
   },
 ];
 
@@ -32,7 +32,7 @@ export const HowItWorksSection: FC = (): ReactElement => {
       <div className="mx-auto max-w-7xl px-10 py-28">
         <SectionHeader
           badge="How WattTipid Works"
-          title="From signup to savings in three steps"
+          title="From appliance details to energy insights"
           align="center"
         />
 
@@ -48,22 +48,22 @@ export const HowItWorksSection: FC = (): ReactElement => {
       <div className="bg-linear-to-r from-emerald-900 to-primary text-background py-16">
         <div className="mx-auto max-w-7xl px-6 grid grid-cols-2 lg:grid-cols-4 gap-8 text-center">
           <div>
-            <p className="text-4xl font-extrabold">₱520</p>
-            <p className="text-sm mt-1">avg. monthly savings per household</p>
+            <p className="text-2xl font-extrabold">Appliances</p>
+            <p className="text-sm mt-1">Record wattage and daily use</p>
           </div>
           <div>
-            <p className="text-4xl font-extrabold">12,000+</p>
-            <p className="text-sm mt-1">Filipino families using WattTipid</p>
+            <p className="text-2xl font-extrabold">Estimates</p>
+            <p className="text-sm mt-1">Review projected kWh and costs</p>
           </div>
           <div>
-            <p className="text-4xl font-extrabold">25%</p>
+            <p className="text-2xl font-extrabold">AI guidance</p>
             <p className="text-sm mt-1">
-              average reduction in carbon footprint
+              Explore energy-saving ideas
             </p>
           </div>
           <div>
-            <p className="text-4xl font-extrabold">4.9 / 5</p>
-            <p className="text-sm mt-1">user satisfaction rating</p>
+            <p className="text-2xl font-extrabold">Capstone</p>
+            <p className="text-sm mt-1">University of Cebu Main Campus</p>
           </div>
         </div>
       </div>

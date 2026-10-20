@@ -5,17 +5,17 @@ import {
   TrendingDown,
   Award,
   Shield,
-  Leaf,
+  Settings2,
 } from "lucide-react";
 import { SectionHeader } from "./SectionHeader";
 import { FeatureCard, FeatureItem } from "./FeatureCard";
 
 const FEATURES: FeatureItem[] = [
   {
-    title: "Real-Time Monitoring",
+    title: "Appliance Consumption Estimates",
     tag: "Dashboard",
     description:
-      "Track electricity usage across every appliance. Watch your kWh and projected bill update as you add or change usage patterns.",
+      "Record appliance wattage and daily usage to calculate estimated kWh and monthly electricity costs.",
     icon: <ChartNoAxesColumn className="h-5 w-5" />,
   },
   {
@@ -26,32 +26,32 @@ const FEATURES: FeatureItem[] = [
     icon: <MessageSquare className="h-5 w-5" />,
   },
   {
-    title: "Bill Reduction Engine",
+    title: "Appliance Saving Tips",
     tag: "Savings",
     description:
-      "Ranked, effort-sorted recommendations show exactly which habit changes will shave the most off your next VECO statement.",
+      "Review appliance suggestions with estimated savings and effort levels to explore changes that fit your household.",
     icon: <TrendingDown className="h-5 w-5" />,
   },
   {
     title: "Energy Saving Score",
-    tag: "Benchmarking",
+    tag: "Overview",
     description:
-      "Your household gets a 0–100 score benchmarked against Philippine averages. Watch it climb as you implement suggestions.",
+      "View the prototype’s consumption-based score alongside your appliance totals and monthly estimates.",
     icon: <Award className="h-5 w-5" />,
   },
   {
-    title: "Private by Design",
-    tag: "Security",
+    title: "Your Household Account",
+    tag: "Account",
     description:
-      "Your household data is encrypted and never sold or shared. You stay in control of what you share and when.",
+      "Create an account with email verification to save appliance details and return to your household dashboard.",
     icon: <Shield className="h-5 w-5" />,
   },
   {
-    title: "Carbon Footprint",
-    tag: "Sustainability",
+    title: "Electricity Rate Settings",
+    tag: "Settings",
     description:
-      "See the environmental impact of your consumption alongside your peso savings. Good for your wallet and the planet.",
-    icon: <Leaf className="h-5 w-5" />,
+      "Set your electricity rate in pesos per kWh so cost estimates reflect the rate you choose.",
+    icon: <Settings2 className="h-5 w-5" />,
   },
 ];
 
@@ -61,8 +61,8 @@ export const FeaturesSection: FC = (): ReactElement => {
       <div className="mx-auto max-w-7xl px-6">
         <SectionHeader
           badge="Platform Features"
-          title="Everything your household needs to spend less on electricity"
-          subtitle="Built specifically for Philippine households and VECO billing cycles."
+          title="Tools to explore your household electricity use"
+          subtitle="Record your appliances, review estimates, and explore AI guidance in one prototype."
         />
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">

@@ -1,5 +1,5 @@
 import { FC, ReactElement } from "react";
-import { MoveRight   } from "lucide-react";
+import { MoveRight } from "lucide-react";
 import { SectionBadge } from "./SectionBadge";
 import { Button } from "@/components/ui/button";
 
@@ -20,16 +20,16 @@ export const CTASection: FC<CTASectionProps> = ({
   return (
     <section className="py-20 bg-chart-1/5 border-t border-b border-muted">
       <div className="mx-auto max-w-7xl px-6 text-center space-y-6">
-        <SectionBadge>Free to Get Started</SectionBadge>
+        <SectionBadge>Explore the Prototype</SectionBadge>
 
         <h2 className="text-3xl md:text-5xl font-extrabold tracking-tight leading-tight max-w-2xl mx-auto">
-          Your next VECO bill could be{" "}
-          <span className="text-primary">₱500 lighter</span>
+          Get to know your household&apos;s{" "}
+          <span className="text-primary">electricity use</span>
         </h2>
 
         <p className="text-muted-foreground text-sm md:text-base max-w-xl mx-auto leading-relaxed">
-          Join over 12,000 Filipino households that have already reduced their
-          electricity costs. No hardware required.
+          Try the WattTipid capstone prototype. Add your appliances, review
+          estimated costs, and explore AI suggestions.
         </p>
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
@@ -37,7 +37,7 @@ export const CTASection: FC<CTASectionProps> = ({
             onClick={onRegisterClick}
             className="w-full sm:w-auto text-base font-semibold p-8 rounded-2xl flex items-center justify-center gap-2 shadow-lg"
           >
-            Create Your Free Account
+            Create Your Account
             <MoveRight className="w-4 h-4" />
           </Button>
 
@@ -51,7 +51,7 @@ export const CTASection: FC<CTASectionProps> = ({
         </div>
 
         <p className="text-xs text-muted-foreground/50 pt-2">
-          No credit card needed · Works with any Philippine electricity provider
+          Estimates use the appliance details and electricity rate you provide.
         </p>
       </div>
     </section>

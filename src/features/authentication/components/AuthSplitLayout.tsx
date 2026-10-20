@@ -23,19 +23,19 @@ interface AuthSplitLayoutProps {
 }
 
 const FEATURES = [
-  { icon: TrendingDown, text: "Average ₱520 saved per household monthly" },
-  { icon: Leaf, text: "Reduces carbon footprint by up to 25%" },
+  { icon: TrendingDown, text: "Estimate monthly appliance consumption and costs" },
+  { icon: Leaf, text: "Explore ways to reduce unnecessary electricity use" },
   {
     icon: MessageSquare,
-    text: "24/7 AI advisor in Filipino-friendly language",
+    text: "Ask the AI advisor about your appliance usage",
   },
-  { icon: Shield, text: "Your data stays private and encrypted" },
+  { icon: Shield, text: "Email verification for account registration" },
 ];
 
 const STATS = [
-  { value: "12K+", label: "households" },
-  { value: "₱520", label: "avg savings" },
-  { value: "4.9★", label: "rating" },
+  { value: "Track", label: "appliances" },
+  { value: "Estimate", label: "usage & cost" },
+  { value: "Ask", label: "AI advisor" },
 ];
 
 export const AuthSplitLayout: FC<AuthSplitLayoutProps> = ({
@@ -58,11 +58,11 @@ export const AuthSplitLayout: FC<AuthSplitLayoutProps> = ({
 
         <div className="my-auto py-12 md:py-0 z-10">
           <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight leading-tight mb-4">
-            Your Smart Energy Companion for Every Filipino Home
+            Understand Your Household Electricity Use
           </h2>
           <p className="text-muted text-md mb-8">
-            Monitor, analyze, and reduce electricity consumption with the power
-            of AI.
+            A University of Cebu Main Campus capstone prototype for exploring
+            appliance consumption and energy-saving ideas.
           </p>
 
           <div className="space-y-4">
@@ -75,7 +75,7 @@ export const AuthSplitLayout: FC<AuthSplitLayoutProps> = ({
             ))}
           </div>
 
-          <div className="flex justify-center items-center gap-24 border-t border-muted/20 pt-8 mt-12 text-center">
+          <div className="grid grid-cols-3 gap-3 border-t border-muted/20 pt-8 mt-12 text-center">
             {STATS.map((stat) => (
               <AuthStatItem
                 key={stat.label}

@@ -2,7 +2,6 @@
 
 import { FC, useState, useEffect, ReactElement } from "react";
 import { AppLogo } from "@/shared/ui/AppLogo";
-import { Leaf } from "lucide-react";
 
 interface HeaderProps {
   onLoginClick: () => void;
@@ -67,10 +66,10 @@ export const Header: FC<HeaderProps> = ({
           </button>
           <button
             type="button"
-            onClick={() => scrollToSection("testimonials")}
+            onClick={() => scrollToSection("project")}
             className="text-sm font-medium text-foreground/70 hover:text-foreground transition-colors cursor-pointer"
           >
-            Testimonials
+            Our Project
           </button>
           <button
             type="button"

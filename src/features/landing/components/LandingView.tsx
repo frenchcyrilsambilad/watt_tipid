@@ -3,7 +3,7 @@ import { Header } from "./Header";
 import { HeroSection } from "./HeroSection";
 import { FeaturesSection } from "./FeaturesSection";
 import { HowItWorksSection } from "./HowItWorksSection";
-import { TestimonialsSection } from "./TestimonialsSection";
+import { ProjectSection } from "./ProjectSection";
 import { CTASection } from "./CTASection";
 import { ContactSection } from "./ContactSection";
 import { FooterSection } from "./FooterSection";
@@ -23,7 +23,7 @@ export const LandingView: FC<LandingViewProps> = ({
       <HeroSection onRegisterClick={onRegisterClick} />
       <FeaturesSection />
       <HowItWorksSection />
-      <TestimonialsSection />
+      <ProjectSection />
       <CTASection onRegisterClick={onRegisterClick} />
       <ContactSection />
       <FooterSection />

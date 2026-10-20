@@ -4,7 +4,7 @@ export * from "./components/Header";
 export * from "./components/HeroSection";
 export * from "./components/FeaturesSection";
 export * from "./components/HowItWorksSection";
-export * from "./components/TestimonialsSection";
+export * from "./components/ProjectSection";
 export * from "./components/CTASection";
 export * from "./components/ContactSection";
 export * from "./components/FooterSection";

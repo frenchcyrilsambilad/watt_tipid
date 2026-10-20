@@ -68,7 +68,7 @@ export const ContactSection: FC = (): ReactElement => {
 
             <p className="text-muted-foreground text-sm md:text-base max-w-lg">
               Whether you need help setting up your account, want to report a
-              bug, or just want to share your savings story — our team is here.
+              bug, or want to share feedback on the prototype — our team is here.
             </p>
 
             <div className="pt-6 space-y-5">

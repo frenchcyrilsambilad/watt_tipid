@@ -16,8 +16,8 @@ export const FooterSection: FC = (): ReactElement => {
               </span>
             </div>
             <p className="text-xs md:text-sm max-w-xs leading-relaxed">
-              AI-powered energy advisor for Filipino households. Save on your
-              VECO bill while reducing your carbon footprint.
+              Record appliance usage, estimate electricity costs, and explore
+              AI suggestions for your household.
             </p>
             <p className="text-xs max-w-xs leading-relaxed">
               A capstone project at University of Cebu Main Campus.
