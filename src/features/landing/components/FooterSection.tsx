@@ -19,6 +19,9 @@ export const FooterSection: FC = (): ReactElement => {
               AI-powered energy advisor for Filipino households. Save on your
               VECO bill while reducing your carbon footprint.
             </p>
+            <p className="text-xs max-w-xs leading-relaxed">
+              A capstone project at University of Cebu Main Campus.
+            </p>
           </div>
 
           <div className="space-y-4">
@@ -47,18 +50,9 @@ export const FooterSection: FC = (): ReactElement => {
 
           <div className="space-y-4">
             <h4 className="text-xs font-bold text-foreground tracking-wider">
-              COMPANY
+              CAPSTONE
             </h4>
             <ul className="space-y-2.5 text-xs font-medium text-muted-foreground">
-              <li>
-                <a
-                  href="https://www.linkedin.com/in/paulemmanuelcorsino/"
-                  target="_blank"
-                  className="hover:text-primary transition-colors"
-                >
-                  About
-                </a>
-              </li>
               <li>
                 <a
                   href="#contact"

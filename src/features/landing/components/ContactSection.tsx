@@ -77,10 +77,10 @@ export const ContactSection: FC = (): ReactElement => {
                 icon={<Mail className="w-4 h-4" />}
                 value={
                   <a
-                    href="mailto:paulcorsino.work@gmail.com"
+                    href="mailto:frenchcyrilsambilad@gmail.com"
                     className="hover:text-primary transition-colors"
                   >
-                    paulcorsino.work@gmail.com
+                    frenchcyrilsambilad@gmail.com
                   </a>
                 }
               />
@@ -88,13 +88,20 @@ export const ContactSection: FC = (): ReactElement => {
               <ContactInfoItem
                 label="Phone"
                 icon={<Phone className="w-4 h-4" />}
-                value="+63 966 299 8103"
+                value={
+                  <a
+                    href="tel:+639993161210"
+                    className="hover:text-primary transition-colors"
+                  >
+                    0999 316 1210
+                  </a>
+                }
               />
 
               <ContactInfoItem
                 label="Address"
                 icon={<MapPin className="w-4 h-4" />}
-                value="Gaisano Capital Bldg., Colon St., Cebu City"
+                value="University of Cebu Main Campus, Sanciangko Street, Cebu City, 6000, Philippines"
               />
             </div>
           </div>
