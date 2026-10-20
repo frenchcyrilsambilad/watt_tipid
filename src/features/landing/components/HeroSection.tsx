@@ -38,17 +38,18 @@ export const HeroSection: FC<HeroSectionProps> = ({
         <div className="flex-1 space-y-6">
           <SectionBadge className="px-5 py-2 gap-2">
             <Leaf />
-            WattTipid · Capstone Prototype
+            WattTipid · Your Energy Companion
           </SectionBadge>
 
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight text-foreground leading-tight">
-            Understand Your <span className="text-primary">Electricity Use</span>
+            Stop guessing your bills.
+            <span className="block text-primary">Start mastering your savings.</span>
           </h1>
 
           <p className="text-muted-foreground text-base md:text-lg max-w-xl leading-relaxed">
-            A University of Cebu Main Campus capstone prototype that helps Filipino
-            households record appliance usage, estimate monthly electricity costs,
-            and explore AI suggestions for saving energy.
+            Record appliance usage, understand your estimated electricity costs,
+            and explore AI suggestions to make more informed energy choices
+            for your household.
           </p>
 
           <div className="flex flex-col sm:flex-row items-center gap-4 pt-2">

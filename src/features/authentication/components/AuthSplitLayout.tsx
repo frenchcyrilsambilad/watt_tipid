@@ -61,8 +61,8 @@ export const AuthSplitLayout: FC<AuthSplitLayoutProps> = ({
             Understand Your Household Electricity Use
           </h2>
           <p className="text-muted text-md mb-8">
-            A University of Cebu Main Campus capstone prototype for exploring
-            appliance consumption and energy-saving ideas.
+            Explore appliance consumption, understand estimated costs, and find
+            energy-saving ideas for your household.
           </p>
 
           <div className="space-y-4">
