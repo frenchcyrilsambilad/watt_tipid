@@ -69,21 +69,21 @@ export const HeroSection: FC<HeroSectionProps> = ({
             </Button>
           </div>
 
-          <div className="grid grid-cols-3 pt-10 border-t border-muted-foreground/20 mt-12">
+          <div className="grid grid-cols-3 gap-3 pt-10 border-t border-muted-foreground/20 mt-12">
             <div>
-              <p className="text-2xl font-bold text-primary">Track</p>
+              <p className="text-xl sm:text-2xl font-bold text-primary">Track</p>
               <p className="text-xs text-muted-foreground/80">
                 appliance usage
               </p>
             </div>
             <div>
-              <p className="text-2xl font-bold text-primary">Estimate</p>
+              <p className="text-xl sm:text-2xl font-bold text-primary">Estimate</p>
               <p className="text-xs text-muted-foreground/80">
                 monthly costs
               </p>
             </div>
             <div>
-              <p className="text-2xl font-bold text-primary">Explore</p>
+              <p className="text-xl sm:text-2xl font-bold text-primary">Explore</p>
               <p className="text-xs text-muted-foreground/80">AI suggestions</p>
             </div>
           </div>
