@@ -15,6 +15,7 @@ import {
   MINIMUM_APPLIANCES_FOR_TIPS,
 } from "@/features/saving_tips";
 import { useAppliances } from "@/features/energy/hooks/useAppliances";
+import { GeneralTipsSection } from "@/features/content";
 
 export default function SavingsTipsPage() {
   const {
@@ -65,6 +66,7 @@ export default function SavingsTipsPage() {
     return (
       <div className="container max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
         <SavingTipsOnboarding activeCount={activeCount} />
+        <GeneralTipsSection />
       </div>
     );
   }
@@ -100,6 +102,7 @@ export default function SavingsTipsPage() {
           activeTab={activeTab}
         />
       )}
+      <GeneralTipsSection />
     </div>
   );
 }

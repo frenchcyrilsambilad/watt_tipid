@@ -2,6 +2,10 @@ import { AxiosError, AxiosInstance, AxiosResponse } from "axios";
 
 let refreshPromise: Promise<void> | null = null;
 
+/** Fired on window when the backend reports the signed-in account is suspended */
+export const ACCOUNT_SUSPENDED_EVENT = "watttipid:account-suspended";
+const ACCOUNT_SUSPENDED_DETAIL = "This account has been suspended";
+
 export const refreshAccessToken = async (instance: AxiosInstance): Promise<void> => {
   refreshPromise ??= instance
     .post("/auth/refresh")
@@ -49,6 +53,18 @@ export const setupInterceptors = (instance: AxiosInstance): void => {
 
         // Retry the original request using the refreshed authentication cookies.
         return instance(originalRequest);
+      }
+
+      // An admin suspended this account mid-session: let the app sign it out.
+      const detail = (error.response?.data as { detail?: unknown } | undefined)
+        ?.detail;
+      if (
+        status === 403 &&
+        !isAuthEndpoint &&
+        detail === ACCOUNT_SUSPENDED_DETAIL &&
+        typeof window !== "undefined"
+      ) {
+        window.dispatchEvent(new Event(ACCOUNT_SUSPENDED_EVENT));
       }
 
       throw error;

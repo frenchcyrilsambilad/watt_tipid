@@ -36,6 +36,25 @@ export interface ApplianceUpdate {
   is_active?: boolean;
 }
 
+export interface AppliancePreset {
+  id: string;
+  name: string;
+  category: string;
+  wattage_watts: number;
+  daily_usage_hours: number;
+  monthly_kwh: number;
+  is_active: boolean;
+  updated_at: string;
+}
+
+export interface CurrentRate {
+  provider: string;
+  rate_php_per_kwh: number;
+  unit: string;
+  effective_from: string;
+  notes: string;
+}
+
 export interface CategoryShare {
   category: string;
   kwh: number;

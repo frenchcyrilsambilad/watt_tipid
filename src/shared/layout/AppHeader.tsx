@@ -14,6 +14,7 @@ export function AppHeader() {
   const pathname = usePathname();
   const { resetMessages } = useAgentStore();
   const isChatRoute = pathname === "/chat";
+  const isAdminRoute = pathname.startsWith("/admin");
 
   const getInitials = (firstName?: string, lastName?: string) => {
     const f = firstName?.charAt(0) ?? "";
@@ -42,9 +43,12 @@ export function AppHeader() {
       </div>
 
       <div className="flex items-center gap-4">
-        <GuideTourButton />
-
-        <Separator orientation="vertical" />
+        {!isAdminRoute && (
+          <>
+            <GuideTourButton />
+            <Separator orientation="vertical" />
+          </>
+        )}
         <div className="flex items-center gap-3 pl-2">
           <div className="flex flex-col items-end md:flex">
             <span className="text-sm font-semibold text-foreground leading-none">

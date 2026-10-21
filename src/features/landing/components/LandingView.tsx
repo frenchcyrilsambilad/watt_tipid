@@ -7,6 +7,7 @@ import { ProjectSection } from "./ProjectSection";
 import { CTASection } from "./CTASection";
 import { ContactSection } from "./ContactSection";
 import { FooterSection } from "./FooterSection";
+import { FaqSection } from "@/features/content/components/FaqSection";
 
 interface LandingViewProps {
   onLoginClick: () => void;
@@ -24,6 +25,7 @@ export const LandingView: FC<LandingViewProps> = ({
       <FeaturesSection />
       <HowItWorksSection />
       <ProjectSection />
+      <FaqSection />
       <CTASection onRegisterClick={onRegisterClick} />
       <ContactSection />
       <FooterSection />
