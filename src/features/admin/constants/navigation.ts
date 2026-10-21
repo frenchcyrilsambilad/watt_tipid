@@ -3,6 +3,7 @@ import {
   FileText,
   House,
   LayoutDashboard,
+  Settings,
   Users,
   Zap,
 } from "lucide-react";
@@ -33,6 +34,11 @@ export const ADMIN_MENU_ITEMS: SidebarNavItem[] = [
     title: "Reports",
     url: "/admin/reports",
     icon: ChartColumn,
+  },
+  {
+    title: "System",
+    url: "/admin/system",
+    icon: Settings,
   },
   {
     title: "Household App",

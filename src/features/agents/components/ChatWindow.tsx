@@ -6,10 +6,13 @@ import { ChatMessage } from "./ChatMessage";
 import { ChatInput } from "./ChatInput";
 import { SuggestedPrompts } from "./SuggestedPrompts";
 import { OfficialFaqList } from "@/features/content/components/OfficialFaqList";
+import { useSystemStatus } from "@/features/system";
 
 export const ChatWindow: React.FC = () => {
   const { messages, sendMessage, cancelStream, isSending } = useAgent();
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const { status } = useSystemStatus();
+  const isAiOff = status?.ai_features_enabled === false;
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -66,10 +69,16 @@ export const ChatWindow: React.FC = () => {
 
       <footer data-tour="chat-input" className="w-full px-3 md:px-6 pt-2 pb-4 shrink-0">
         <div className="max-w-3xl md:max-w-4xl mx-auto w-full">
+          {isAiOff && (
+            <p className="mb-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-sm text-amber-900 dark:text-amber-100">
+              Gorlock is turned off for now. Please try again later.
+            </p>
+          )}
           <ChatInput
             onSend={sendMessage}
             onCancel={cancelStream}
             isSending={isSending}
+            disabled={isAiOff}
           />
         </div>
       </footer>

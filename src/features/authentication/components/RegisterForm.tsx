@@ -13,9 +13,12 @@ import { FormInput } from "@/shared/ui/FormInput";
 import { FormSubmitButton } from "@/shared/ui/FormSubmitButton";
 import { PhilippineLocationSelect } from "@/shared/ui/PhilippineLocationSelect";
 import { getAxiosErrorMessage } from "@/shared/utils/error";
+import { useSystemStatus } from "@/features/system";
 
 export const RegisterForm: FC = (): ReactElement => {
   const { register: registerUser, isRegistering, registerError } = useAuth();
+  const { status } = useSystemStatus();
+  const isClosed = status?.registration_open === false;
 
   const {
     register,
@@ -41,7 +44,13 @@ export const RegisterForm: FC = (): ReactElement => {
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <FormError message={errorMessage} />
+      <FormError
+        message={
+          isClosed
+            ? "New sign-ups are closed right now. Please try again later."
+            : errorMessage
+        }
+      />
 
       <FormInput
         id="firstName"
@@ -98,6 +107,7 @@ export const RegisterForm: FC = (): ReactElement => {
       <FormSubmitButton
         isLoading={isRegistering}
         loadingText="Creating account..."
+        disabled={isClosed}
       >
         Create Account
       </FormSubmitButton>

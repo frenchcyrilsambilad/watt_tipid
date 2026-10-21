@@ -10,6 +10,9 @@ export const ADMIN_KEYS = {
   HOUSEHOLD: ["adminHousehold"],
   REPORT: ["adminReport"],
   REPORT_OPTIONS: ["adminReportOptions"],
+  SYSTEM_SETTINGS: ["adminSystemSettings"],
+  SYSTEM_OVERVIEW: ["adminSystemOverview"],
+  AUDIT_LOG: ["adminAuditLog"],
 } as const;
 
 export const CONTENT_TYPE_LABELS = {
