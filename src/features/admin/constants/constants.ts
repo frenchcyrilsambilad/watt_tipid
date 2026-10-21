@@ -13,6 +13,9 @@ export const ADMIN_KEYS = {
   SYSTEM_SETTINGS: ["adminSystemSettings"],
   SYSTEM_OVERVIEW: ["adminSystemOverview"],
   AUDIT_LOG: ["adminAuditLog"],
+  SUPPORT_SUMMARY: ["adminSupportSummary"],
+  SUPPORT_TICKETS: ["adminSupportTickets"],
+  SUPPORT_TICKET: ["adminSupportTicket"],
 } as const;
 
 export const CONTENT_TYPE_LABELS = {

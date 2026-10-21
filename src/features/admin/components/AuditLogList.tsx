@@ -12,6 +12,7 @@ export const AUDIT_CATEGORY_LABELS: Record<AuditCategory, string> = {
   settings: "Settings",
   security: "Security",
   backup: "Backups",
+  support: "Help & support",
 };
 
 const CATEGORY_STYLES: Partial<Record<AuditCategory, string>> = {

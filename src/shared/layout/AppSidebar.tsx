@@ -28,6 +28,7 @@ import {
   Circle,
   X,
   ShieldCheck,
+  LifeBuoy,
   LucideIcon,
 } from "lucide-react";
 
@@ -58,6 +59,11 @@ const HOUSEHOLD_MENU_ITEMS: SidebarNavItem[] = [
     title: "Savings Tips",
     url: "/savings-tips",
     icon: Lightbulb,
+  },
+  {
+    title: "Help & Support",
+    url: "/support",
+    icon: LifeBuoy,
   },
   {
     title: "Settings",

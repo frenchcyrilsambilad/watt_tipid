@@ -3,6 +3,7 @@ import {
   FileText,
   House,
   LayoutDashboard,
+  LifeBuoy,
   Settings,
   Users,
   Zap,
@@ -34,6 +35,11 @@ export const ADMIN_MENU_ITEMS: SidebarNavItem[] = [
     title: "Reports",
     url: "/admin/reports",
     icon: ChartColumn,
+  },
+  {
+    title: "Help & Support",
+    url: "/admin/support",
+    icon: LifeBuoy,
   },
   {
     title: "System",

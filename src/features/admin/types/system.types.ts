@@ -50,7 +50,8 @@ export type AuditCategory =
   | "household_data"
   | "settings"
   | "security"
-  | "backup";
+  | "backup"
+  | "support";
 
 export interface AuditLogEntry {
   id: string;
