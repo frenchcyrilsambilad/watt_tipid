@@ -3,7 +3,7 @@
 import { FC, ReactElement, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useUserSettings } from "@/features/energy";
+import { useCurrentRates, useUserSettings } from "@/features/energy";
 import {
   Card,
   CardHeader,
@@ -24,6 +24,7 @@ import {
 export const ElectricityRateCard: FC = (): ReactElement => {
   const { settings, updateSettings, isUpdating, updateError } =
     useUserSettings();
+  const { rates } = useCurrentRates();
 
   const {
     register,
@@ -53,6 +54,24 @@ export const ElectricityRateCard: FC = (): ReactElement => {
       },
     );
   };
+
+  const applyPublishedRate = (provider: string, rate: number) => {
+    updateSettings(
+      { electricity_rate_php_kwh: rate },
+      {
+        onSuccess: () => {
+          toast.success(`Now using the ${provider} rate of ₱${rate.toFixed(2)}/kWh`);
+        },
+      },
+    );
+  };
+
+  const formatDate = (isoDate: string) =>
+    new Date(`${isoDate}T00:00:00`).toLocaleDateString("en-PH", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    });
 
   const errorMessage = getAxiosErrorMessage(updateError);
 
@@ -86,6 +105,53 @@ export const ElectricityRateCard: FC = (): ReactElement => {
             </FormSubmitButton>
           </div>
         </form>
+
+        {rates.length > 0 && (
+          <div className="mt-6 space-y-3 border-t pt-5">
+            <div>
+              <p className="text-sm font-semibold">Published rates</p>
+              <p className="text-xs text-muted-foreground">
+                Current rates from the WattTipid team. Check your latest bill if
+                you&apos;re unsure which applies to you.
+              </p>
+            </div>
+            <ul className="space-y-2">
+              {rates.map((rate) => {
+                const isInUse =
+                  settings?.electricity_rate_php_kwh === rate.rate_php_per_kwh;
+                return (
+                  <li
+                    key={rate.provider}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-border bg-muted/30 px-4 py-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold">
+                        {rate.provider}{" "}
+                        <span className="tabular-nums">
+                          ₱{rate.rate_php_per_kwh.toFixed(2)}/kWh
+                        </span>
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        Since {formatDate(rate.effective_from)}
+                        {rate.notes ? ` · ${rate.notes}` : ""}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={isUpdating || isInUse}
+                      onClick={() =>
+                        applyPublishedRate(rate.provider, rate.rate_php_per_kwh)
+                      }
+                      className="shrink-0 self-start sm:self-auto rounded-lg border border-primary/30 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/10 disabled:opacity-60 disabled:cursor-default cursor-pointer"
+                    >
+                      {isInUse ? "In use" : "Use this rate"}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
       </CardContent>
     </Card>
   );

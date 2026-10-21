@@ -17,7 +17,7 @@ import { FormInput } from "@/shared/ui/FormInput";
 import { FormSelect } from "@/shared/ui/FormSelect";
 import { FormError } from "@/shared/ui/FormError";
 import { FormSubmitButton } from "@/shared/ui/FormSubmitButton";
-import { getAxiosErrorMessage } from "@/shared/utils/error";
+import { toFormErrorText as toErrorText } from "../utils/errors";
 import { CATEGORY_COLORS } from "@/features/energy/constants/constants";
 import { ContentType } from "@/features/content/types/types";
 import { CONTENT_LIMITS, CONTENT_TYPE_LABELS } from "../constants/constants";
@@ -112,14 +112,6 @@ const toLocalInput = (iso: string | null): string => {
 
 const fromLocalInput = (value: string): string | null =>
   value ? new Date(value).toISOString() : null;
-
-const toErrorText = (error: unknown): string | null => {
-  if (!error) return null;
-  const message = getAxiosErrorMessage(error);
-  return typeof message === "string"
-    ? message
-    : "Please check the form and try again.";
-};
 
 interface AdminContentFormDialogProps {
   type: ContentType;

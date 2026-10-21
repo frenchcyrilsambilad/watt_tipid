@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Ban, Pencil, RotateCcw, Trash2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -164,7 +165,13 @@ export function AdminUserTable({
                 )}
               >
                 <td className="px-5 py-4 font-semibold whitespace-nowrap">
-                  {user.first_name} {user.last_name}
+                  <Link
+                    href={`/admin/users/${user.id}`}
+                    className="hover:text-primary hover:underline underline-offset-4"
+                    title="View household data"
+                  >
+                    {user.first_name} {user.last_name}
+                  </Link>
                   {user.id === currentUserId && (
                     <span className="ml-2 text-xs font-medium text-muted-foreground">
                       (you)
@@ -210,7 +217,12 @@ export function AdminUserTable({
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="font-semibold text-sm">
-                  {user.first_name} {user.last_name}
+                  <Link
+                    href={`/admin/users/${user.id}`}
+                    className="hover:text-primary hover:underline underline-offset-4"
+                  >
+                    {user.first_name} {user.last_name}
+                  </Link>
                   {user.id === currentUserId && (
                     <span className="ml-1 text-xs font-medium text-muted-foreground">
                       (you)

@@ -1,4 +1,4 @@
-import { FileText, House, LayoutDashboard, Users } from "lucide-react";
+import { FileText, House, LayoutDashboard, Users, Zap } from "lucide-react";
 import { SidebarNavItem } from "@/shared/layout/AppSidebar";
 
 export const ADMIN_MENU_ITEMS: SidebarNavItem[] = [
@@ -16,6 +16,11 @@ export const ADMIN_MENU_ITEMS: SidebarNavItem[] = [
     title: "Content",
     url: "/admin/content",
     icon: FileText,
+  },
+  {
+    title: "Appliances & Rates",
+    url: "/admin/reference",
+    icon: Zap,
   },
   {
     title: "Household App",

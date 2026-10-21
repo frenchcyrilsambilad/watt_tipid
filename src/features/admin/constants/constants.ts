@@ -5,6 +5,9 @@ export const ADMIN_KEYS = {
   USER_SUMMARY: ["adminUserSummary"],
   CONTENT: ["adminContent"],
   CONTENT_SUMMARY: ["adminContentSummary"],
+  PRESETS: ["adminAppliancePresets"],
+  RATES: ["adminElectricityRates"],
+  HOUSEHOLD: ["adminHousehold"],
 } as const;
 
 export const CONTENT_TYPE_LABELS = {

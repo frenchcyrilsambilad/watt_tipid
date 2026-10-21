@@ -14,7 +14,7 @@ import { FormInput } from "@/shared/ui/FormInput";
 import { FormSelect } from "@/shared/ui/FormSelect";
 import { FormError } from "@/shared/ui/FormError";
 import { FormSubmitButton } from "@/shared/ui/FormSubmitButton";
-import { getAxiosErrorMessage } from "@/shared/utils/error";
+import { toFormErrorText as toErrorText } from "../utils/errors";
 import {
   adminUserCreateSchema,
   adminUserEditSchema,
@@ -40,15 +40,6 @@ const ROLE_OPTIONS = [
   { value: "user", label: ROLE_LABELS.user },
   { value: "admin", label: ROLE_LABELS.admin },
 ];
-
-const toErrorText = (error: unknown): string | null => {
-  if (!error) return null;
-  const message = getAxiosErrorMessage(error);
-  // FastAPI validation errors arrive as a list rather than a sentence
-  return typeof message === "string"
-    ? message
-    : "Please check the form and try again.";
-};
 
 export function AdminUserFormDialog({
   open,
