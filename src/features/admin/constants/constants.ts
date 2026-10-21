@@ -8,6 +8,8 @@ export const ADMIN_KEYS = {
   PRESETS: ["adminAppliancePresets"],
   RATES: ["adminElectricityRates"],
   HOUSEHOLD: ["adminHousehold"],
+  REPORT: ["adminReport"],
+  REPORT_OPTIONS: ["adminReportOptions"],
 } as const;
 
 export const CONTENT_TYPE_LABELS = {
