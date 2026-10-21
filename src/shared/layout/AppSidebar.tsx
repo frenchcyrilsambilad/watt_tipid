@@ -27,46 +27,71 @@ import {
   TextAlignJustify,
   Circle,
   X,
+  ShieldCheck,
+  LucideIcon,
 } from "lucide-react";
 
-export function AppSidebar() {
+export interface SidebarNavItem {
+  title: string;
+  url: string;
+  icon: LucideIcon;
+  disabled?: boolean;
+}
+
+const HOUSEHOLD_MENU_ITEMS: SidebarNavItem[] = [
+  {
+    title: "Dashboard",
+    url: "/dashboard",
+    icon: ChartNoAxesColumn,
+  },
+  {
+    title: "Appliances",
+    url: "/appliances",
+    icon: Zap,
+  },
+  {
+    title: "AI Advisor",
+    url: "/chat",
+    icon: MessageSquare,
+  },
+  {
+    title: "Savings Tips",
+    url: "/savings-tips",
+    icon: Lightbulb,
+  },
+  {
+    title: "Settings",
+    url: "/settings",
+    icon: Settings,
+  },
+];
+
+const ADMIN_PANEL_ITEM: SidebarNavItem = {
+  title: "Admin Panel",
+  url: "/admin",
+  icon: ShieldCheck,
+};
+
+interface AppSidebarProps {
+  /** Overrides the household navigation (used by the admin area) */
+  items?: SidebarNavItem[];
+  subtitle?: string;
+}
+
+export function AppSidebar({
+  items,
+  subtitle = "GenAI Energy Advisory",
+}: Readonly<AppSidebarProps>) {
   const pathname = usePathname();
-  const { logout } = useAuth();
+  const { logout, user } = useAuth();
   const { state, isMobile, setOpenMobile, toggleSidebar } = useSidebar();
   const isCollapsed = state === "collapsed" && !isMobile;
 
-  const menuItems: {
-    title: string;
-    url: string;
-    icon: typeof ChartNoAxesColumn;
-    disabled?: boolean;
-  }[] = [
-    {
-      title: "Dashboard",
-      url: "/dashboard",
-      icon: ChartNoAxesColumn,
-    },
-    {
-      title: "Appliances",
-      url: "/appliances",
-      icon: Zap,
-    },
-    {
-      title: "AI Advisor",
-      url: "/chat",
-      icon: MessageSquare,
-    },
-    {
-      title: "Savings Tips",
-      url: "/savings-tips",
-      icon: Lightbulb,
-    },
-    {
-      title: "Settings",
-      url: "/settings",
-      icon: Settings,
-    },
-  ];
+  const menuItems =
+    items ??
+    (user?.role === "admin"
+      ? [...HOUSEHOLD_MENU_ITEMS, ADMIN_PANEL_ITEM]
+      : HOUSEHOLD_MENU_ITEMS);
 
   return (
     <Sidebar variant="sidebar" collapsible="icon" className="border-r">
@@ -83,7 +108,7 @@ export function AppSidebar() {
             <div className="flex flex-col">
               <span className="font-bold tracking-tight text-base">WattTipid</span>
               <span className="text-xxs leading-none text-muted-foreground font-medium">
-                GenAI Energy Advisory
+                {subtitle}
               </span>
             </div>
           )}
