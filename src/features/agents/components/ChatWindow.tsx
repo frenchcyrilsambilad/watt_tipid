@@ -5,6 +5,7 @@ import { useAgent } from "../hooks/useAgent";
 import { ChatMessage } from "./ChatMessage";
 import { ChatInput } from "./ChatInput";
 import { SuggestedPrompts } from "./SuggestedPrompts";
+import { OfficialFaqList } from "@/features/content/components/OfficialFaqList";
 
 export const ChatWindow: React.FC = () => {
   const { messages, sendMessage, cancelStream, isSending } = useAgent();
@@ -54,6 +55,8 @@ export const ChatWindow: React.FC = () => {
                   disabled={isSending}
                 />
               </div>
+
+              <OfficialFaqList />
             </div>
           )}
 

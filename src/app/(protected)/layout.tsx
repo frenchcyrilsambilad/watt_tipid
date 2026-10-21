@@ -8,6 +8,7 @@ import { AppSidebar } from "@/shared/layout/AppSidebar";
 import { AppHeader } from "@/shared/layout/AppHeader";
 import { TourProviderWrapper } from "@/features/tour";
 import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar";
+import { AnnouncementBanner } from "@/features/content";
 
 export default function ProtectedLayout({
   children,
@@ -37,6 +38,7 @@ export default function ProtectedLayout({
         <AppSidebar />
         <SidebarInset className="flex flex-col min-h-screen">
           <AppHeader />
+          <AnnouncementBanner />
           <main className="flex-1 p-6 md:p-8 overflow-y-auto">{children}</main>
         </SidebarInset>
       </SidebarProvider>
