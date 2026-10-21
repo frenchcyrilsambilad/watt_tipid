@@ -22,6 +22,7 @@ import {
   Zap,
   MessageSquare,
   Lightbulb,
+  House,
   Settings,
   LogOut,
   TextAlignJustify,
@@ -45,6 +46,11 @@ export function AppSidebar() {
       title: "Dashboard",
       url: "/dashboard",
       icon: ChartNoAxesColumn,
+    },
+    {
+      title: "My Household",
+      url: "/household",
+      icon: House,
     },
     {
       title: "Appliances",
