@@ -22,6 +22,7 @@ import {
   Zap,
   MessageSquare,
   Lightbulb,
+  House,
   Settings,
   LogOut,
   TextAlignJustify,
@@ -44,6 +45,11 @@ const HOUSEHOLD_MENU_ITEMS: SidebarNavItem[] = [
     title: "Dashboard",
     url: "/dashboard",
     icon: ChartNoAxesColumn,
+  },
+  {
+    title: "My Household",
+    url: "/household",
+    icon: House,
   },
   {
     title: "Appliances",

@@ -45,7 +45,7 @@ export const FormInput = forwardRef<HTMLInputElement, FormInputProps>(
             </button>
           )}
         </div>
-        {error && <p className="text-xs text-red-500">{error}</p>}
+        {error && <p id={id ? `${id}-error` : undefined} className="text-xs text-red-500">{error}</p>}
       </div>
     );
   },
