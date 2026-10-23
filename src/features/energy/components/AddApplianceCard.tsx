@@ -15,6 +15,7 @@ interface AddApplianceCardProps {
   onSubmit: (data: ApplianceInput) => void;
   onCancel: () => void;
   isLoading?: boolean;
+  electricityRate?: number;
 }
 
 type Category = (typeof CATEGORIES)[number];
@@ -23,6 +24,7 @@ export function AddApplianceCard({
   onSubmit,
   onCancel,
   isLoading = false,
+  electricityRate,
 }: Readonly<AddApplianceCardProps>) {
   const { presets } = useAppliancePresets();
   const [presetId, setPresetId] = useState("");
@@ -73,6 +75,7 @@ export function AddApplianceCard({
           onCancel={onCancel}
           submitLabel="Add Appliance"
           isLoading={isLoading}
+          electricityRate={electricityRate}
           defaultValues={presetDefaults}
         />
       </CardContent>
