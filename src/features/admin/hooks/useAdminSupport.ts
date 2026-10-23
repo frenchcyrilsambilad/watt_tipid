@@ -17,7 +17,11 @@ export const useSupportSummary = () => {
     queryKey: ADMIN_KEYS.SUPPORT_SUMMARY,
     queryFn: () => adminSupportService.getSummary(),
   });
-  return { summary: summaryQuery.data, isLoading: summaryQuery.isLoading };
+  return {
+    summary: summaryQuery.data,
+    isLoading: summaryQuery.isLoading,
+    error: summaryQuery.error,
+  };
 };
 
 export const useSupportQueue = (filters: SupportFilters) => {

@@ -141,12 +141,15 @@ export function buildAttentionItems(
 interface AdminAttentionPanelProps {
   items: AttentionItem[];
   isLoading: boolean;
+  isIncomplete?: boolean;
 }
 
-export function AdminAttentionPanel({ items, isLoading }: Readonly<AdminAttentionPanelProps>) {
+export function AdminAttentionPanel({ items, isLoading, isIncomplete = false }: Readonly<AdminAttentionPanelProps>) {
   if (isLoading) return null;
 
   if (items.length === 0) {
+    // Missing status data must never be presented as a healthy system.
+    if (isIncomplete) return null;
     return (
       <div className="flex items-center gap-3 rounded-2xl border border-emerald-500/25 bg-emerald-500/10 px-5 py-4 text-emerald-800 dark:text-emerald-200">
         <CircleCheck className="h-5 w-5 shrink-0" />

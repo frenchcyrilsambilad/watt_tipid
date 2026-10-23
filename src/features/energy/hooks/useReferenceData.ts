@@ -31,5 +31,6 @@ export const useCurrentRates = () => {
   return {
     rates: ratesQuery.data ?? [],
     isLoading: ratesQuery.isLoading,
+    error: ratesQuery.error,
   };
 };

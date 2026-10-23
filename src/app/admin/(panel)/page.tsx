@@ -1,12 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Megaphone, Receipt, ToggleRight } from "lucide-react";
+import { ArrowRight, Megaphone, Receipt, RefreshCw, ToggleRight } from "lucide-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { MetricCard } from "@/features/energy/components/MetricCard";
-import { useCurrentRates } from "@/features/energy/hooks/useReferenceData";
+import { REFERENCE_KEYS, useCurrentRates } from "@/features/energy/hooks/useReferenceData";
 import { usePublishedContent } from "@/features/content";
+import { CONTENT_KEYS } from "@/features/content/constants/constants";
+import { ADMIN_KEYS } from "@/features/admin/constants/constants";
 import { useAuthStore } from "@/features/authentication/store/auth.store";
 import {
   AdminAttentionPanel,
@@ -77,13 +81,34 @@ function Switch({ label, on, onText, offText }: Readonly<{ label: string; on: bo
 
 export default function AdminOverviewPage() {
   const { user } = useAuthStore();
-  const { summary: users } = useAdminUserSummary();
-  const { summary: support } = useSupportSummary();
-  const { settings } = useSystemSettings();
-  const { overview, isLoading: overviewLoading } = useSystemOverview();
-  const { entries } = useAuditLog("", 1);
-  const { items: announcements, isLoading: announcementsLoading } = usePublishedContent("announcement");
-  const { rates, isLoading: ratesLoading } = useCurrentRates();
+  const queryClient = useQueryClient();
+  const { summary: users, isLoading: usersLoading, error: usersError } = useAdminUserSummary();
+  const { summary: support, isLoading: supportLoading, error: supportError } = useSupportSummary();
+  const { settings, isLoading: settingsLoading, error: settingsError } = useSystemSettings();
+  const { overview, isLoading: overviewLoading, error: overviewError } = useSystemOverview();
+  const { entries, isLoading: activityLoading, error: activityError } = useAuditLog("", 1);
+  const { items: announcements, isLoading: announcementsLoading, error: announcementsError } = usePublishedContent("announcement");
+  const { rates, isLoading: ratesLoading, error: ratesError } = useCurrentRates();
+
+  const unavailable = [
+    { name: "account totals", error: usersError },
+    { name: "support totals", error: supportError },
+    { name: "app settings", error: settingsError },
+    { name: "service status", error: overviewError },
+    { name: "recent activity", error: activityError },
+    { name: "announcements", error: announcementsError },
+    { name: "electricity rates", error: ratesError },
+  ].filter((section) => section.error).map((section) => section.name);
+
+  const refreshDashboard = () => Promise.all([
+    ADMIN_KEYS.USER_SUMMARY,
+    ADMIN_KEYS.SUPPORT_SUMMARY,
+    ADMIN_KEYS.SYSTEM_SETTINGS,
+    ADMIN_KEYS.SYSTEM_OVERVIEW,
+    ADMIN_KEYS.AUDIT_LOG,
+    CONTENT_KEYS.PUBLISHED("announcement"),
+    REFERENCE_KEYS.CURRENT_RATES,
+  ].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
 
   const attention = buildAttentionItems(settings, overview, support);
   const waiting = (support?.by_status.open ?? 0) + (support?.by_status.in_progress ?? 0);
@@ -91,16 +116,33 @@ export default function AdminOverviewPage() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
       <div className="flex flex-col gap-1 border-b border-border/40 pb-6">
-        <h1 className="text-3xl font-extrabold tracking-tight">Admin Overview</h1>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-3xl font-extrabold tracking-tight">Admin Overview</h1>
+          <Button variant="outline" size="sm" onClick={() => void refreshDashboard()}>
+            <RefreshCw className="h-4 w-4" />
+            Refresh dashboard
+          </Button>
+        </div>
         <p className="text-sm text-muted-foreground">
           Welcome back, {user?.first_name}. Here&apos;s what needs you and what households see right now.
         </p>
       </div>
 
-      <AdminAttentionPanel items={attention} isLoading={!settings || overviewLoading || !support} />
+      {unavailable.length > 0 ? (
+        <div role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm">
+          <p className="font-semibold">Some dashboard data could not be loaded.</p>
+          <p>Unavailable: {unavailable.join(", ")}. Use Refresh dashboard to try again.</p>
+        </div>
+      ) : null}
+
+      <AdminAttentionPanel
+        items={attention}
+        isLoading={settingsLoading || overviewLoading || supportLoading}
+        isIncomplete={Boolean(settingsError || overviewError || supportError) || !settings || !overview || !support}
+      />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {users && support ? (
+        {users && support && !usersError && !supportError ? (
           <>
             <MetricCard
               title="Waiting for a reply"
@@ -126,8 +168,10 @@ export default function AdminOverviewPage() {
               accentBorderColor={users.suspended_users > 0 ? "border-t-destructive/40" : undefined}
             />
           </>
-        ) : (
+        ) : usersLoading || supportLoading ? (
           Array.from({ length: 4 }, (_, i) => <Skeleton key={i} className="h-32 rounded-2xl" />)
+        ) : (
+          <p className="col-span-full text-sm text-muted-foreground">Account and support totals are unavailable.</p>
         )}
       </div>
 
@@ -145,7 +189,13 @@ export default function AdminOverviewPage() {
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
-          <AuditLogList entries={entries.slice(0, RECENT_ACTIVITY)} />
+          {activityLoading ? (
+            <Skeleton className="h-40 rounded-2xl" />
+          ) : activityError ? (
+            <p className="text-sm text-muted-foreground">Recent activity is unavailable.</p>
+          ) : (
+            <AuditLogList entries={entries.slice(0, RECENT_ACTIVITY)} />
+          )}
         </section>
 
         <div className="space-y-4">
@@ -154,6 +204,8 @@ export default function AdminOverviewPage() {
           <Panel title="Announcements" icon={Megaphone} href="/admin/content" linkLabel="Manage">
             {announcementsLoading ? (
               <Skeleton className="h-10 rounded-lg" />
+            ) : announcementsError ? (
+              <p className="text-sm text-muted-foreground">Announcements are unavailable.</p>
             ) : announcements.length === 0 ? (
               <p className="text-sm text-muted-foreground">No banner is showing.</p>
             ) : (
@@ -171,6 +223,8 @@ export default function AdminOverviewPage() {
           <Panel title="Electricity rates" icon={Receipt} href="/admin/reference" linkLabel="Manage">
             {ratesLoading ? (
               <Skeleton className="h-10 rounded-lg" />
+            ) : ratesError ? (
+              <p className="text-sm text-muted-foreground">Electricity rates are unavailable.</p>
             ) : rates.length === 0 ? (
               <p className="text-sm text-muted-foreground">
                 No rate published. Households use the rate they typed in Settings.
@@ -179,8 +233,8 @@ export default function AdminOverviewPage() {
               <ul className="space-y-1.5">
                 {rates.map((r) => (
                   <li key={r.provider} className="flex items-baseline justify-between gap-3 text-sm">
-                    <span className="font-semibold">{r.provider}</span>
-                    <span className="tabular-nums">
+                    <span className="font-semibold break-words min-w-0">{r.provider}</span>
+                    <span className="tabular-nums text-right shrink-0">
                       ₱{r.rate_php_per_kwh.toFixed(2)}/kWh
                       <span className="ml-1 text-xs text-muted-foreground">since {formatDate(r.effective_from)}</span>
                     </span>
@@ -191,7 +245,9 @@ export default function AdminOverviewPage() {
           </Panel>
 
           <Panel title="App switches" icon={ToggleRight} href="/admin/system" linkLabel="Change">
-            {settings ? (
+            {settingsError ? (
+              <p className="text-sm text-muted-foreground">App settings are unavailable.</p>
+            ) : settings ? (
               <ul className="space-y-2">
                 <Switch label="App" on={!settings.maintenance_mode} onText="Available" offText="Maintenance" />
                 <Switch label="AI advisor & tips" on={settings.ai_features_enabled} onText="On" offText="Off" />
