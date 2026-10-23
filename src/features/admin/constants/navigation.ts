@@ -8,7 +8,7 @@ import {
   Users,
   Zap,
 } from "lucide-react";
-import { SidebarNavItem } from "@/shared/layout/AppSidebar";
+import { SidebarNavItem } from "@/shared/layout/navigation";
 
 export const ADMIN_MENU_ITEMS: SidebarNavItem[] = [
   {

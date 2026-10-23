@@ -79,7 +79,7 @@ export default function SavingsTipsPage() {
   }
 
   if (appliancesError || tipsError || summaryError || analysisStatusError) {
-    return <ErrorScreen title="Couldn't load your savings tips" />;
+    return <ErrorScreen title="Couldn't load your savings tips" homeHref="/dashboard" />;
   }
 
   if (!isThresholdMet) {

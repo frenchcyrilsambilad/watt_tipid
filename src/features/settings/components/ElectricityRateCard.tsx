@@ -16,14 +16,23 @@ import { FormSubmitButton } from "@/shared/ui/FormSubmitButton";
 import { FormError } from "@/shared/ui/FormError";
 import { getAxiosErrorMessage } from "@/shared/utils/error";
 import { toast } from "react-toastify";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   electricityRateSchema,
   ElectricityRateInput,
 } from "../schemas/settings.schema";
 
 export const ElectricityRateCard: FC = (): ReactElement => {
-  const { settings, updateSettings, isUpdating, updateError } =
-    useUserSettings();
+  const {
+    settings,
+    isLoading: isLoadingSettings,
+    error: settingsError,
+    refetch: refetchSettings,
+    updateSettings,
+    isUpdating,
+    updateError,
+  } = useUserSettings();
   const { rates } = useCurrentRates();
 
   const {
@@ -60,7 +69,9 @@ export const ElectricityRateCard: FC = (): ReactElement => {
       { electricity_rate_php_kwh: rate },
       {
         onSuccess: () => {
-          toast.success(`Now using the ${provider} rate of ₱${rate.toFixed(2)}/kWh`);
+          toast.success(
+            `Now using the ${provider} rate of ₱${rate.toFixed(2)}/kWh`,
+          );
         },
       },
     );
@@ -85,26 +96,56 @@ export const ElectricityRateCard: FC = (): ReactElement => {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          <FormError message={errorMessage} />
-
-          <FormInput
-            id="electricityRatePhpKwh"
-            type="number"
-            step="0.01"
-            label="Rate (PHP/kWh)"
-            placeholder="e.g. 12.50"
-            disabled={isUpdating}
-            error={errors.electricityRatePhpKwh?.message}
-            {...register("electricityRatePhpKwh", { valueAsNumber: true })}
-          />
-
-          <div className="flex justify-end pt-2">
-            <FormSubmitButton isLoading={isUpdating} loadingText="Saving...">
-              Save Rate
-            </FormSubmitButton>
+        {settingsError ? (
+          <div
+            role="alert"
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm"
+          >
+            <span>
+              We couldn&apos;t load your current rate. Check your connection and
+              try again.
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => refetchSettings()}
+              className="shrink-0 rounded-xl"
+            >
+              Try again
+            </Button>
           </div>
-        </form>
+        ) : isLoadingSettings ? (
+          <div
+            role="status"
+            aria-label="Loading your rate"
+            className="space-y-3"
+          >
+            <Skeleton className="h-4 w-32 rounded-md" />
+            <Skeleton className="h-10 w-full rounded-lg" />
+            <Skeleton className="h-10 w-32 rounded-xl" />
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+            <FormError message={errorMessage} />
+
+            <FormInput
+              id="electricityRatePhpKwh"
+              type="number"
+              step="0.01"
+              label="Rate (PHP/kWh)"
+              placeholder="e.g. 12.50"
+              disabled={isUpdating}
+              error={errors.electricityRatePhpKwh?.message}
+              {...register("electricityRatePhpKwh", { valueAsNumber: true })}
+            />
+
+            <div className="flex justify-end pt-2">
+              <FormSubmitButton isLoading={isUpdating} loadingText="Saving...">
+                Save Rate
+              </FormSubmitButton>
+            </div>
+          </form>
+        )}
 
         {rates.length > 0 && (
           <div className="mt-6 space-y-3 border-t pt-5">

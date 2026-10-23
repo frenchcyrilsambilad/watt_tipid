@@ -23,6 +23,7 @@ export const useUserSettings = () => {
     settings: settingsQuery.data,
     isLoading: settingsQuery.isLoading,
     error: settingsQuery.error,
+    refetch: settingsQuery.refetch,
 
     updateSettings: updateSettingsMutation.mutate,
     isUpdating: updateSettingsMutation.isPending,

@@ -37,7 +37,7 @@ export default function DashboardPage() {
   }
 
   if (error || !summary) {
-    return <ErrorScreen title="Error loading dashboard summary" />;
+    return <ErrorScreen title="Couldn't load your dashboard" />;
   }
 
   return (

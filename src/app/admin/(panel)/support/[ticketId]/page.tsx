@@ -34,7 +34,14 @@ export default function AdminSupportTicketPage() {
   const [body, setBody] = useState("");
   const [statusAfterReply, setStatusAfterReply] = useState<TicketStatus | "keep">("resolved");
 
-  if (error) return <ErrorScreen title="This request isn't available" />;
+  if (error) return (
+      <ErrorScreen
+        title="This request isn't available"
+        description="It may have been removed. Go back to the list to find it."
+        homeHref="/admin/support"
+        homeLabel="Back to support requests"
+      />
+    );
   if (isLoading || !ticket) {
     return (
       <div className="space-y-6 max-w-5xl mx-auto">
