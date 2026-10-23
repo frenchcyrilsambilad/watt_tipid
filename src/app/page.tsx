@@ -2,20 +2,20 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useAuthStore, AuthSplitLayout } from "@/features/authentication";
+import { useAuthStore, AuthSplitLayout, homeFor } from "@/features/authentication";
 import { LandingView } from "@/features/landing";
 import { LoadingScreen } from "@/shared/ui/LoadingScreen";
 
 export default function RootPage() {
-  const { isAuthenticated, isLoading, authView, setAuthView } = useAuthStore();
+  const { user, isAuthenticated, isLoading, authView, setAuthView } = useAuthStore();
   const router = useRouter();
 
-  // Redirect to dashboard if already authenticated
+  // Redirect signed-in users to their dashboard (admins to the admin area)
   useEffect(() => {
     if (isAuthenticated && !isLoading) {
-      router.push("/dashboard");
+      router.push(homeFor(user?.role));
     }
-  }, [isAuthenticated, isLoading, router]);
+  }, [isAuthenticated, isLoading, router, user?.role]);
 
   if (isLoading) {
     return <LoadingScreen />;

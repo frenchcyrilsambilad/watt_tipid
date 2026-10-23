@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -185,8 +186,12 @@ function ActivityTab() {
   );
 }
 
-export default function AdminSystemPage() {
-  const [activeTab, setActiveTab] = useState<Tab>("general");
+function AdminSystemContent() {
+  // ?tab=status or ?tab=activity opens that tab (used by links on the admin dashboard)
+  const requested = useSearchParams().get("tab");
+  const [activeTab, setActiveTab] = useState<Tab>(
+    TABS.some((t) => t.id === requested) ? (requested as Tab) : "general",
+  );
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
@@ -222,5 +227,14 @@ export default function AdminSystemPage() {
       {activeTab === "status" && <StatusTab />}
       {activeTab === "activity" && <ActivityTab />}
     </div>
+  );
+}
+
+export default function AdminSystemPage() {
+  // useSearchParams needs a Suspense boundary so the page can still be prerendered
+  return (
+    <Suspense fallback={null}>
+      <AdminSystemContent />
+    </Suspense>
   );
 }
