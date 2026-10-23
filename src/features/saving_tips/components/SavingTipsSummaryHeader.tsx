@@ -96,12 +96,14 @@ export function SavingTipsSummaryHeader({
 
   const getProgressMessage = (): string => {
     if (counts.completed === 0) {
-      return "Finish a tip below and your savings will show up here.";
+      return counts.active === 0 && counts.review > 0
+        ? "Check Needs update before following your older tips."
+        : "Mark a tip done to track its estimated savings here.";
     }
     if (counts.active === 0) {
-      return `All done! You're saving about ${formatCurrency(progress.savedMonthly)} every month.`;
+      return `Estimated savings from completed tips: ${formatCurrency(progress.savedMonthly)} a month.`;
     }
-    return `You're already saving ${formatCurrency(progress.savedMonthly)} a month. ${formatCurrency(progress.remainingMonthly)} more to go.`;
+    return `Completed-tip estimate: ${formatCurrency(progress.savedMonthly)} a month. ${formatCurrency(progress.remainingMonthly)} more to try.`;
   };
 
   return (
@@ -155,7 +157,11 @@ export function SavingTipsSummaryHeader({
           ) : (
             <p className="text-2xl sm:text-3xl font-bold leading-tight">
               {hasTips
-                ? "Nothing left to do. Nice work!"
+                ? counts.active > 0
+                  ? "Small habits to try for your household"
+                  : counts.review > 0
+                    ? "Some of your tips need updating"
+                    : "You've marked all current tips done"
                 : `Let ${AI_ASSISTANT_NAME} find ways to lower your bill`}
             </p>
           )}
@@ -193,7 +199,11 @@ export function SavingTipsSummaryHeader({
         </div>
       </div>
 
-      {hasTips && (
+      <p className="relative z-10 mt-3 text-xs text-emerald-100/90">
+        Savings are estimates from your appliance details, not measured changes to your bill.
+      </p>
+
+      {counts.active + counts.completed > 0 && (
         <div className="relative z-10 mt-6 rounded-2xl bg-black/15 border border-white/10 p-4">
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm mb-2.5">
             <span className="flex items-center gap-1.5 font-semibold">
@@ -212,7 +222,7 @@ export function SavingTipsSummaryHeader({
           >
             <div
               className="h-full rounded-full bg-[#00e087] transition-[width] duration-700"
-              style={{ width: `${Math.max(progress.percentDone, 2)}%` }}
+              style={{ width: `${progress.percentDone}%` }}
             />
           </div>
         </div>

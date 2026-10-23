@@ -102,7 +102,7 @@ export function SavingTipCard({
           {hasAmount ? (
             <div className="flex sm:flex-col items-baseline sm:items-center gap-x-1.5">
               <span className="text-[11px] font-bold uppercase tracking-wider opacity-80">
-                {isCompleted ? "Saving" : "Save"}
+                {isCompleted ? "Est. saving" : "Est. save"}
               </span>
               <span
                 className={cn(

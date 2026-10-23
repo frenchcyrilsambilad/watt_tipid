@@ -92,7 +92,7 @@ export const SAVINGS_TIPS_TOUR: TourConfig = {
       target: '[data-tour="savings-header"]',
       title: "Your Savings Plan",
       content:
-        "See how much you could save each month, and how much you're already saving from tips you've done.",
+        "See estimated monthly savings from your remaining and completed tips. These are estimates, not measured bill savings.",
       side: "bottom",
       visibleWhen: () =>
         typeof document !== "undefined" &&

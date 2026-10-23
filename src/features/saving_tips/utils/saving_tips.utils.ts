@@ -35,8 +35,10 @@ export function calculateTipBreakdown(tip: SavingTipResponse): TipBreakdown {
   const currentHours = tip.appliance_daily_usage_hours || 0;
   const currentMonthlyKwh =
     tip.appliance_monthly_kwh || (wattage * currentHours * 30) / 1000;
-  const reductionHours =
-    tip.recommended_daily_usage_reduction_hours || DEFAULT_REDUCTION_HOURS;
+  const reductionHours = Math.min(
+    Math.max(0, currentHours),
+    Math.max(0, tip.recommended_daily_usage_reduction_hours ?? DEFAULT_REDUCTION_HOURS),
+  );
   const newHours = Math.max(0, currentHours - reductionHours);
   const newMonthlyKwh = (wattage * newHours * 30) / 1000;
   const monthlyKwhSaved = (wattage * reductionHours * 30) / 1000;
@@ -100,10 +102,16 @@ export function computeSavingsProgress(
     .filter((t) => t.status === "completed")
     .reduce((sum, t) => sum + (t.estimated_monthly_savings ?? 0), 0);
   const total = savedMonthly + remainingMonthly;
+  const currentTips = tips.filter((t) => t.status === "active" || t.status === "completed");
+  const completedCount = currentTips.filter((t) => t.status === "completed").length;
   return {
     savedMonthly,
     remainingMonthly,
-    percentDone: total > 0 ? Math.round((savedMonthly / total) * 100) : 0,
+    percentDone: total > 0
+      ? Math.round((savedMonthly / total) * 100)
+      : currentTips.length > 0
+        ? Math.round((completedCount / currentTips.length) * 100)
+        : 0,
   };
 }
 

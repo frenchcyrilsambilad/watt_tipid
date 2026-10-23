@@ -17,22 +17,30 @@ import {
 } from "@/features/saving_tips";
 import { useAppliances } from "@/features/energy/hooks/useAppliances";
 import { GeneralTipsSection } from "@/features/content";
+import { ErrorScreen } from "@/shared/ui/ErrorScreen";
+import { FormError } from "@/shared/ui/FormError";
+import { getAxiosErrorMessage } from "@/shared/utils/error";
 
 export default function SavingsTipsPage() {
   const {
     tips,
     tipCounts,
     isLoadingTips,
+    tipsError,
     summary,
     isLoadingSummary,
+    summaryError,
     analysisStatus,
+    analysisStatusError,
     generateTips,
     isGeneratingTips,
+    generateError,
     updateStatus,
     isUpdatingStatus,
+    updateStatusError,
   } = useSavingTips();
 
-  const { appliances, isLoading: isLoadingAppliances } = useAppliances();
+  const { appliances, isLoading: isLoadingAppliances, error: appliancesError } = useAppliances();
   const activeAppliances = appliances.filter((app) => app.is_active);
   const activeCount = activeAppliances.length;
   const isThresholdMet = activeCount >= MINIMUM_APPLIANCES_FOR_TIPS;
@@ -44,6 +52,8 @@ export default function SavingsTipsPage() {
     summary?.total_potential_monthly_savings ?? 0,
   );
   const isTodoList = activeTab === "active";
+  const actionError = generateError || updateStatusError;
+  const actionMessage = actionError ? getAxiosErrorMessage(actionError) : null;
 
   const handleUpdateStatus = (
     id: string,
@@ -68,6 +78,10 @@ export default function SavingsTipsPage() {
     );
   }
 
+  if (appliancesError || tipsError || summaryError || analysisStatusError) {
+    return <ErrorScreen title="Couldn't load your savings tips" />;
+  }
+
   if (!isThresholdMet) {
     return (
       <div className="container max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
@@ -88,6 +102,7 @@ export default function SavingsTipsPage() {
         progress={progress}
         counts={tipCounts}
       />
+      <FormError message={typeof actionMessage === "string" ? actionMessage : null} />
       <SavingTipsFilter
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -97,7 +112,7 @@ export default function SavingsTipsPage() {
         <div className="flex flex-col gap-4">
           {isTodoList && filteredTips.length > 1 && (
             <p className="text-sm text-muted-foreground -mt-1">
-              Sorted by how much you save. Start with{" "}
+              Sorted by estimated monthly savings. Start with{" "}
               <strong className="text-foreground">#1</strong>.
             </p>
           )}
@@ -115,6 +130,7 @@ export default function SavingsTipsPage() {
         <SavingTipsEmptyState
           totalTipsCount={tips.length}
           activeTab={activeTab}
+          needsReviewCount={tipCounts.review}
         />
       )}
       <GeneralTipsSection />

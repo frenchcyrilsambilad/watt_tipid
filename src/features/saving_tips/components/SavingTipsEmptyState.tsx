@@ -8,6 +8,7 @@ import { FilterTab } from "../types/types";
 interface SavingTipsEmptyStateProps {
   totalTipsCount: number;
   activeTab: FilterTab;
+  needsReviewCount?: number;
 }
 
 const TAB_MESSAGES: Record<
@@ -41,6 +42,7 @@ const TAB_MESSAGES: Record<
 export function SavingTipsEmptyState({
   totalTipsCount,
   activeTab,
+  needsReviewCount = 0,
 }: Readonly<SavingTipsEmptyStateProps>) {
   const isGlobalEmpty = totalTipsCount === 0;
 
@@ -51,7 +53,13 @@ export function SavingTipsEmptyState({
           "Press \"Get my tips\" above and we'll look at your appliances to find ways to save.",
         icon: Lightbulb,
       }
-    : TAB_MESSAGES[activeTab];
+    : activeTab === "active" && needsReviewCount > 0
+      ? {
+          title: "No current tips to do",
+          description: "Open Needs update to review tips for appliances you changed or removed.",
+          icon: ListTodo,
+        }
+      : TAB_MESSAGES[activeTab];
 
   return (
     <div className="flex flex-col items-center justify-center text-center p-8 sm:p-12 rounded-2xl border bg-card/40 border-dashed my-4">

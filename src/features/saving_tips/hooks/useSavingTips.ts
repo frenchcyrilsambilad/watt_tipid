@@ -85,5 +85,6 @@ export const useSavingTips = () => {
 
     updateStatus: updateStatusMutation.mutate,
     isUpdatingStatus: updateStatusMutation.isPending,
+    updateStatusError: updateStatusMutation.error,
   };
 };
