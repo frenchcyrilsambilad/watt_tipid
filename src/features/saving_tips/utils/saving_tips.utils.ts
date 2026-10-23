@@ -6,6 +6,7 @@ import {
 
 export interface TipBreakdown {
   wattage: number;
+  quantity: number;
   currentHours: number;
   currentMonthlyKwh: number;
   reductionHours: number;
@@ -31,17 +32,19 @@ export interface SavingsProgress {
 }
 
 export function calculateTipBreakdown(tip: SavingTipResponse): TipBreakdown {
+  // Wattage and hours are per unit; the saved monthly kWh already covers every unit.
   const wattage = tip.appliance_wattage_watts || 0;
+  const quantity = tip.appliance_quantity || 1;
   const currentHours = tip.appliance_daily_usage_hours || 0;
   const currentMonthlyKwh =
-    tip.appliance_monthly_kwh || (wattage * currentHours * 30) / 1000;
+    tip.appliance_monthly_kwh || (wattage * quantity * currentHours * 30) / 1000;
   const reductionHours = Math.min(
     Math.max(0, currentHours),
     Math.max(0, tip.recommended_daily_usage_reduction_hours ?? DEFAULT_REDUCTION_HOURS),
   );
   const newHours = Math.max(0, currentHours - reductionHours);
-  const newMonthlyKwh = (wattage * newHours * 30) / 1000;
-  const monthlyKwhSaved = (wattage * reductionHours * 30) / 1000;
+  const newMonthlyKwh = (wattage * quantity * newHours * 30) / 1000;
+  const monthlyKwhSaved = (wattage * quantity * reductionHours * 30) / 1000;
   const estimatedSavings = tip.estimated_monthly_savings || 0;
 
   const impliedRate =
@@ -51,6 +54,7 @@ export function calculateTipBreakdown(tip: SavingTipResponse): TipBreakdown {
 
   return {
     wattage,
+    quantity,
     currentHours,
     currentMonthlyKwh,
     reductionHours,
