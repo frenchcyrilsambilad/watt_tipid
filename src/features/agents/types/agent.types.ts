@@ -27,6 +27,8 @@ export interface ChatMessageItem {
   activities?: AgentActivity[];
   tools?: AgentToolCall[];
   executionTimeSeconds?: number;
+  /** Set on an assistant reply that failed; holds the question to ask again */
+  failedQuestion?: string;
 }
 
 export interface ChatHistoryMessage {
