@@ -2,17 +2,19 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Loader2, ScanText } from "lucide-react";
+import { ScanText } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorScreen } from "@/shared/ui/ErrorScreen";
-import { FormError } from "@/shared/ui/FormError";
 import { getAxiosErrorMessage } from "@/shared/utils/error";
 import { useSystemStatus } from "@/features/system";
 import {
   BillExtraction,
   BillFileError,
   BillHistory,
+  BillReading,
   BillReviewForm,
+  BillScanError,
+  BillSteps,
   BillUploader,
   prepareBillFile,
   useBills,
@@ -43,6 +45,8 @@ export default function BillsPage() {
   const [fileName, setFileName] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const historyRef = useRef<HTMLElement>(null);
+  // Bumped on every new scan or cancel, so a late answer from an old scan is ignored
+  const attemptRef = useRef(0);
 
   // Release the local preview when it is replaced or the page closes
   useEffect(() => () => {
@@ -50,6 +54,7 @@ export default function BillsPage() {
   }, [previewUrl]);
 
   const startOver = () => {
+    attemptRef.current += 1;
     setStep("upload");
     setExtraction(null);
     setPreviewUrl(null);
@@ -69,12 +74,15 @@ export default function BillsPage() {
     setFileName(file.name);
     setPreviewUrl(PREVIEWABLE.includes(prepared.type) ? URL.createObjectURL(prepared) : null);
     setStep("reading");
+    const attempt = ++attemptRef.current;
     extract(prepared, {
       onSuccess: (result) => {
+        if (attempt !== attemptRef.current) return;
         setExtraction(result);
         setStep("review");
       },
       onError: (err) => {
+        if (attempt !== attemptRef.current) return;
         const message = getAxiosErrorMessage(err);
         setUploadError(typeof message === "string" ? message : "Couldn't read the bill. Try again.");
         setPreviewUrl(null);
@@ -98,6 +106,9 @@ export default function BillsPage() {
           <ScanText className="h-5 w-5 text-primary" />
           {step === "review" ? (extraction ? "Check what we read" : "Enter your bill") : "Add a bill"}
         </h2>
+        {!aiOff && !(step === "review" && !extraction) && (
+          <BillSteps current={step === "upload" ? 0 : step === "reading" ? 1 : 2} />
+        )}
 
         {step === "upload" && (
           <>
@@ -106,7 +117,16 @@ export default function BillsPage() {
                 Bill scanning is turned off for now. You can still enter your bill&apos;s details yourself.
               </p>
             )}
-            <FormError message={uploadError} />
+            {uploadError && (
+              <BillScanError
+                message={uploadError}
+                onEnterManually={() => {
+                  setUploadError(null);
+                  setExtraction(null);
+                  setStep("review");
+                }}
+              />
+            )}
             <BillUploader
               disabled={aiOff}
               onFile={handleFile}
@@ -120,16 +140,7 @@ export default function BillsPage() {
         )}
 
         {step === "reading" && (
-          <div
-            role="status"
-            className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-card px-6 py-12 text-center"
-          >
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            <p className="font-semibold">Reading your bill…</p>
-            <p className="text-sm text-muted-foreground">
-              Finding the billing period, kWh, amount due and due date. This usually takes 5–20 seconds.
-            </p>
-          </div>
+          <BillReading previewUrl={previewUrl} fileName={fileName} onCancel={startOver} />
         )}
 
         {step === "review" && (
