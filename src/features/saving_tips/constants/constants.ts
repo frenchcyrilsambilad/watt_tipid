@@ -29,9 +29,22 @@ export const SAVING_TIPS_TABS: {
 ];
 
 export const PRIORITY_LABELS: Record<SavingTipPriority, string> = {
-  HIGH: "Do this first",
-  MEDIUM: "Worth doing",
-  LOW: "Nice to have",
+  HIGH: "High priority",
+  MEDIUM: "Medium priority",
+  LOW: "Low priority",
+};
+
+// Plain-language meaning, shown as the chip's tooltip
+export const PRIORITY_HINTS: Record<SavingTipPriority, string> = {
+  HIGH: "Do this first: it makes the biggest difference",
+  MEDIUM: "Worth doing after the high-priority tips",
+  LOW: "Nice to have: a smaller saving",
+};
+
+export const PRIORITY_CHIP_STYLES: Record<SavingTipPriority, string> = {
+  HIGH: "bg-rose-500/10 text-rose-700 dark:text-rose-300",
+  MEDIUM: "bg-amber-500/10 text-amber-700 dark:text-amber-300",
+  LOW: "bg-slate-500/10 text-slate-700 dark:text-slate-300",
 };
 
 export const EFFORT_LABELS: Record<SavingTipEffort, string> = {
@@ -41,9 +54,9 @@ export const EFFORT_LABELS: Record<SavingTipEffort, string> = {
 };
 
 export const EFFORT_HINTS: Record<SavingTipEffort, string> = {
-  LOW: "Easy: a small habit change",
-  MEDIUM: "Some effort",
-  HIGH: "Takes real effort",
+  LOW: "Easy effort: a small habit change",
+  MEDIUM: "Moderate effort",
+  HIGH: "Hard: takes real effort",
 };
 
 export const EFFORT_BADGE_STYLES: Record<SavingTipEffort, string> = {
