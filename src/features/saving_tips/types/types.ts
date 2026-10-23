@@ -1,4 +1,4 @@
-export type FilterTab = "all" | "active" | "completed" | "outdated" | "stale";
+export type FilterTab = "active" | "completed" | "review" | "all";
 export type SavingTipPriority = "LOW" | "MEDIUM" | "HIGH";
 export type SavingTipEffort = "LOW" | "MEDIUM" | "HIGH";
 export type SavingTipType = "CALCULATED" | "REFERENCE";

@@ -4,6 +4,7 @@ import { useState } from "react";
 import {
   useSavingTips,
   filterTips,
+  computeSavingsProgress,
   SavingTipsSummaryHeader,
   SavingTipsFilter,
   SavingTipCard,
@@ -36,8 +37,13 @@ export default function SavingsTipsPage() {
   const activeCount = activeAppliances.length;
   const isThresholdMet = activeCount >= MINIMUM_APPLIANCES_FOR_TIPS;
 
-  const [activeTab, setActiveTab] = useState<FilterTab>("all");
+  const [activeTab, setActiveTab] = useState<FilterTab>("active");
   const filteredTips = filterTips(tips, activeTab);
+  const progress = computeSavingsProgress(
+    tips,
+    summary?.total_potential_monthly_savings ?? 0,
+  );
+  const isTodoList = activeTab === "active";
 
   const handleUpdateStatus = (
     id: string,
@@ -79,6 +85,8 @@ export default function SavingsTipsPage() {
         analysisStatus={analysisStatus}
         onGenerate={handleGenerateTips}
         isGenerating={isGeneratingTips}
+        progress={progress}
+        counts={tipCounts}
       />
       <SavingTipsFilter
         activeTab={activeTab}
@@ -87,10 +95,17 @@ export default function SavingsTipsPage() {
       />
       {filteredTips.length > 0 ? (
         <div className="flex flex-col gap-4">
-          {filteredTips.map((tip) => (
+          {isTodoList && filteredTips.length > 1 && (
+            <p className="text-sm text-muted-foreground -mt-1">
+              Sorted by how much you save. Start with{" "}
+              <strong className="text-foreground">#1</strong>.
+            </p>
+          )}
+          {filteredTips.map((tip, index) => (
             <SavingTipCard
               key={tip.id}
               tip={tip}
+              rank={isTodoList ? index + 1 : undefined}
               onUpdateStatus={handleUpdateStatus}
               isUpdating={isUpdatingStatus}
             />

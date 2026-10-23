@@ -1,14 +1,12 @@
 "use client";
 
-import { Check, X } from "lucide-react";
+import { Check, Undo2, Trash2 } from "lucide-react";
 import { SavingTipStatus } from "../types/types";
-import { cn } from "@/lib/utils";
 
 interface SavingTipActionsProps {
   tipId: string;
   isCompleted: boolean;
-  isOutdated?: boolean;
-  isStale?: boolean;
+  needsReview: boolean;
   isUpdating: boolean;
   onUpdateStatus: (
     id: string,
@@ -19,29 +17,33 @@ interface SavingTipActionsProps {
 export function SavingTipActions({
   tipId,
   isCompleted,
-  isOutdated,
-  isStale,
+  needsReview,
   isUpdating,
   onUpdateStatus,
 }: Readonly<SavingTipActionsProps>) {
   return (
-    <div className="flex items-center gap-2 shrink-0 self-start w-full sm:w-auto justify-between sm:justify-end pt-3 sm:pt-0 border-t sm:border-t-0 border-border">
-      {!isStale && !isOutdated && (
+    <div className="flex items-center gap-2">
+      {!needsReview && !isCompleted && (
         <button
           type="button"
           disabled={isUpdating}
-          onClick={() =>
-            onUpdateStatus(tipId, isCompleted ? "active" : "completed")
-          }
-          className={cn(
-            "flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-semibold border transition-all cursor-pointer",
-            isCompleted
-              ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400"
-              : "bg-muted/50 hover:bg-muted border-border text-foreground shadow-xs",
-          )}
+          onClick={() => onUpdateStatus(tipId, "completed")}
+          className="inline-flex items-center gap-1.5 h-9 px-4 rounded-xl text-sm font-bold bg-[#1b5e20] text-white hover:bg-[#154d1a] shadow-xs transition-all active:scale-95 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
         >
-          <Check className="h-3.5 w-3.5" />
-          <span>{isCompleted ? "Completed" : "Mark Done"}</span>
+          <Check className="size-4" />
+          <span>I did this</span>
+        </button>
+      )}
+
+      {isCompleted && (
+        <button
+          type="button"
+          disabled={isUpdating}
+          onClick={() => onUpdateStatus(tipId, "active")}
+          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl text-sm font-medium border border-border text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+        >
+          <Undo2 className="size-4" />
+          <span>Not done yet</span>
         </button>
       )}
 
@@ -49,10 +51,11 @@ export function SavingTipActions({
         type="button"
         disabled={isUpdating}
         onClick={() => onUpdateStatus(tipId, "deleted")}
-        title="Remove tip card"
-        className="p-1.5 rounded-full text-muted-foreground/40 hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
+        title="Remove this tip from your list"
+        className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl text-sm font-medium text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
       >
-        <X className="h-4 w-4" />
+        <Trash2 className="size-4" />
+        <span>Remove</span>
       </button>
     </div>
   );
