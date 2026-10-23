@@ -75,6 +75,9 @@ export interface EnergySummaryResponse {
   estimated_monthly_cost: number;
   total_monthly_kwh: number;
   appliance_count: number;
+  // Added with appliance quantity (backend #8); optional until it ships
+  appliance_unit_count?: number;
+  estimation_days?: number;
   electricity_rate_php_kwh: number;
   energy_saving_score: number;
   score_status: string;

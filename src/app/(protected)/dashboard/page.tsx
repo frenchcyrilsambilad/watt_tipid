@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useAuth } from "@/features/authentication";
 import { useDashboardSummary } from "@/features/energy";
-import { MetricCard } from "@/features/energy/components/MetricCard";
+import { BillSummaryCard } from "@/features/energy/components/BillSummaryCard";
+import { TopAppliancesCard } from "@/features/energy/components/TopAppliancesCard";
 import { EnergySavingScoreGauge } from "@/features/energy/components/EnergySavingScoreGauge";
 import { ConsumptionTrendChart } from "@/features/energy/components/ConsumptionTrendChart";
 import { CategoryPieChart } from "@/features/energy/components/CategoryPieChart";
@@ -12,7 +13,8 @@ import { AiInsightsBanner } from "@/features/energy/components/AiInsightsBanner"
 import { DashboardSkeleton } from "@/features/energy/components/DashboardSkeleton";
 import { ErrorScreen } from "@/shared/ui/ErrorScreen";
 import { Button } from "@/components/ui/button";
-import { Sparkles, Plus } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Calculator, Sparkles, Plus } from "lucide-react";
 
 export default function DashboardPage() {
   const { user } = useAuth();
@@ -75,35 +77,50 @@ export default function DashboardPage() {
 
       <AiInsightsBanner summary={summary} />
 
-      <div data-tour="dashboard-stats" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        <MetricCard
-          title="Estimated Monthly Cost"
-          value={`₱${summary.estimated_monthly_cost.toLocaleString(undefined, {
-            minimumFractionDigits: 0,
-            maximumFractionDigits: 0,
-          })}`}
-          subtext={`Based on ₱${summary.electricity_rate_php_kwh.toFixed(2)}/kWh rate`}
-          accentBorderColor="border-t-emerald-500"
-        />
+      <div data-tour="dashboard-stats" className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <Card className="rounded-2xl shadow-sm h-full">
+          <CardContent className="p-5 sm:p-6 flex flex-col gap-4 h-full">
+            <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+              <Calculator className="size-4" />
+              Estimated bill this month
+            </div>
+            <div>
+              <p className="text-sm font-medium text-foreground">
+                {getCurrentMonthYear()}
+              </p>
+              <p className="text-3xl sm:text-4xl font-black tracking-tight">
+                ₱
+                {summary.estimated_monthly_cost.toLocaleString("en-PH", {
+                  maximumFractionDigits: 0,
+                })}
+              </p>
+              <p className="text-sm text-muted-foreground mt-1">
+                {summary.total_monthly_kwh.toLocaleString("en-PH", {
+                  maximumFractionDigits: 0,
+                })}{" "}
+                kWh from {summary.appliance_count}{" "}
+                {summary.appliance_count === 1 ? "appliance" : "appliances"}
+                {summary.appliance_unit_count !== undefined &&
+                  summary.appliance_unit_count > summary.appliance_count &&
+                  ` (${summary.appliance_unit_count} units)`}
+              </p>
+            </div>
+            <p className="mt-auto text-xs text-muted-foreground border-t pt-3">
+              Worked out from your appliance list at ₱
+              {summary.electricity_rate_php_kwh.toFixed(2)} per kWh over{" "}
+              {summary.estimation_days ?? 30} days. Your real bill can differ.
+            </p>
+          </CardContent>
+        </Card>
 
-        <MetricCard
-          title="Current Month Projection"
-          value={`${summary.total_monthly_kwh.toFixed(0)} kWh`}
-          subtext="Calculated monthly estimate"
-          accentBorderColor="border-t-amber-500"
-        />
-
-        <MetricCard
-          title="Active Appliances"
-          value={summary.appliance_count}
-          subtext="Across all categories"
-          accentBorderColor="border-t-blue-500"
-        />
+        <BillSummaryCard />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2">
-          <ConsumptionTrendChart data={summary.monthly_trend} />
+          <TopAppliancesCard
+            electricityRate={summary.electricity_rate_php_kwh}
+          />
         </div>
         <div data-tour="dashboard-score">
           <EnergySavingScoreGauge
@@ -115,12 +132,14 @@ export default function DashboardPage() {
 
       <div data-tour="dashboard-chart" className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div>
-          <CategoryPieChart data={summary.category_shares} />
+          <ConsumptionTrendChart data={summary.monthly_trend} />
         </div>
         <div>
           <BillHistoryChart data={summary.monthly_trend} />
         </div>
       </div>
+
+      <CategoryPieChart data={summary.category_shares} />
     </div>
   );
 }
