@@ -31,6 +31,7 @@ import {
   ShieldCheck,
   LifeBuoy,
   LucideIcon,
+  Receipt,
 } from "lucide-react";
 
 export interface SidebarNavItem {
@@ -50,6 +51,11 @@ const HOUSEHOLD_MENU_ITEMS: SidebarNavItem[] = [
     title: "My Household",
     url: "/household",
     icon: House,
+  },
+  {
+    title: "My Bills",
+    url: "/bills",
+    icon: Receipt,
   },
   {
     title: "Appliances",
