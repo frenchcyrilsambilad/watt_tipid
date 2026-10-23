@@ -20,8 +20,14 @@ export interface TipCounts {
   all: number;
   active: number;
   completed: number;
-  outdated: number;
-  stale: number;
+  review: number;
+  easyToDo: number;
+}
+
+export interface SavingsProgress {
+  savedMonthly: number;
+  remainingMonthly: number;
+  percentDone: number;
 }
 
 export function calculateTipBreakdown(tip: SavingTipResponse): TipBreakdown {
@@ -29,8 +35,10 @@ export function calculateTipBreakdown(tip: SavingTipResponse): TipBreakdown {
   const currentHours = tip.appliance_daily_usage_hours || 0;
   const currentMonthlyKwh =
     tip.appliance_monthly_kwh || (wattage * currentHours * 30) / 1000;
-  const reductionHours =
-    tip.recommended_daily_usage_reduction_hours || DEFAULT_REDUCTION_HOURS;
+  const reductionHours = Math.min(
+    Math.max(0, currentHours),
+    Math.max(0, tip.recommended_daily_usage_reduction_hours ?? DEFAULT_REDUCTION_HOURS),
+  );
   const newHours = Math.max(0, currentHours - reductionHours);
   const newMonthlyKwh = (wattage * newHours * 30) / 1000;
   const monthlyKwhSaved = (wattage * reductionHours * 30) / 1000;
@@ -54,22 +62,66 @@ export function calculateTipBreakdown(tip: SavingTipResponse): TipBreakdown {
   };
 }
 
+const needsReview = (tip: SavingTipResponse): boolean =>
+  tip.status === "outdated" || tip.status === "stale";
+
 export function computeTipCounts(tips: SavingTipResponse[]): TipCounts {
   return {
     all: tips.length,
     active: tips.filter((t) => t.status === "active").length,
     completed: tips.filter((t) => t.status === "completed").length,
-    outdated: tips.filter((t) => t.status === "outdated").length,
-    stale: tips.filter((t) => t.status === "stale").length,
+    review: tips.filter(needsReview).length,
+    easyToDo: tips.filter(
+      (t) => t.status === "active" && t.effort_level === "LOW",
+    ).length,
   };
 }
 
+// Biggest peso savings first; tips without an amount (references) go last.
 export function filterTips(
   tips: SavingTipResponse[],
   activeTab: FilterTab,
 ): SavingTipResponse[] {
-  if (activeTab === "all") return tips;
-  return tips.filter((tip) => tip.status === activeTab);
+  const visible =
+    activeTab === "all"
+      ? tips
+      : tips.filter((tip) =>
+          activeTab === "review" ? needsReview(tip) : tip.status === activeTab,
+        );
+  return [...visible].sort(
+    (a, b) =>
+      (b.estimated_monthly_savings ?? -1) - (a.estimated_monthly_savings ?? -1),
+  );
+}
+
+export function computeSavingsProgress(
+  tips: SavingTipResponse[],
+  remainingMonthly: number,
+): SavingsProgress {
+  const savedMonthly = tips
+    .filter((t) => t.status === "completed")
+    .reduce((sum, t) => sum + (t.estimated_monthly_savings ?? 0), 0);
+  const total = savedMonthly + remainingMonthly;
+  const currentTips = tips.filter((t) => t.status === "active" || t.status === "completed");
+  const completedCount = currentTips.filter((t) => t.status === "completed").length;
+  return {
+    savedMonthly,
+    remainingMonthly,
+    percentDone: total > 0
+      ? Math.round((savedMonthly / total) * 100)
+      : currentTips.length > 0
+        ? Math.round((completedCount / currentTips.length) * 100)
+        : 0,
+  };
+}
+
+export function formatHours(hours: number): string {
+  const rounded = Number(hours.toFixed(1));
+  return `${rounded} ${rounded === 1 ? "hr" : "hrs"}`;
+}
+
+export function formatKwh(kwh: number): string {
+  return `${Number(kwh.toFixed(1))} kWh`;
 }
 
 export function formatCurrency(amount: number): string {

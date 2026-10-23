@@ -1,3 +1,13 @@
+import {
+  LucideIcon,
+  Snowflake,
+  CookingPot,
+  Tv,
+  WashingMachine,
+  Lightbulb,
+  Smartphone,
+  Plug,
+} from "lucide-react";
 import { SavingTipPriority, SavingTipEffort, FilterTab } from "../types/types";
 
 export const MINIMUM_APPLIANCES_FOR_TIPS = 5;
@@ -5,18 +15,23 @@ export const DEFAULT_ELECTRICITY_RATE = "12.50";
 export const DEFAULT_REDUCTION_HOURS = 1.0;
 export const AI_ASSISTANT_NAME = "Gorlock";
 
-export const SAVING_TIPS_TABS: { id: FilterTab; label: string }[] = [
-  { id: "all", label: "All Tips" },
-  { id: "active", label: "Active" },
-  { id: "completed", label: "Completed" },
-  { id: "outdated", label: "Reconfigured" },
-  { id: "stale", label: "Appliance Deleted" },
+// "review" groups tips whose appliance was changed (outdated) or deleted (stale).
+// It is hidden when empty.
+export const SAVING_TIPS_TABS: {
+  id: FilterTab;
+  label: string;
+  shortLabel?: string;
+}[] = [
+  { id: "active", label: "To do" },
+  { id: "completed", label: "Done" },
+  { id: "review", label: "Needs update", shortLabel: "Update" },
+  { id: "all", label: "All" },
 ];
 
 export const PRIORITY_LABELS: Record<SavingTipPriority, string> = {
-  HIGH: "High Priority",
-  MEDIUM: "Medium Priority",
-  LOW: "Low Priority",
+  HIGH: "Do this first",
+  MEDIUM: "Worth doing",
+  LOW: "Nice to have",
 };
 
 export const EFFORT_LABELS: Record<SavingTipEffort, string> = {
@@ -25,18 +40,27 @@ export const EFFORT_LABELS: Record<SavingTipEffort, string> = {
   HIGH: "Hard",
 };
 
-export const PRIORITY_AVATAR_STYLES: Record<SavingTipPriority, string> = {
-  HIGH: "bg-rose-100 text-rose-500 dark:bg-rose-950/40 dark:text-rose-400",
-  MEDIUM:
-    "bg-amber-100 text-amber-500 dark:bg-amber-950/40 dark:text-amber-400",
-  LOW: "bg-emerald-100 text-emerald-500 dark:bg-emerald-950/40 dark:text-emerald-400",
+export const EFFORT_HINTS: Record<SavingTipEffort, string> = {
+  LOW: "Easy: a small habit change",
+  MEDIUM: "Some effort",
+  HIGH: "Takes real effort",
 };
 
-export const PRIORITY_BADGE_STYLES: Record<SavingTipPriority, string> = {
-  HIGH: "bg-rose-100 text-rose-600 dark:bg-rose-950/50 dark:text-rose-400 border border-rose-200 dark:border-rose-900/50",
+export const EFFORT_BADGE_STYLES: Record<SavingTipEffort, string> = {
+  LOW: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
   MEDIUM:
-    "bg-amber-100 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400 border border-amber-200 dark:border-amber-900/50",
-  LOW: "bg-emerald-100 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-900/50",
+    "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25",
+  HIGH: "bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/25",
+};
+
+export const CATEGORY_ICONS: Record<string, LucideIcon> = {
+  Cooling: Snowflake,
+  Kitchen: CookingPot,
+  Entertainment: Tv,
+  Laundry: WashingMachine,
+  Lighting: Lightbulb,
+  Devices: Smartphone,
+  Other: Plug,
 };
 
 export const HEADER_GRADIENT_STYLES =

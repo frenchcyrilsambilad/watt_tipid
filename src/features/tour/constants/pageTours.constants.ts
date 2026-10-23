@@ -90,9 +90,9 @@ export const SAVINGS_TIPS_TOUR: TourConfig = {
     },
     {
       target: '[data-tour="savings-header"]',
-      title: "Potential Monthly Savings",
+      title: "Your Savings Plan",
       content:
-        "See your total estimated PHP reduction if all recommended energy tips are applied.",
+        "See estimated monthly savings from your remaining and completed tips. These are estimates, not measured bill savings.",
       side: "bottom",
       visibleWhen: () =>
         typeof document !== "undefined" &&
@@ -100,9 +100,9 @@ export const SAVINGS_TIPS_TOUR: TourConfig = {
     },
     {
       target: '[data-tour="savings-filter-tabs"]',
-      title: "Priority Filters",
+      title: "To Do and Done",
       content:
-        "Filter savings recommendations by impact priority (High, Medium, Low impact).",
+        "Switch between tips you still need to do and tips you've finished.",
       side: "bottom",
       visibleWhen: () =>
         typeof document !== "undefined" &&
@@ -110,9 +110,9 @@ export const SAVINGS_TIPS_TOUR: TourConfig = {
     },
     {
       target: '[data-tour="savings-tip-card"]',
-      title: "AI Savings Recommendation",
+      title: "One Tip, One Saving",
       content:
-        "Explore actionable usage adjustments, wattage impacts, and detailed calculation breakdowns.",
+        "Each tip shows how much it saves and what to change. Press \"I did this\" when you've done it.",
       side: "top",
       visibleWhen: () =>
         typeof document !== "undefined" &&
