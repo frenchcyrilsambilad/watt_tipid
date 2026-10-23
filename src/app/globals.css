@@ -136,3 +136,17 @@
 .text-xxxs {
   font-size: 10px;
 }
+
+/* Printing a page (e.g. the Savings Report) shows only its content */
+@media print {
+  [data-slot="sidebar-gap"],
+  [data-slot="sidebar-container"],
+  header,
+  [data-print-hidden] {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+}

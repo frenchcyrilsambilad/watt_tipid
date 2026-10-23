@@ -71,8 +71,9 @@ export function AnnouncementBanner() {
 
   return (
     <div
-      className="flex flex-col gap-2 px-6 md:px-8 pt-4"
+      className="flex flex-col gap-2 px-4 sm:px-6 md:px-8 pt-4"
       role="region"
+      data-print-hidden
       aria-label="Announcements"
     >
       {visible.map((item) => {

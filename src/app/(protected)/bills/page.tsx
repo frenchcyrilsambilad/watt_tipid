@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Loader2, ScanText } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -153,9 +154,19 @@ export default function BillsPage() {
       </section>
 
       <section ref={historyRef} aria-labelledby="history-heading" className="space-y-3 scroll-mt-24">
-        <h2 id="history-heading" className="text-xl font-bold tracking-tight">
-          Saved bills
-        </h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="history-heading" className="text-xl font-bold tracking-tight">
+            Saved bills
+          </h2>
+          {bills.length >= 2 && (
+            <Link
+              href="/report"
+              className="text-sm font-semibold text-primary hover:underline"
+            >
+              Compare them in your Savings Report
+            </Link>
+          )}
+        </div>
         {error ? (
           <ErrorScreen title="Couldn't load your bills" />
         ) : isLoading ? (

@@ -9,6 +9,7 @@ import {
   LifeBuoy,
   LucideIcon,
   Receipt,
+  FileChartColumn,
 } from "lucide-react";
 
 export interface SidebarNavItem {
@@ -22,6 +23,7 @@ export const HOUSEHOLD_MENU_ITEMS: SidebarNavItem[] = [
   { title: "Dashboard", url: "/dashboard", icon: ChartNoAxesColumn },
   { title: "My Household", url: "/household", icon: House },
   { title: "My Bills", url: "/bills", icon: Receipt },
+  { title: "Savings Report", url: "/report", icon: FileChartColumn },
   { title: "Appliances", url: "/appliances", icon: Zap },
   { title: "AI Advisor", url: "/chat", icon: MessageSquare },
   { title: "Savings Tips", url: "/savings-tips", icon: Lightbulb },
