@@ -1,13 +1,18 @@
 "use client";
 
-import { useEffect } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   applianceSchema,
   ApplianceInput,
   CATEGORIES,
+  MAX_APPLIANCE_QUANTITY,
 } from "../schemas/appliance.schema";
+import {
+  DAYS_PER_MONTH,
+  estimateMonthlyKwh,
+  formatPeso,
+} from "../utils/estimates";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,7 +23,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Loader2 } from "lucide-react";
+import { Loader2, Minus, Plus, Zap } from "lucide-react";
 
 interface ApplianceFormProps {
   onSubmit: (data: ApplianceInput) => void;
@@ -26,7 +31,7 @@ interface ApplianceFormProps {
   defaultValues?: Partial<ApplianceInput>;
   submitLabel?: string;
   isLoading?: boolean;
-  onValuesChange?: (values: { wattage: number; hours: number }) => void;
+  electricityRate?: number;
 }
 
 export function ApplianceForm({
@@ -35,7 +40,7 @@ export function ApplianceForm({
   defaultValues,
   submitLabel = "Save Changes",
   isLoading = false,
-  onValuesChange,
+  electricityRate,
 }: Readonly<ApplianceFormProps>) {
   const {
     register,
@@ -50,6 +55,7 @@ export function ApplianceForm({
       category: "Cooling",
       wattage_watts: 0,
       daily_usage_hours: 0,
+      quantity: 1,
       icon: "plug",
       ...defaultValues,
     },
@@ -58,16 +64,22 @@ export function ApplianceForm({
   // Watch fields for live preview calculation
   const wattage = useWatch({ control, name: "wattage_watts" });
   const hours = useWatch({ control, name: "daily_usage_hours" });
+  const quantity = useWatch({ control, name: "quantity" });
   const selectedCategory = useWatch({ control, name: "category" });
 
-  useEffect(() => {
-    if (onValuesChange) {
-      onValuesChange({
-        wattage: Number(wattage) || 0,
-        hours: Number(hours) || 0,
-      });
-    }
-  }, [wattage, hours, onValuesChange]);
+  const safeWattage = Number(wattage) || 0;
+  const safeHours = Number(hours) || 0;
+  const safeQuantity = Number(quantity) || 0;
+  const liveKwh = estimateMonthlyKwh(safeWattage, safeHours, safeQuantity);
+  const hasEstimate = liveKwh > 0;
+
+  const stepQuantity = (delta: number) => {
+    const next = Math.min(
+      MAX_APPLIANCE_QUANTITY,
+      Math.max(1, (Math.round(safeQuantity) || 1) + delta),
+    );
+    setValue("quantity", next, { shouldValidate: true, shouldDirty: true });
+  };
 
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
@@ -166,6 +178,87 @@ export function ApplianceForm({
             </p>
           )}
         </div>
+
+        <div className="space-y-1">
+          <Label
+            htmlFor="quantity"
+            className="text-xs font-medium text-muted-foreground tracking-wider"
+          >
+            How many do you have?
+          </Label>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={() => stepQuantity(-1)}
+              disabled={isLoading || safeQuantity <= 1}
+              aria-label="One fewer"
+              className="rounded-lg shrink-0"
+            >
+              <Minus className="h-4 w-4" />
+            </Button>
+            <Input
+              id="quantity"
+              type="number"
+              inputMode="numeric"
+              {...register("quantity", { valueAsNumber: true })}
+              className="rounded-lg text-center w-20 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={() => stepQuantity(1)}
+              disabled={isLoading || safeQuantity >= MAX_APPLIANCE_QUANTITY}
+              aria-label="One more"
+              className="rounded-lg shrink-0"
+            >
+              <Plus className="h-4 w-4" />
+            </Button>
+          </div>
+          {errors.quantity ? (
+            <p className="text-xs text-destructive font-medium">
+              {errors.quantity.message}
+            </p>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              For example, 3 if you have 3 electric fans of the same kind.
+            </p>
+          )}
+        </div>
+      </div>
+
+      <div
+        aria-live="polite"
+        className="flex items-start gap-3 rounded-xl bg-emerald-500/10 px-4 py-3 text-sm text-emerald-900 dark:text-emerald-200"
+      >
+        <Zap className="h-4 w-4 mt-0.5 shrink-0" />
+        {hasEstimate ? (
+          <div className="space-y-0.5">
+            <p>
+              Uses about{" "}
+              <strong>{Number(liveKwh.toFixed(1))} kWh a month</strong>
+              {electricityRate !== undefined && (
+                <>
+                  , or about{" "}
+                  <strong>{formatPeso(liveKwh * electricityRate)}</strong> on
+                  your bill
+                </>
+              )}
+              .
+            </p>
+            <p className="text-xs opacity-80">
+              {safeWattage} W × {safeQuantity}{" "}
+              {safeQuantity === 1 ? "unit" : "units"} × {safeHours} hrs a day ×{" "}
+              {DAYS_PER_MONTH} days
+              {electricityRate !== undefined &&
+                ` × ₱${electricityRate.toFixed(2)} per kWh`}
+            </p>
+          </div>
+        ) : (
+          <p>Enter the wattage and hours to see what it costs each month.</p>
+        )}
       </div>
 
       <div className="flex items-center justify-end gap-3 pt-4 border-t">
