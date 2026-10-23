@@ -62,6 +62,7 @@ export function BillUploader({ disabled, onFile, onEnterManually }: Readonly<Bil
           id="bill-file"
           type="file"
           accept={ACCEPTED_BILL_TYPES}
+          disabled={disabled}
           className="sr-only"
           aria-label="Bill photo or PDF"
           onChange={(e) => {
@@ -75,13 +76,12 @@ export function BillUploader({ disabled, onFile, onEnterManually }: Readonly<Bil
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <p className="flex items-start gap-2 text-xs text-muted-foreground">
           <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-          Your bill is read once and the file is not kept. Only the details you confirm are saved.
+          Your file is sent to Google Gemini to read the bill. WattTipid saves only the details you confirm, not the uploaded file.
         </p>
         <Button
           type="button"
           variant="link"
           onClick={onEnterManually}
-          disabled={disabled}
           className="self-start sm:self-auto px-0 text-sm"
         >
           Enter the details yourself

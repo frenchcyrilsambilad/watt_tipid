@@ -18,7 +18,10 @@ const FIELD_LABELS: Record<string, string> = {
 };
 
 function Change({ percent, label }: Readonly<{ percent: number | null; label: string }>) {
-  if (percent === null || percent === 0) {
+  if (percent === null) {
+    return <span className="text-xs text-muted-foreground">{label}: comparison unavailable</span>;
+  }
+  if (percent === 0) {
     return <span className="text-xs text-muted-foreground">{label}: no change</span>;
   }
   const up = percent > 0;

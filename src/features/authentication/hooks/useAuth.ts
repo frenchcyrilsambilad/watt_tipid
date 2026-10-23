@@ -5,6 +5,11 @@ import { useAgentStore } from "@/features/agents/store/agent.store";
 import { authService } from "../services/auth.service";
 import { LoginInput, RegisterInput } from "../schemas/auth.schema";
 import { toast } from "react-toastify";
+import { UserRole } from "../types";
+
+/** Admins start on the admin dashboard; households on their own dashboard */
+export const homeFor = (role: UserRole | undefined) =>
+  role === "admin" ? "/admin" : "/dashboard";
 
 export const useAuth = () => {
   const router = useRouter();
@@ -31,7 +36,7 @@ export const useAuth = () => {
     mutationFn: (data: LoginInput) => authService.login(data),
     onSuccess: (userData) => {
       setUser(userData);
-      router.push("/dashboard");
+      router.push(homeFor(userData.role));
     },
   });
 
@@ -39,7 +44,7 @@ export const useAuth = () => {
     mutationFn: (credential: string) => authService.googleLogin(credential),
     onSuccess: (userData) => {
       setUser(userData);
-      router.push("/dashboard");
+      router.push(homeFor(userData.role));
     },
     onError: () => {
       toast.error("Google sign-in failed. Please try again.");

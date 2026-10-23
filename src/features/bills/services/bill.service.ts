@@ -8,6 +8,7 @@ export const billService = {
     form.append("file", file);
     const response = await apiClient.post<BillExtraction>("/bills/extract", form, {
       headers: { "Content-Type": "multipart/form-data" },
+      timeout: 120_000,
     });
     return response.data;
   },
