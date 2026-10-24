@@ -15,6 +15,32 @@ export type AnalysisSessionStatus =
   | "FAILED"
   | "OUTDATED";
 
+/** Where a projected rate came from */
+export type RateSource = "bill" | "settings" | "default";
+
+/**
+ * What a recommendation was worked out from, frozen when it was generated.
+ * Sent by the backend once tips are linked to saved bills; optional until then.
+ */
+export interface SavingTipBasis {
+  bill_id: string | null;
+  bill_month: string | null;
+  bill_period_start: string | null;
+  bill_period_end: string | null;
+  bill_kwh: number | null;
+  bill_amount_php: number | null;
+  rate_php_kwh: number;
+  rate_source: RateSource;
+  days_per_month: number;
+}
+
+/** Why advice needs updating */
+export type ReviewReason =
+  | "appliance_changed"
+  | "appliance_deleted"
+  | "bill_changed"
+  | "rate_changed";
+
 export interface SavingTipResponse {
   id: string;
   user_id: string;
@@ -37,6 +63,8 @@ export interface SavingTipResponse {
   source_url: string | null;
   source_name: string | null;
   status: SavingTipStatus;
+  basis?: SavingTipBasis | null;
+  review_reason?: ReviewReason | null;
   generated_at: string;
   created_at: string;
   updated_at: string;
@@ -62,6 +90,10 @@ export interface HouseholdAnalysisStatusResponse {
   analyzed_household_snapshot_version: string | null;
   next_allowed_analysis_at: string | null;
   active_appliance_count: number;
+  // Bill-context fields (optional until the backend sends them)
+  basis?: SavingTipBasis | null;
+  review_reasons?: ReviewReason[];
+  failure_message?: string | null;
 }
 
 export interface GenerateTipsResponse {

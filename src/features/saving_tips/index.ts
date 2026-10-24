@@ -12,3 +12,6 @@ export * from "./components/SavingTipsOnboarding";
 export * from "./components/SavingTipsEmptyState";
 export * from "./components/SavingTipsSkeleton";
 export * from "./components/CalculationBreakdownDialog";
+export * from "./components/RecommendationBasis";
+export * from "./components/SavingTipsStatusPanel";
+export * from "./utils/basis.utils";

@@ -11,7 +11,10 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { SavingTipResponse } from "../types/types";
+import { formatBillMonth } from "@/features/bills";
+import { RATE_SOURCE_LABELS } from "../utils/basis.utils";
 import {
+  formatDate,
   calculateTipBreakdown,
   formatCurrency,
   formatHours,
@@ -41,6 +44,7 @@ export function CalculationBreakdownDialog({
     estimatedSavings,
     impliedRate,
   } = calculateTipBreakdown(tip);
+  const generatedOn = formatDate(tip.generated_at);
 
   const steps = [
     {
@@ -84,7 +88,7 @@ export function CalculationBreakdownDialog({
       <DialogContent className="w-[92vw] sm:max-w-md rounded-2xl p-5 space-y-4 border border-border bg-card shadow-xl">
         <DialogHeader className="space-y-1 text-left">
           <DialogTitle className="text-lg sm:text-xl font-bold tracking-tight text-foreground">
-            How we got {formatCurrency(estimatedSavings)}
+            How we estimated {formatCurrency(estimatedSavings)}
           </DialogTitle>
           <DialogDescription className="text-sm text-muted-foreground leading-relaxed">
             Three quick steps using your appliance details.
@@ -109,10 +113,22 @@ export function CalculationBreakdownDialog({
           ))}
         </ol>
 
-        <p className="text-xs text-muted-foreground rounded-xl bg-muted/60 px-3 py-2">
-          This is an estimate. Your real bill also depends on your
-          provider&apos;s rate each month.
-        </p>
+        <div className="text-xs text-muted-foreground rounded-xl bg-muted/60 px-3 py-2 space-y-1">
+          <p>
+            <strong className="text-foreground">Based on:</strong> ₱
+            {(tip.basis?.rate_php_kwh ?? Number(impliedRate)).toFixed(2)} per kWh{" "}
+            {tip.basis ? RATE_SOURCE_LABELS[tip.basis.rate_source] : ""} ·{" "}
+            {tip.basis?.days_per_month ?? 30}-day month ·{" "}
+            {tip.basis?.bill_month
+              ? `your ${formatBillMonth(tip.basis.bill_month)} bill`
+              : "your appliance list (no saved bill)"}
+            {generatedOn && ` · made ${generatedOn}`}
+          </p>
+          <p>
+            This is an estimate, not a measured saving. Your real bill also
+            depends on how you use the appliance and on other charges.
+          </p>
+        </div>
 
         <DialogFooter className="pt-1">
           <DialogClose

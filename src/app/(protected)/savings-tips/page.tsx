@@ -11,6 +11,11 @@ import {
   SavingTipsOnboarding,
   SavingTipsEmptyState,
   SavingTipsSkeleton,
+  SavingTipsStatusPanel,
+  RecommendationBasis,
+  getTipsBasis,
+  getReviewReasons,
+  useCooldownTimer,
   FilterTab,
   SavingTipStatus,
   MINIMUM_APPLIANCES_FOR_TIPS,
@@ -53,6 +58,16 @@ export default function SavingsTipsPage() {
   );
   const isTodoList = activeTab === "active";
   const actionError = generateError || updateStatusError;
+
+  const isInProgress = analysisStatus?.session_status === "IN_PROGRESS";
+  const isAnalyzing = isInProgress || isGeneratingTips;
+  const isCooldown = Boolean(analysisStatus?.is_cooldown_active);
+  const cooldownLeft = useCooldownTimer(
+    analysisStatus?.next_allowed_analysis_at,
+    analysisStatus?.is_cooldown_active,
+  );
+  const canGenerate = isThresholdMet && !isCooldown && !isAnalyzing;
+  const needsUpdate = Boolean(analysisStatus?.is_household_outdated) || tipCounts.review > 0;
   const actionMessage = actionError ? getAxiosErrorMessage(actionError) : null;
 
   const handleUpdateStatus = (
@@ -103,6 +118,18 @@ export default function SavingsTipsPage() {
         counts={tipCounts}
       />
       <FormError message={typeof actionMessage === "string" ? actionMessage : null} />
+      <SavingTipsStatusPanel
+        isGenerating={isAnalyzing}
+        isFailed={analysisStatus?.session_status === "FAILED"}
+        failureMessage={analysisStatus?.failure_message}
+        needsUpdate={needsUpdate}
+        reviewReasons={getReviewReasons(analysisStatus, tips)}
+        applianceCount={activeCount}
+        canGenerate={canGenerate}
+        cooldownText={isCooldown ? cooldownLeft || "24h 00m 00s" : null}
+        onGenerate={handleGenerateTips}
+      />
+      {tips.length > 0 && <RecommendationBasis view={getTipsBasis(tips, analysisStatus)} />}
       <SavingTipsFilter
         activeTab={activeTab}
         onSelectTab={setActiveTab}
@@ -126,7 +153,8 @@ export default function SavingsTipsPage() {
             />
           ))}
         </div>
-      ) : (
+      ) : tips.length === 0 &&
+        (isAnalyzing || analysisStatus?.session_status === "FAILED") ? null : (
         <SavingTipsEmptyState
           totalTipsCount={tips.length}
           activeTab={activeTab}
