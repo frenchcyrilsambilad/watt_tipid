@@ -8,6 +8,8 @@ import { SquarePen } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
+import { ADMIN_MENU_ITEMS } from "@/features/admin/constants/navigation";
+import { findActiveNavItem, HOUSEHOLD_MENU_ITEMS } from "./navigation";
 
 export function AppHeader() {
   const { user } = useAuth();
@@ -15,6 +17,10 @@ export function AppHeader() {
   const { resetMessages } = useAgentStore();
   const isChatRoute = pathname === "/chat";
   const isAdminRoute = pathname.startsWith("/admin");
+  const pageTitle = findActiveNavItem(
+    pathname,
+    isAdminRoute ? ADMIN_MENU_ITEMS : HOUSEHOLD_MENU_ITEMS,
+  )?.title;
 
   const getInitials = (firstName?: string, lastName?: string) => {
     const f = firstName?.charAt(0) ?? "";
@@ -23,10 +29,18 @@ export function AppHeader() {
   };
 
   return (
-    <header className="sticky top-0 z-20 flex h-20 shrink-0 items-center justify-between border-b bg-sidebar px-6">
-      <div className="flex items-center gap-4">
-        <SidebarTrigger className="text-muted-foreground block md:hidden" />
+    <header className="sticky top-0 z-20 flex h-16 md:h-20 shrink-0 items-center justify-between gap-3 border-b bg-sidebar px-4 sm:px-6">
+      <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+        <SidebarTrigger
+          className="text-muted-foreground block md:hidden"
+          aria-label="Open menu"
+        />
         <Separator orientation="vertical" className="block md:hidden" />
+        {pageTitle && (
+          <span className="md:hidden font-bold text-base truncate">
+            {pageTitle}
+          </span>
+        )}
 
         {isChatRoute && (
           <Button
@@ -42,15 +56,15 @@ export function AppHeader() {
         )}
       </div>
 
-      <div className="flex items-center gap-4">
+      <div className="flex items-center gap-3 sm:gap-4 shrink-0">
         {!isAdminRoute && (
           <>
             <GuideTourButton />
             <Separator orientation="vertical" />
           </>
         )}
-        <div className="flex items-center gap-3 pl-2">
-          <div className="flex flex-col items-end md:flex">
+        <div className="flex items-center gap-3 sm:pl-2">
+          <div className="hidden sm:flex flex-col items-end">
             <span className="text-sm font-semibold text-foreground leading-none">
               {user ? `${user.first_name} ${user.last_name}` : "Juan Dela Cruz"}
             </span>
@@ -59,7 +73,10 @@ export function AppHeader() {
             </span>
           </div>
 
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-background font-bold text-sm">
+          <div
+            className="flex h-9 w-9 md:h-10 md:w-10 items-center justify-center rounded-xl bg-primary text-background font-bold text-sm"
+            title={user ? `${user.first_name} ${user.last_name} (${user.email})` : undefined}
+          >
             {getInitials(user?.first_name, user?.last_name)}
           </div>
         </div>

@@ -53,7 +53,7 @@ export default function AdminContentPage() {
   const labels = CONTENT_TYPE_LABELS[activeType];
 
   if (error) {
-    return <ErrorScreen title="Error loading content" />;
+    return <ErrorScreen title="Couldn't load content" homeHref="/admin" homeLabel="Go to overview" />;
   }
 
   const closeForm = () => {

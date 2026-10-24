@@ -2,7 +2,7 @@ import { ChatWindow } from "@/features/agents";
 
 export default function ChatPage() {
   return (
-    <div className="-m-6 md:-m-8 h-[calc(100vh-5rem)] flex flex-col overflow-hidden">
+    <div className="-m-4 sm:-m-6 md:-m-8 flex-1 min-h-0 flex flex-col overflow-hidden">
       <ChatWindow />
     </div>
   );

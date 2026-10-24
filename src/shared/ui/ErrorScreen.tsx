@@ -1,29 +1,61 @@
 "use client";
 
-import { RefreshCw } from "lucide-react";
+import Link from "next/link";
+import { CloudOff, House, RefreshCw } from "lucide-react";
 
 interface ErrorScreenProps {
   title?: string;
   description?: string;
   onRetry?: () => void;
+  /** Adds a second button that leaves the broken page */
+  homeHref?: string;
+  homeLabel?: string;
 }
 
 export function ErrorScreen({
-  title = "Error loading data",
-  description = "Please check your connection and refresh the page.",
+  title = "Something went wrong",
+  description = "We couldn't load this page. Check your internet connection, then try again.",
   onRetry = () => window.location.reload(),
+  homeHref,
+  homeLabel = "Go to dashboard",
 }: Readonly<ErrorScreenProps>) {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-4 text-center p-6 rounded-2xl">
-      <span className="text-md font-semibold text-destructive">{title}</span>
-      <p className="text-xs text-muted-foreground max-w-sm">{description}</p>
-      <button
-        onClick={onRetry}
-        className="cursor-pointer flex items-center gap-2 px-4 py-2 text-xs font-semibold text-muted-foreground border rounded-xl"
+    <div className="flex h-full min-h-[50vh] items-center justify-center p-4">
+      <div
+        role="alert"
+        className="flex w-full max-w-md flex-col items-center gap-4 rounded-2xl border bg-card p-6 sm:p-8 text-center shadow-xs"
       >
-        <RefreshCw className="h-3 w-3" />
-        Retry
-      </button>
+        <div className="flex size-14 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+          <CloudOff className="size-7" />
+        </div>
+        <div className="space-y-1.5">
+          <h2 className="text-lg font-bold tracking-tight text-foreground">
+            {title}
+          </h2>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            {description}
+          </p>
+        </div>
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+          <button
+            type="button"
+            onClick={onRetry}
+            className="cursor-pointer inline-flex items-center justify-center gap-2 h-10 px-5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
+          >
+            <RefreshCw className="size-4" />
+            Try again
+          </button>
+          {homeHref && (
+            <Link
+              href={homeHref}
+              className="inline-flex items-center justify-center gap-2 h-10 px-5 rounded-xl border text-sm font-semibold text-foreground hover:bg-muted transition-colors"
+            >
+              <House className="size-4" />
+              {homeLabel}
+            </Link>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

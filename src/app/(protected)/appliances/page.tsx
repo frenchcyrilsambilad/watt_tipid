@@ -41,7 +41,7 @@ export default function AppliancesPage() {
   }
 
   if (appliancesError || !settings) {
-    return <ErrorScreen title="Error loading appliances manager" />;
+    return <ErrorScreen title="Couldn't load your appliances" homeHref="/dashboard" />;
   }
 
   // Calculate totals

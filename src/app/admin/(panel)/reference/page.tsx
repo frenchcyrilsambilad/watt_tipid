@@ -56,7 +56,7 @@ function PresetsPanel() {
   const [editing, setEditing] = useState<AdminAppliancePreset | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AdminAppliancePreset | null>(null);
 
-  if (error) return <ErrorScreen title="Error loading common appliances" />;
+  if (error) return <ErrorScreen title="Couldn't load common appliances" />;
 
   const close = () => {
     setIsAdding(false);
@@ -133,7 +133,7 @@ function RatesPanel() {
   const [editing, setEditing] = useState<AdminElectricityRate | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AdminElectricityRate | null>(null);
 
-  if (error) return <ErrorScreen title="Error loading electricity rates" />;
+  if (error) return <ErrorScreen title="Couldn't load electricity rates" />;
 
   const close = () => {
     setIsAdding(false);

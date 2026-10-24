@@ -24,6 +24,8 @@ export default function SupportTicketPage() {
       <ErrorScreen
         title="This request isn't available"
         description="It may have been removed, or it belongs to another account."
+        homeHref="/support"
+        homeLabel="Back to my requests"
       />
     );
   }

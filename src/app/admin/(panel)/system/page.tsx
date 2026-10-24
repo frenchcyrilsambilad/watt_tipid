@@ -35,7 +35,7 @@ function SettingsTab({ section }: Readonly<{ section: "general" | "security" }>)
     useSystemSettings();
   const [confirmSignOut, setConfirmSignOut] = useState(false);
 
-  if (error) return <ErrorScreen title="Error loading settings" />;
+  if (error) return <ErrorScreen title="Couldn't load system settings" homeHref="/admin" homeLabel="Go to overview" />;
   if (isLoading || !settings) return <Skeleton className="h-80 rounded-2xl" />;
 
   return (

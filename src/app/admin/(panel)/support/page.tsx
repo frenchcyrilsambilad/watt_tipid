@@ -64,7 +64,7 @@ export default function AdminSupportPage() {
   const { tickets, total, isLoading, isFetching, error } = useSupportQueue(filters);
   const totalPages = Math.max(1, Math.ceil(total / SUPPORT_PAGE_SIZE));
 
-  if (error) return <ErrorScreen title="Error loading support requests" />;
+  if (error) return <ErrorScreen title="Couldn't load support requests" homeHref="/admin" homeLabel="Go to overview" />;
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
