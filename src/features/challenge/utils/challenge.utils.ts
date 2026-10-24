@@ -45,9 +45,12 @@ export function findBaselineBill(bills: Bill[]): Bill | null {
  */
 export function findFollowUpBills(challenge: Challenge, bills: Bill[]): Bill[] {
   const end = manilaDate(challenge.ends_at);
+  const today = todayInManila();
   const provider = challenge.baseline.provider.trim().toLowerCase();
   return bills.filter(
     (b) =>
+      b.id !== challenge.baseline.id &&
+      b.billing_period_end <= today &&
       b.billing_period_start > challenge.baseline.period_end &&
       b.billing_period_start <= end &&
       b.billing_period_end >= end &&

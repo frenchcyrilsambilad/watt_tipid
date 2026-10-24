@@ -1,0 +1,139 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- Node's test runner executes CommonJS. */
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const ts = require('typescript');
+
+// Exercise the production functions, stubbing only their framework/IO edges.
+function load(relative, imports = {}) {
+  const filename = path.join(__dirname, '..', relative);
+  const { outputText } = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+    fileName: filename,
+  });
+  const outputModule = { exports: {} };
+  new Function('require', 'module', 'exports', outputText)(
+    (name) => Object.hasOwn(imports, name) ? imports[name] : require(name), outputModule, outputModule.exports,
+  );
+  return outputModule.exports;
+}
+
+const dates = load('src/features/bills/utils/format.ts');
+const { compareBills } = load('src/features/report/utils/compareBills.ts', { '@/features/bills': dates });
+const challenge = load('src/features/challenge/utils/challenge.utils.ts');
+const conversation = load('src/features/agents/utils/conversation.utils.ts');
+const bill = (extra = {}) => ({
+  id: 'base', provider: 'VECO', billing_period_start: '2026-08-01', billing_period_end: '2026-08-30',
+  kwh: 300, amount_due_php: 3703.5, effective_rate_php_kwh: 12.35, ...extra,
+});
+
+test('report uses exact bill amounts rather than the rounded display rate', () => {
+  const before = bill({ amount_due_php: 3703.5 }); // Actual rate 12.345
+  const after = bill({ id: 'after', kwh: 330, amount_due_php: 4073.85 });
+  const r = compareBills(before, after);
+  assert.ok(Math.abs(r.usageEffect - 370.35) < 1e-8);
+  assert.ok(Math.abs(r.rateEffect) < 1e-8);
+  assert.ok(Math.abs(r.usageEffect + r.rateEffect - r.amountChange) < 1e-8);
+});
+
+test('report distinguishes shorter billing periods from reduced daily use', () => {
+  const r = compareBills(bill(), bill({ billing_period_end: '2026-08-20', kwh: 200 }));
+  assert.equal(r.kwhChange, -100);
+  assert.equal(r.kwhPerDayChange, 0);
+});
+
+test('challenge excludes future, foreign-provider, overlapping and baseline bills', () => {
+  const current = {
+    ends_at: '2026-09-30T04:00:00Z',
+    baseline: { id: 'base', provider: ' VECO ', period_end: '2026-08-30' },
+  };
+  const valid = bill({ id: 'valid', billing_period_start: '2026-08-31', billing_period_end: '2026-09-30' });
+  const invalid = [
+    bill({ id: 'future', billing_period_start: '2026-08-31', billing_period_end: '2099-12-31' }),
+    { ...valid, id: 'other-provider', provider: 'Other' },
+    { ...valid, id: 'overlap', billing_period_start: '2026-08-30' },
+    { ...valid, id: 'base' },
+  ];
+  assert.deepEqual(challenge.findFollowUpBills(current, [...invalid, valid]).map(b => b.id), ['valid']);
+});
+
+test('baseline chooses the latest ended bill without mutating the list', () => {
+  const input = [bill({ id: 'old' }), bill({ id: 'new', billing_period_end: '2026-09-30' }),
+    bill({ id: 'future', billing_period_end: '2099-12-31' })];
+  assert.equal(challenge.findBaselineBill(input).id, 'new');
+  assert.deepEqual(input.map(b => b.id), ['old', 'new', 'future']);
+});
+
+test('restored pending replies cannot be retried while the server is busy', () => {
+  const detail = { turns: [], busy: true, pending_turn: {
+    request_id: 'pending', user_message: 'Question', created_at: '2026-09-30T04:00:00Z',
+  } };
+  const messages = conversation.turnsToMessages(detail);
+  assert.equal(messages[1].pending, true);
+  assert.equal(messages[1].failedQuestion, undefined);
+  const expired = conversation.turnsToMessages({ ...detail, busy: false });
+  assert.equal(expired[1].failedQuestion, 'Question');
+  assert.equal(expired[1].unanswered, true);
+});
+
+function agentHarness(create, stream) {
+  const state = { messages: [], cancel: null };
+  const store = {
+    addMessage: (m) => state.messages.push(m),
+    appendMessageContent: (id, text) => { state.messages.find(m => m.id === id).content += text; },
+    markMessageFailed: (id, q) => { state.messages.find(m => m.id === id).failedQuestion = q; },
+    updateMessageActivity() {}, updateMessageToolCall() {}, setExecutionTime() {},
+    finalizeMessageActivities() {}, resetMessages() {}, removeFailedExchange() {},
+    setActiveStreamCancel: (cancel) => { state.cancel = cancel; },
+  };
+  const hook = () => store;
+  hook.getState = () => ({ ...store, messages: state.messages });
+  const errors = [], created = [];
+  const { useAgent } = load('src/features/agents/hooks/useAgent.ts', {
+    react: { useState: () => [false, () => {}], useRef: (v) => ({ current: v }),
+      useEffect: (fn) => { fn(); }, useCallback: (fn) => fn },
+    '@tanstack/react-query': { useQueryClient: () => ({ invalidateQueries() {} }) },
+    'react-toastify': { toast: { error: (m) => errors.push(m) } },
+    '../services/agent.service': { agentService: { streamMessage: stream } },
+    '../services/conversation.service': { conversationService: { create } },
+    './useConversations': { CONVERSATION_KEYS: { list: ['conversations'] } },
+    '../utils/conversation.utils': conversation,
+    '../constants/agent.constants': { MUTATION_TOOL_NAMES: new Set() },
+    '../store/agent.store': { useAgentStore: hook },
+  });
+  return { agent: useAgent({ onConversationCreated: (id) => created.push(id) }), state, errors, created };
+}
+
+test('cancel while creating a chat cannot reopen it or send a late question', async () => {
+  let resolve, sends = 0;
+  const pending = new Promise(r => { resolve = r; });
+  const h = agentHarness(() => pending, async () => { sends++; });
+  const sending = h.agent.sendMessage('Question');
+  h.agent.cancelStream();
+  resolve({ id: 'late-chat' });
+  await sending;
+  assert.deepEqual(h.created, []);
+  assert.equal(sends, 0);
+  assert.deepEqual(h.errors, []);
+});
+
+test('a stream closing without confirmation is shown as unanswered', async () => {
+  const h = agentHarness(async () => ({ id: 'chat' }), async (_body, event) => {
+    event({ type: 'token', token: 'Partial answer' });
+  });
+  await h.agent.sendMessage('Question');
+  assert.match(h.errors[0], /before the answer was confirmed/);
+  assert.equal(h.state.messages[1].failedQuestion, 'Question');
+});
+
+test('a successful stream finishes once and is not marked unanswered', async () => {
+  const h = agentHarness(async () => ({ id: 'chat' }), async (_body, event) => {
+    event({ type: 'token', token: 'Saved answer' });
+    event({ type: 'complete' });
+  });
+  await h.agent.sendMessage('Question');
+  assert.deepEqual(h.errors, []);
+  assert.equal(h.state.messages[1].content, 'Saved answer');
+  assert.equal(h.state.messages[1].failedQuestion, undefined);
+});

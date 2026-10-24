@@ -96,8 +96,11 @@ export const useAgent = ({
     addMessage(assistantMsg);
 
     let hasReceivedTokens = false;
+    let hasFinished = false;
 
     const finishStream = (errText?: string) => {
+      if (hasFinished || controller.signal.aborted) return;
+      hasFinished = true;
       const durationSeconds = Number(
         ((Date.now() - startTime) / 1000).toFixed(1),
       );
@@ -123,9 +126,13 @@ export const useAgent = ({
       if (!savedId) {
         try {
           const created = await conversationService.create(titleFromMessage(trimmed));
+          // New chat/navigation may have cancelled while creation was pending.
+          // A late response must not reopen that chat or send its question.
+          if (controller.signal.aborted) return;
           savedId = created.id;
           onConversationCreated?.(created.id);
         } catch {
+          if (controller.signal.aborted) return;
           finishStream("Couldn't start a new chat. Check your connection and try again.");
           return;
         }
@@ -187,6 +194,9 @@ export const useAgent = ({
         },
         controller.signal,
       );
+      if (!hasFinished && !controller.signal.aborted) {
+        finishStream("The connection ended before the answer was confirmed. Reload this chat to check whether it was saved.");
+      }
     } catch (err: unknown) {
       if (controller.signal.aborted) return;
 

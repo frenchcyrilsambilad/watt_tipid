@@ -31,7 +31,9 @@ const side = (bill: Bill): BillSide => {
     bill,
     days,
     kwhPerDay: days > 0 ? bill.kwh / days : bill.kwh,
-    rate: bill.effective_rate_php_kwh ?? (bill.kwh > 0 ? bill.amount_due_php / bill.kwh : 0),
+    // The API's display rate is rounded. Use the original bill values so
+    // rounding cannot create a false price/other-charge effect.
+    rate: bill.kwh > 0 ? bill.amount_due_php / bill.kwh : 0,
   };
 };
 
