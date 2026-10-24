@@ -18,10 +18,9 @@ export function DashboardSkeleton() {
 
       <Skeleton className="h-28 w-full rounded-2xl" />
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Skeleton className="h-32 rounded-2xl w-full" />
-        <Skeleton className="h-32 rounded-2xl w-full" />
-        <Skeleton className="h-32 rounded-2xl w-full" />
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <Skeleton className="h-48 rounded-2xl w-full" />
+        <Skeleton className="h-48 rounded-2xl w-full" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

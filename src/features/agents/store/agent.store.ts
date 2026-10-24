@@ -19,6 +19,9 @@ interface AgentState {
   setExecutionTime: (msgId: string, durationSeconds: number) => void;
   finalizeMessageActivities: (msgId: string) => void;
   resetMessages: () => void;
+  markMessageFailed: (msgId: string, question: string) => void;
+  /** Removes a failed reply and the question before it, ready to ask again */
+  removeFailedExchange: (assistantMsgId: string) => void;
 }
 
 export const useAgentStore = create<AgentState>((set) => ({
@@ -118,5 +121,26 @@ export const useAgentStore = create<AgentState>((set) => ({
   resetMessages: () =>
     set({
       messages: [],
+    }),
+
+  markMessageFailed: (msgId: string, question: string) =>
+    set((state) => ({
+      messages: state.messages.map((msg) =>
+        msg.id === msgId ? { ...msg, failedQuestion: question } : msg,
+      ),
+    })),
+
+  removeFailedExchange: (assistantMsgId: string) =>
+    set((state) => {
+      const index = state.messages.findIndex((m) => m.id === assistantMsgId);
+      if (index < 0) return state;
+      const start =
+        index > 0 && state.messages[index - 1].role === "user" ? index - 1 : index;
+      return {
+        messages: [
+          ...state.messages.slice(0, start),
+          ...state.messages.slice(index + 1),
+        ],
+      };
     }),
 }));

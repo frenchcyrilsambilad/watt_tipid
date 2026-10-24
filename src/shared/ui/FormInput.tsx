@@ -35,7 +35,9 @@ export const FormInput = forwardRef<HTMLInputElement, FormInputProps>(
               type="button"
               onClick={() => setShowPassword(!showPassword)}
               disabled={props.disabled}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground focus:outline-hidden disabled:opacity-50 select-none cursor-pointer flex items-center justify-center"
+              aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-pressed={showPassword}
+              className="absolute right-3 top-1/2 -translate-y-1/2 rounded text-muted-foreground hover:text-foreground focus:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 select-none cursor-pointer flex items-center justify-center"
             >
               {showPassword ? (
                 <EyeOff className="h-4.5 w-4.5" />

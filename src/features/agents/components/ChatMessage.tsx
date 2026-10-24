@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { Copy, Check } from "lucide-react";
+import { Copy, Check, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ChatMessageItem } from "../types/agent.types";
 import { ASSISTANT_NAME } from "../constants/agent.constants";
@@ -15,9 +15,11 @@ import { MARKDOWN_COMPONENTS } from "./MarkdownComponents";
 
 interface ChatMessageProps {
   message: ChatMessageItem;
+  /** Shown on a failed reply to ask the same question again */
+  onRetry?: () => void;
 }
 
-export const ChatMessage: React.FC<ChatMessageProps> = ({ message }) => {
+export const ChatMessage: React.FC<ChatMessageProps> = ({ message, onRetry }) => {
   const isUser = message.role === "user";
   const [copied, setCopied] = useState(false);
 
@@ -118,6 +120,25 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({ message }) => {
                 </div>
 
                 <AgentWebSources content={message.content} />
+              </div>
+            )}
+
+            {message.failedQuestion && (
+              <div
+                role="alert"
+                className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
+              >
+                <span>Your question wasn&apos;t answered.</span>
+                {onRetry && (
+                  <button
+                    type="button"
+                    onClick={onRetry}
+                    className="inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-sm font-semibold text-foreground hover:bg-muted cursor-pointer"
+                  >
+                    <RefreshCw className="size-3.5" />
+                    Try again
+                  </button>
+                )}
               </div>
             )}
           </div>

@@ -2,7 +2,7 @@
 
 import { FormEvent, useMemo, useState } from "react";
 import { AxiosError } from "axios";
-import { CalendarRange, FileText, ReceiptText, Zap } from "lucide-react";
+import { CalendarRange, CircleCheck, FileText, ReceiptText, TriangleAlert, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/shared/ui/ConfirmationDialog";
 import { FormError } from "@/shared/ui/FormError";
@@ -103,10 +103,26 @@ export function BillReviewForm({
     return BADGES.read;
   };
 
+  // Fields the AI couldn't read with confidence; the household should look at these first
+  const needsAttention = extraction
+    ? FIELDS.filter((f) => {
+        const badge = badgeFor(f.key);
+        return badge === BADGES.unclear || badge === BADGES.missing || badge === BADGES.profile;
+      })
+    : [];
+  const readCount = extraction
+    ? FIELDS.filter((f) => !extraction.missing_fields.includes(f.key)).length
+    : 0;
+  const focusField = (key: BillField) => document.getElementById(`bill-${key}`)?.focus();
+
   const submit = (event: FormEvent) => {
     event.preventDefault();
     setTouched(true);
-    if (!isValid) return;
+    if (!isValid) {
+      const firstInvalid = FIELDS.find((f) => errors[f.key]);
+      if (firstInvalid) focusField(firstInvalid.key);
+      return;
+    }
     const edited = FIELDS.map((f) => f.key).filter(
       (key) => extraction && original[key] !== "" && !sameValue(values[key], original[key]),
     );
@@ -149,6 +165,44 @@ export function BillReviewForm({
       </figure>
 
       <form onSubmit={submit} className="space-y-5" noValidate aria-label="Review bill details">
+        {extraction && (
+          <div
+            className={cn(
+              "rounded-xl border px-4 py-3 text-sm",
+              needsAttention.length
+                ? "border-amber-500/40 bg-amber-500/10 text-amber-900 dark:text-amber-100"
+                : "border-emerald-500/30 bg-emerald-500/10 text-emerald-900 dark:text-emerald-100",
+            )}
+          >
+            {needsAttention.length === 0 ? (
+              <p className="flex items-center gap-2">
+                <CircleCheck className="size-4 shrink-0" />
+                We read all {FIELDS.length} details. Compare them with your bill, then save.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                <p className="flex items-center gap-2 font-medium">
+                  <TriangleAlert className="size-4 shrink-0" />
+                  We read {readCount} of {FIELDS.length} details.{" "}
+                  {needsAttention.length === 1 ? "1 needs" : `${needsAttention.length} need`} your check:
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {needsAttention.map((f) => (
+                    <button
+                      key={f.key}
+                      type="button"
+                      onClick={() => focusField(f.key)}
+                      className="rounded-full border border-amber-600/40 bg-background/70 px-3 py-1 text-xs font-semibold hover:bg-background cursor-pointer"
+                    >
+                      {f.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="rounded-xl border border-border bg-card p-3">
             <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -185,6 +239,11 @@ export function BillReviewForm({
         </div>
 
         <FormError message={typeof serverError === "string" ? serverError : null} />
+        {touched && !isValid && (
+          <p role="alert" className="text-sm font-medium text-destructive">
+            Fix the {Object.keys(errors).length === 1 ? "detail" : `${Object.keys(errors).length} details`} marked in red before saving.
+          </p>
+        )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {FIELDS.map((field) => {

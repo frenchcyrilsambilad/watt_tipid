@@ -23,6 +23,8 @@ export const useAgent = () => {
     setExecutionTime,
     finalizeMessageActivities,
     resetMessages,
+    markMessageFailed,
+    removeFailedExchange,
   } = useAgentStore();
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -60,8 +62,12 @@ export const useAgent = () => {
     setError(null);
     setIsSending(true);
 
-    const historyPayload: ChatHistoryMessage[] = messages
-      .filter((msg) => msg.content && msg.content.trim() !== "")
+    // Read the latest messages (a retry may have just removed a failed one)
+    const historyPayload: ChatHistoryMessage[] = useAgentStore
+      .getState()
+      .messages.filter(
+        (msg) => msg.content && msg.content.trim() !== "" && !msg.failedQuestion,
+      )
       .slice(-10)
       .map((msg) => ({
         role: msg.role,
@@ -101,9 +107,10 @@ export const useAgent = () => {
         if (!hasReceivedTokens) {
           appendMessageContent(
             assistantMsgId,
-            "Sorry, I encountered an error generating a response. Please try again.",
+            "Sorry, I couldn't answer that just now. This can happen when the AI is busy or your connection drops.",
           );
         }
+        markMessageFailed(assistantMsgId, trimmed);
       }
       setIsSending(false);
     };
@@ -175,9 +182,19 @@ export const useAgent = () => {
     }
   };
 
+  const retryMessage = (assistantMsgId: string) => {
+    const failed = useAgentStore
+      .getState()
+      .messages.find((m) => m.id === assistantMsgId);
+    if (!failed?.failedQuestion || isSending) return;
+    removeFailedExchange(assistantMsgId);
+    void sendMessage(failed.failedQuestion);
+  };
+
   return {
     messages,
     sendMessage,
+    retryMessage,
     cancelStream,
     resetChat: resetMessages,
     isSending,

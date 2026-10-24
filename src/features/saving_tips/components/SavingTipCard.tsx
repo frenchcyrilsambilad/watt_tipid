@@ -17,6 +17,8 @@ import {
   CATEGORY_ICONS,
   EFFORT_BADGE_STYLES,
   EFFORT_HINTS,
+  PRIORITY_CHIP_STYLES,
+  PRIORITY_HINTS,
   PRIORITY_LABELS,
 } from "../constants/constants";
 import {
@@ -159,10 +161,16 @@ export function SavingTipCard({
             >
               {EFFORT_HINTS[tip.effort_level]}
             </span>
-            {tip.priority === "HIGH" && !isCompleted && !needsReview && (
-              <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-500/10 text-rose-700 dark:text-rose-300">
-                <Flame className="size-3.5" />
-                {PRIORITY_LABELS.HIGH}
+            {!isCompleted && !needsReview && (
+              <span
+                title={PRIORITY_HINTS[tip.priority]}
+                className={cn(
+                  "inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full",
+                  PRIORITY_CHIP_STYLES[tip.priority],
+                )}
+              >
+                {tip.priority === "HIGH" && <Flame className="size-3.5" />}
+                {PRIORITY_LABELS[tip.priority]}
               </span>
             )}
             {isCompleted && (

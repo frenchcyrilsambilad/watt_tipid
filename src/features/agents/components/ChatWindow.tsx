@@ -9,7 +9,8 @@ import { OfficialFaqList } from "@/features/content/components/OfficialFaqList";
 import { useSystemStatus } from "@/features/system";
 
 export const ChatWindow: React.FC = () => {
-  const { messages, sendMessage, cancelStream, isSending } = useAgent();
+  const { messages, sendMessage, retryMessage, cancelStream, isSending } =
+    useAgent();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { status } = useSystemStatus();
   const isAiOff = status?.ai_features_enabled === false;
@@ -33,7 +34,15 @@ export const ChatWindow: React.FC = () => {
               Boolean(msg.tools && msg.tools.length > 0);
 
             return msg.role === "assistant" && !hasData ? null : (
-              <ChatMessage key={msg.id} message={msg} />
+              <ChatMessage
+                key={msg.id}
+                message={msg}
+                onRetry={
+                  msg.failedQuestion && !isSending && !isAiOff
+                    ? () => retryMessage(msg.id)
+                    : undefined
+                }
+              />
             );
           })}
 
