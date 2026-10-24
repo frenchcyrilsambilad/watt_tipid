@@ -24,6 +24,8 @@ export interface SavingTipResponse {
   appliance_category: string;
   appliance_wattage_watts: number;
   appliance_daily_usage_hours: number;
+  // Missing on tips made before the backend stored quantity; treat as 1.
+  appliance_quantity?: number;
   appliance_monthly_kwh: number;
   title: string;
   description: string;

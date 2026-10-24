@@ -31,6 +31,7 @@ export function CalculationBreakdownDialog({
 }: Readonly<CalculationBreakdownDialogProps>) {
   const {
     wattage,
+    quantity,
     currentHours,
     currentMonthlyKwh,
     reductionHours,
@@ -46,7 +47,9 @@ export function CalculationBreakdownDialog({
       title: "What it uses now",
       body: (
         <>
-          Your {tip.appliance_name} uses {wattage} W for{" "}
+          {quantity > 1
+            ? `Your ${quantity} ${tip.appliance_name} units use ${wattage} W each for `
+            : `Your ${tip.appliance_name} uses ${wattage} W for `}
           {formatHours(currentHours)} a day, which is about{" "}
           <strong>{formatKwh(currentMonthlyKwh)}</strong> a month.
         </>

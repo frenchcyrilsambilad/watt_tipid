@@ -113,6 +113,7 @@ export default function AppliancesPage() {
           onSubmit={handleAddSubmit}
           onCancel={() => setIsAdding(false)}
           isLoading={isCreating}
+          electricityRate={settings.electricity_rate_php_kwh}
         />
       )}
 
@@ -135,6 +136,7 @@ export default function AppliancesPage() {
         onDelete={handleDeleteClick}
         totalKwh={totalKwh}
         estimatedCost={estimatedCost}
+        electricityRate={settings.electricity_rate_php_kwh}
       />
 
       <ConfirmationDialog

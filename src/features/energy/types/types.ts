@@ -10,6 +10,8 @@ export interface ApplianceResponse {
   category: string;
   wattage_watts: number;
   daily_usage_hours: number;
+  // Missing until the backend stores quantity; treat as 1.
+  quantity?: number;
   icon?: string;
   is_active: boolean;
   monthly_kwh: number;
@@ -24,6 +26,7 @@ export interface ApplianceCreate {
   category: string;
   wattage_watts: number;
   daily_usage_hours: number;
+  quantity?: number;
   icon?: string;
 }
 
@@ -32,6 +35,7 @@ export interface ApplianceUpdate {
   category?: string;
   wattage_watts?: number;
   daily_usage_hours?: number;
+  quantity?: number;
   icon?: string;
   is_active?: boolean;
 }

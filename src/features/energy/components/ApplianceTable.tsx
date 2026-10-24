@@ -5,6 +5,19 @@ import { Button } from "@/components/ui/button";
 import { ApplianceResponse } from "../types/types";
 import { CATEGORY_COLORS } from "../constants/constants";
 import { AnalysisStatusBadge } from "./AnalysisStatusBadge";
+import { formatPeso } from "../utils/estimates";
+
+function QuantityBadge({ quantity }: Readonly<{ quantity?: number }>) {
+  if (!quantity || quantity <= 1) return null;
+  return (
+    <span
+      className="ml-2 inline-flex items-center rounded-full bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground"
+      title={`You have ${quantity} of these`}
+    >
+      × {quantity}
+    </span>
+  );
+}
 
 interface ApplianceTableProps {
   appliances: ApplianceResponse[];
@@ -12,6 +25,7 @@ interface ApplianceTableProps {
   onDelete: (id: string) => void;
   totalKwh: number;
   estimatedCost: number;
+  electricityRate: number;
 }
 
 export function ApplianceTable({
@@ -20,6 +34,7 @@ export function ApplianceTable({
   onDelete,
   totalKwh,
   estimatedCost,
+  electricityRate,
 }: Readonly<ApplianceTableProps>) {
   const hasAppliances = appliances && appliances.length > 0;
 
@@ -60,6 +75,9 @@ export function ApplianceTable({
                     <th className="px-6 py-3.5 text-right font-semibold">
                       Monthly kWh
                     </th>
+                    <th className="px-6 py-3.5 text-right font-semibold">
+                      Cost / month
+                    </th>
                     <th className="px-6 py-3.5 text-center font-semibold">
                       Actions
                     </th>
@@ -75,6 +93,7 @@ export function ApplianceTable({
                     >
                       <td className="px-6 py-4 font-semibold text-foreground">
                         {app.name}
+                        <QuantityBadge quantity={app.quantity} />
                       </td>
 
                       <td className="px-6 py-4">
@@ -103,8 +122,12 @@ export function ApplianceTable({
                         {app.daily_usage_hours} hrs
                       </td>
 
-                      <td className="px-6 py-4 text-right font-medium text-foreground">
+                      <td className="px-6 py-4 text-right text-muted-foreground">
                         {app.monthly_kwh.toFixed(1)} kWh
+                      </td>
+
+                      <td className="px-6 py-4 text-right font-bold text-foreground">
+                        ≈ {formatPeso(app.monthly_kwh * electricityRate)}
                       </td>
 
                       <td className="px-6 py-4">
@@ -147,6 +170,7 @@ export function ApplianceTable({
                     <div className="space-y-0.5 min-w-0 flex-1">
                       <h3 className="font-bold text-base text-foreground truncate leading-snug">
                         {app.name}
+                        <QuantityBadge quantity={app.quantity} />
                       </h3>
                       <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
                         <span
@@ -187,7 +211,7 @@ export function ApplianceTable({
                   </div>
 
                   {/* Metrics Grid */}
-                  <div className="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-muted/40 text-xs">
+                  <div className="grid grid-cols-2 min-[400px]:grid-cols-4 gap-2 p-2.5 rounded-xl bg-muted/40 text-xs">
                     <div>
                       <span className="text-[10px] uppercase font-semibold text-muted-foreground block">
                         Wattage
@@ -206,12 +230,21 @@ export function ApplianceTable({
                       </span>
                     </div>
 
-                    <div className="text-right">
+                    <div>
                       <span className="text-[10px] uppercase font-semibold text-muted-foreground block">
                         Monthly
                       </span>
-                      <span className="font-bold text-foreground">
+                      <span className="font-medium text-foreground">
                         {app.monthly_kwh.toFixed(1)} kWh
+                      </span>
+                    </div>
+
+                    <div>
+                      <span className="text-[10px] uppercase font-semibold text-muted-foreground block">
+                        Cost
+                      </span>
+                      <span className="font-bold text-foreground">
+                        ≈ {formatPeso(app.monthly_kwh * electricityRate)}
                       </span>
                     </div>
                   </div>
@@ -235,14 +268,11 @@ export function ApplianceTable({
                   /mo
                 </span>
                 <span className="text-muted-foreground">
-                  Est.{" "}
+                  About{" "}
                   <span className="text-emerald-600 dark:text-emerald-400 font-bold">
-                    ₱
-                    {estimatedCost.toLocaleString(undefined, {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })}
-                  </span>
+                    {formatPeso(estimatedCost)}
+                  </span>{" "}
+                  a month
                 </span>
               </div>
             </div>
