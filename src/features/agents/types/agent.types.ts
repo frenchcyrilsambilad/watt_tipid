@@ -29,6 +29,10 @@ export interface ChatMessageItem {
   executionTimeSeconds?: number;
   /** Set on an assistant reply that failed; holds the question to ask again */
   failedQuestion?: string;
+  /** A saved question that never got an answer (restored from history) */
+  unanswered?: boolean;
+  /** The reply is still being written on the server (restored mid-answer) */
+  pending?: boolean;
 }
 
 export interface ChatHistoryMessage {
@@ -39,6 +43,9 @@ export interface ChatHistoryMessage {
 export interface ChatRequest {
   message: string;
   history?: ChatHistoryMessage[];
+  /** Saved chats send both; a fresh request_id per deliberate send */
+  conversation_id?: string;
+  request_id?: string;
 }
 
 export interface ChatResponse {
@@ -82,6 +89,8 @@ export interface StreamErrorEvent {
 
 export interface StreamCompleteEvent {
   type: "complete";
+  conversation_id?: string;
+  request_id?: string;
 }
 
 export type AgentStreamEvent =

@@ -4,15 +4,23 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { agentService } from "../services/agent.service";
-import {
-  ChatMessageItem,
-  AgentStreamEvent,
-  ChatHistoryMessage,
-} from "../types/agent.types";
+import { ChatMessageItem, AgentStreamEvent } from "../types/agent.types";
+import { conversationService } from "../services/conversation.service";
+import { CONVERSATION_KEYS } from "./useConversations";
+import { FAILED_REPLY_TEXT, titleFromMessage } from "../utils/conversation.utils";
 import { MUTATION_TOOL_NAMES } from "../constants/agent.constants";
 import { useAgentStore } from "../store/agent.store";
 
-export const useAgent = () => {
+interface UseAgentOptions {
+  /** The saved conversation being viewed; a new one is made on the first question */
+  conversationId?: string | null;
+  onConversationCreated?: (id: string) => void;
+}
+
+export const useAgent = ({
+  conversationId,
+  onConversationCreated,
+}: UseAgentOptions = {}) => {
   const queryClient = useQueryClient();
   const {
     messages,
@@ -25,6 +33,7 @@ export const useAgent = () => {
     resetMessages,
     markMessageFailed,
     removeFailedExchange,
+    setActiveStreamCancel,
   } = useAgentStore();
   const [isSending, setIsSending] = useState(false);
   const [error, setError] = useState<Error | null>(null);
@@ -39,6 +48,12 @@ export const useAgent = () => {
     }
     setIsSending(false);
   }, []);
+
+  // Lets New chat and the chat list stop a reply before switching chats
+  useEffect(() => {
+    setActiveStreamCancel(cancelStream);
+    return () => setActiveStreamCancel(null);
+  }, [cancelStream, setActiveStreamCancel]);
 
   useEffect(() => {
     return () => {
@@ -62,18 +77,6 @@ export const useAgent = () => {
     setError(null);
     setIsSending(true);
 
-    // Read the latest messages (a retry may have just removed a failed one)
-    const historyPayload: ChatHistoryMessage[] = useAgentStore
-      .getState()
-      .messages.filter(
-        (msg) => msg.content && msg.content.trim() !== "" && !msg.failedQuestion,
-      )
-      .slice(-10)
-      .map((msg) => ({
-        role: msg.role,
-        content: msg.content.trim(),
-      }));
-
     const userMsg: ChatMessageItem = {
       id: `user-${Date.now()}`,
       role: "user",
@@ -93,8 +96,11 @@ export const useAgent = () => {
     addMessage(assistantMsg);
 
     let hasReceivedTokens = false;
+    let hasFinished = false;
 
     const finishStream = (errText?: string) => {
+      if (hasFinished || controller.signal.aborted) return;
+      hasFinished = true;
       const durationSeconds = Number(
         ((Date.now() - startTime) / 1000).toFixed(1),
       );
@@ -105,19 +111,39 @@ export const useAgent = () => {
         toast.error(errText);
         setError(new Error(errText));
         if (!hasReceivedTokens) {
-          appendMessageContent(
-            assistantMsgId,
-            "Sorry, I couldn't answer that just now. This can happen when the AI is busy or your connection drops.",
-          );
+          appendMessageContent(assistantMsgId, FAILED_REPLY_TEXT);
         }
         markMessageFailed(assistantMsgId, trimmed);
       }
+      // The saved chat changed (new turn, answered or not)
+      queryClient.invalidateQueries({ queryKey: CONVERSATION_KEYS.list });
       setIsSending(false);
     };
 
     try {
+      // Every chat is saved: create the conversation with the first question
+      let savedId = conversationId ?? null;
+      if (!savedId) {
+        try {
+          const created = await conversationService.create(titleFromMessage(trimmed));
+          // New chat/navigation may have cancelled while creation was pending.
+          // A late response must not reopen that chat or send its question.
+          if (controller.signal.aborted) return;
+          savedId = created.id;
+          onConversationCreated?.(created.id);
+        } catch {
+          if (controller.signal.aborted) return;
+          finishStream("Couldn't start a new chat. Check your connection and try again.");
+          return;
+        }
+      }
+
       await agentService.streamMessage(
-        { message: trimmed, history: historyPayload },
+        {
+          message: trimmed,
+          conversation_id: savedId,
+          request_id: crypto.randomUUID(),
+        },
         (event: AgentStreamEvent) => {
           if (controller.signal.aborted) return;
 
@@ -168,6 +194,9 @@ export const useAgent = () => {
         },
         controller.signal,
       );
+      if (!hasFinished && !controller.signal.aborted) {
+        finishStream("The connection ended before the answer was confirmed. Reload this chat to check whether it was saved.");
+      }
     } catch (err: unknown) {
       if (controller.signal.aborted) return;
 

@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { Copy, Check, RefreshCw } from "lucide-react";
+import { Copy, Check, Loader2, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ChatMessageItem } from "../types/agent.types";
 import { ASSISTANT_NAME } from "../constants/agent.constants";
@@ -123,12 +123,23 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({ message, onRetry }) =>
               </div>
             )}
 
-            {message.failedQuestion && (
+            {message.pending && (
+              <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="size-4 animate-spin" />
+                Checking for the answer…
+              </p>
+            )}
+
+            {(message.failedQuestion || message.unanswered) && (
               <div
                 role="alert"
                 className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
               >
-                <span>Your question wasn&apos;t answered.</span>
+                <span>
+                  Your question wasn&apos;t answered.
+                  {message.failedQuestion &&
+                    " If you asked Gorlock to change an appliance, check your Appliances list before trying again."}
+                </span>
                 {onRetry && (
                   <button
                     type="button"

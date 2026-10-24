@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- Node's test runner executes CommonJS. */
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const test = require('node:test');

@@ -20,6 +20,11 @@ interface AgentState {
   finalizeMessageActivities: (msgId: string) => void;
   resetMessages: () => void;
   markMessageFailed: (msgId: string, question: string) => void;
+  /** Replace the chat with messages restored from a saved conversation */
+  hydrateMessages: (messages: ChatMessageItem[]) => void;
+  /** Stops the reply being streamed, if any (set by the chat while sending) */
+  activeStreamCancel: (() => void) | null;
+  setActiveStreamCancel: (cancel: (() => void) | null) => void;
   /** Removes a failed reply and the question before it, ready to ask again */
   removeFailedExchange: (assistantMsgId: string) => void;
 }
@@ -122,6 +127,11 @@ export const useAgentStore = create<AgentState>((set) => ({
     set({
       messages: [],
     }),
+
+  hydrateMessages: (messages: ChatMessageItem[]) => set({ messages }),
+
+  activeStreamCancel: null,
+  setActiveStreamCancel: (cancel) => set({ activeStreamCancel: cancel }),
 
   markMessageFailed: (msgId: string, question: string) =>
     set((state) => ({

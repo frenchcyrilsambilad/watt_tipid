@@ -2,7 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/features/authentication";
-import { useAgentStore } from "@/features/agents/store/agent.store";
+import { useStartNewChat } from "@/features/agents/hooks/useChatSession";
 import { GuideTourButton } from "@/features/tour";
 import { SquarePen } from "lucide-react";
 import { Separator } from "@/components/ui/separator";
@@ -14,7 +14,7 @@ import { findActiveNavItem, HOUSEHOLD_MENU_ITEMS } from "./navigation";
 export function AppHeader() {
   const { user } = useAuth();
   const pathname = usePathname();
-  const { resetMessages } = useAgentStore();
+  const startNewChat = useStartNewChat();
   const isChatRoute = pathname === "/chat";
   const isAdminRoute = pathname.startsWith("/admin");
   const pageTitle = findActiveNavItem(
@@ -46,7 +46,7 @@ export function AppHeader() {
           <Button
             variant="ghost"
             size="sm"
-            onClick={resetMessages}
+            onClick={startNewChat}
             className="gap-2 rounded-xl text-muted-foreground hover:text-foreground hover:bg-accent/80 transition-all text-xs"
             title="Start a new chat conversation"
           >

@@ -10,6 +10,7 @@ import {
   LucideIcon,
   Receipt,
   FileChartColumn,
+  Trophy,
 } from "lucide-react";
 
 export interface SidebarNavItem {
@@ -27,6 +28,7 @@ export const HOUSEHOLD_MENU_ITEMS: SidebarNavItem[] = [
   { title: "Appliances", url: "/appliances", icon: Zap },
   { title: "AI Advisor", url: "/chat", icon: MessageSquare },
   { title: "Savings Tips", url: "/savings-tips", icon: Lightbulb },
+  { title: "30-Day Challenge", url: "/challenge", icon: Trophy },
   { title: "Help & Support", url: "/support", icon: LifeBuoy },
   { title: "Settings", url: "/settings", icon: Settings },
 ];
