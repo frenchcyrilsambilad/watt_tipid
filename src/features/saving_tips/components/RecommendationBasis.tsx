@@ -7,11 +7,11 @@ import { TipsBasisView, RATE_SOURCE_LABELS } from "../utils/basis.utils";
 import { formatDate } from "../utils/saving_tips.utils";
 
 /** "Where these tips come from": the bill, rate and assumptions behind the advice */
-export function RecommendationBasis({ view }: Readonly<{ view: TipsBasisView }>) {
+export function RecommendationBasisPanel({ view }: Readonly<{ view: TipsBasisView }>) {
   const { basis, fallbackRate, generatedAt } = view;
-  const rate = basis?.rate_php_kwh ?? fallbackRate;
-  const days = basis?.days_per_month ?? 30;
-  const hasBill = Boolean(basis?.bill_month);
+  const rate = basis?.electricity_rate_php_kwh ?? fallbackRate;
+  const days = basis?.projection_days ?? 30;
+  const bill = basis?.bill ?? null;
 
   return (
     <section
@@ -24,50 +24,52 @@ export function RecommendationBasis({ view }: Readonly<{ view: TipsBasisView }>)
       </h2>
 
       <dl className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-sm">
-        <Item icon={Receipt} label="Bill used">
-          {hasBill && basis ? (
+        <Item icon={Receipt} label="Bill looked at">
+          {bill ? (
             <>
-              {formatBillMonth(basis.bill_month as string)} bill
-              {basis.bill_period_start && basis.bill_period_end && (
-                <span className="block text-muted-foreground">
-                  {formatPeriod(basis.bill_period_start, basis.bill_period_end)}
-                </span>
-              )}
-              {basis.bill_kwh != null && basis.bill_amount_php != null && (
-                <span className="block text-muted-foreground">
-                  {basis.bill_kwh.toLocaleString("en-PH")} kWh · {peso(basis.bill_amount_php)}
-                </span>
-              )}
+              {formatBillMonth(bill.billing_month)} bill
+              <span className="block text-muted-foreground">
+                {formatPeriod(bill.billing_period_start, bill.billing_period_end)}
+              </span>
+              <span className="block text-muted-foreground">
+                {bill.kwh.toLocaleString("en-PH")} kWh · {peso(bill.amount_due_php)} (
+                {peso(bill.effective_total_price_php_kwh)}/kWh with all charges)
+              </span>
             </>
           ) : (
             <>
-              No bill. Worked out from your appliance list.
+              {basis ? "No saved bill yet." : "Not recorded for these tips."} Worked out
+              from your appliance list.
               <Link href="/bills" className="block font-semibold text-primary hover:underline">
                 Add a bill for better tips
               </Link>
             </>
           )}
         </Item>
-        <Item icon={Tag} label="Price per kWh">
-          {rate != null ? `₱${rate.toFixed(2)}` : "Not available"}
+        <Item icon={Tag} label="Price used for savings">
+          {rate != null ? `₱${rate.toFixed(2)} per kWh` : "Not available"}
           <span className="block text-muted-foreground">
             {basis ? RATE_SOURCE_LABELS[basis.rate_source] : "the rate used for these tips"}
           </span>
         </Item>
         <Item icon={Zap} label="How savings are counted">
-          Hours cut per day × wattage × {days} days
-          <span className="block text-muted-foreground">per month, for each appliance</span>
+          Watts × units × hours cut a day × {days} days × price
+          <span className="block text-muted-foreground">for each appliance</span>
         </Item>
         <Item icon={CalendarDays} label="Made on">
           {generatedAt ? formatDate(generatedAt) : "Not yet"}
-          <span className="block text-muted-foreground">Based on your appliances that day</span>
+          {basis && (
+            <span className="block text-muted-foreground">
+              Your appliances then: about {basis.projected_monthly_kwh.toFixed(0)} kWh,{" "}
+              {peso(basis.projected_monthly_cost_php)} a month
+            </span>
+          )}
         </Item>
       </dl>
 
       <p className="text-xs text-muted-foreground">
-        Every peso amount here is an <strong>estimate</strong>, not a measured
-        saving. Your real bill also depends on how you actually use each
-        appliance and on other charges from your provider.
+        {basis?.explanation ??
+          "Every peso amount here is an estimate, not a measured saving. Your real bill also depends on how you actually use each appliance and on other charges."}
       </p>
     </section>
   );

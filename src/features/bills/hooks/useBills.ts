@@ -17,6 +17,10 @@ export const useBills = () => {
     queryClient.invalidateQueries({ queryKey: BILL_KEYS.BILLS });
     // A saved bill becomes that month's record in the dashboard trend
     queryClient.invalidateQueries({ queryKey: ["dashboardSummary"] });
+    // Savings Tips use the latest bill as context
+    queryClient.invalidateQueries({ queryKey: ["savingTips"] });
+    queryClient.invalidateQueries({ queryKey: ["savingTipsSummary"] });
+    queryClient.invalidateQueries({ queryKey: ["savingTipsAnalysisStatus"] });
   };
 
   const extractMutation = useMutation({

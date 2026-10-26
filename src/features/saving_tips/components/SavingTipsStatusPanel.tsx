@@ -31,16 +31,22 @@ export function SavingTipsStatusPanel({
 }: Readonly<SavingTipsStatusPanelProps>) {
   const waitNote = cooldownText ? (
     <p className="text-sm">
-      You can make new tips in <strong>{cooldownText}</strong> (once every 24 hours).
+      You can make new tips in <strong>{cooldownText}</strong> (once every 24
+      hours).
     </p>
   ) : null;
 
   if (isGenerating) {
     return (
-      <div role="status" className="flex items-start gap-4 rounded-2xl border border-primary/30 bg-primary/5 p-5">
+      <div
+        role="status"
+        className="flex items-start gap-4 rounded-2xl border border-primary/30 bg-primary/5 p-5"
+      >
         <Loader2 className="size-6 shrink-0 animate-spin text-primary" />
         <div className="space-y-1">
-          <p className="font-semibold">{AI_ASSISTANT_NAME} is working out your tips</p>
+          <p className="font-semibold">
+            {AI_ASSISTANT_NAME} is working out your tips
+          </p>
           <p className="text-sm text-muted-foreground">
             Looking at your {applianceCount} appliances and your electricity
             rate. This usually takes under a minute. You can leave this page;
@@ -51,56 +57,74 @@ export function SavingTipsStatusPanel({
     );
   }
 
-  if (isFailed) {
-    return (
-      <div role="alert" className="flex items-start gap-4 rounded-2xl border border-destructive/30 bg-destructive/5 p-5">
-        <CircleX className="size-6 shrink-0 text-destructive" />
-        <div className="space-y-2">
-          <p className="font-semibold">We couldn&apos;t make your tips</p>
-          <p className="text-sm text-muted-foreground">
-            {failureMessage ||
-              "Something went wrong while the AI was working. Nothing in your account was changed."}
-          </p>
-          {canGenerate ? (
-            <Button type="button" onClick={onGenerate} className="rounded-xl gap-2">
-              <RefreshCw className="size-4" />
-              Try again
-            </Button>
-          ) : (
-            waitNote
-          )}
-        </div>
+  const failedCard = isFailed ? (
+    <div
+      role="alert"
+      className="flex items-start gap-4 rounded-2xl border border-destructive/30 bg-destructive/5 p-5"
+    >
+      <CircleX className="size-6 shrink-0 text-destructive" />
+      <div className="space-y-2">
+        <p className="font-semibold">We couldn&apos;t make your tips</p>
+        <p className="text-sm text-muted-foreground">
+          {failureMessage ||
+            "Something went wrong while the AI was working. Nothing in your account was changed."}
+        </p>
+        {canGenerate ? (
+          <Button
+            type="button"
+            onClick={onGenerate}
+            className="rounded-xl gap-2"
+          >
+            <RefreshCw className="size-4" />
+            Try again
+          </Button>
+        ) : (
+          waitNote
+        )}
       </div>
-    );
-  }
+    </div>
+  ) : null;
 
-  if (needsUpdate) {
-    return (
-      <div role="alert" className="flex items-start gap-4 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-5 text-amber-950 dark:text-amber-100">
-        <TriangleAlert className="size-6 shrink-0" />
-        <div className="space-y-2">
-          <p className="font-semibold">Your tips need updating</p>
-          <ul className="list-disc pl-5 text-sm space-y-0.5">
-            {reviewReasons.map((reason) => (
-              <li key={reason}>{reason}</li>
-            ))}
-          </ul>
-          <p className="text-sm">
-            Tips under <strong>Needs update</strong> may show the wrong savings.
-            Get new tips to match your home as it is now.
-          </p>
-          {canGenerate ? (
-            <Button type="button" onClick={onGenerate} className="rounded-xl gap-2">
+  const updateCard = needsUpdate ? (
+    <div
+      role="alert"
+      className="flex items-start gap-4 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-5 text-amber-950 dark:text-amber-100"
+    >
+      <TriangleAlert className="size-6 shrink-0" />
+      <div className="space-y-2">
+        <p className="font-semibold">Your tips need updating</p>
+        <ul className="list-disc pl-5 text-sm space-y-0.5">
+          {reviewReasons.map((reason) => (
+            <li key={reason}>{reason}</li>
+          ))}
+        </ul>
+        <p className="text-sm">
+          Tips under <strong>Needs update</strong> may show the wrong savings.
+          Get new tips to match your home as it is now.
+        </p>
+        {/* After a failure, the failed card's Try again is the one action */}
+        {!isFailed &&
+          (canGenerate ? (
+            <Button
+              type="button"
+              onClick={onGenerate}
+              className="rounded-xl gap-2"
+            >
               <RefreshCw className="size-4" />
               Update my tips
             </Button>
           ) : (
             waitNote
-          )}
-        </div>
+          ))}
       </div>
-    );
-  }
+    </div>
+  ) : null;
 
-  return null;
+  if (!failedCard && !updateCard) return null;
+  return (
+    <div className="space-y-3">
+      {failedCard}
+      {updateCard}
+    </div>
+  );
 }

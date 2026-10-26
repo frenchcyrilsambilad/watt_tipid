@@ -116,11 +116,11 @@ export function CalculationBreakdownDialog({
         <div className="text-xs text-muted-foreground rounded-xl bg-muted/60 px-3 py-2 space-y-1">
           <p>
             <strong className="text-foreground">Based on:</strong> ₱
-            {(tip.basis?.rate_php_kwh ?? Number(impliedRate)).toFixed(2)} per kWh{" "}
+            {(tip.basis?.electricity_rate_php_kwh ?? Number(impliedRate)).toFixed(2)} per kWh{" "}
             {tip.basis ? RATE_SOURCE_LABELS[tip.basis.rate_source] : ""} ·{" "}
-            {tip.basis?.days_per_month ?? 30}-day month ·{" "}
-            {tip.basis?.bill_month
-              ? `your ${formatBillMonth(tip.basis.bill_month)} bill`
+            {tip.basis?.projection_days ?? 30}-day month ·{" "}
+            {tip.basis?.bill
+              ? `your ${formatBillMonth(tip.basis.bill.billing_month)} bill as context`
               : "your appliance list (no saved bill)"}
             {generatedOn && ` · made ${generatedOn}`}
           </p>

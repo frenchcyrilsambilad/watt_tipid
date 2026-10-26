@@ -30,7 +30,12 @@ import {
 } from "../utils/saving_tips.utils";
 import { cn } from "@/lib/utils";
 import { formatBillMonth } from "@/features/bills";
-import { REVIEW_REASON_SHORT } from "../utils/basis.utils";
+import {
+  GENERIC_REVIEW_TEXT,
+  isOverlapOnly,
+  reasonShort,
+  reasonText,
+} from "../utils/basis.utils";
 
 const LONG_DESCRIPTION_CHARS = 130;
 
@@ -177,8 +182,12 @@ export function SavingTipCard({
             {needsReview && (
               <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-800 dark:text-amber-200">
                 <TriangleAlert className="size-3.5" />
-                Needs update
-                {tip.review_reason && `: ${REVIEW_REASON_SHORT[tip.review_reason]}`}
+                {isOverlapOnly(tip) ? "Alternative" : "Needs update"}
+                {isStale
+                  ? ": appliance removed"
+                  : !isOverlapOnly(tip) && tip.review_reasons?.[0]
+                    ? `: ${reasonShort(tip.review_reasons[0])}`
+                    : ""}
               </span>
             )}
             {isCompleted && (
@@ -235,13 +244,11 @@ export function SavingTipCard({
             <p className="flex items-start gap-2 text-sm rounded-xl bg-amber-500/10 text-amber-800 dark:text-amber-300 px-3 py-2">
               <TriangleAlert className="size-4 mt-0.5 shrink-0" />
               <span>
-                {isStale || tip.review_reason === "appliance_deleted"
+                {isStale
                   ? `You deleted your ${tip.appliance_name}, so this tip no longer applies. You can remove it.`
-                  : tip.review_reason === "bill_changed"
-                    ? "You saved a newer bill after this tip was made. Get new tips to use it."
-                    : tip.review_reason === "rate_changed"
-                      ? "Your electricity rate changed, so this peso amount is out of date. Get new tips to update it."
-                      : `You changed your ${tip.appliance_name} after this tip was made. Get new tips to update it.`}
+                  : tip.review_reasons && tip.review_reasons.length > 0
+                    ? [...new Set(tip.review_reasons.map(reasonText))].join(" ")
+                    : `${GENERIC_REVIEW_TEXT} Get new tips to update this one.`}
               </span>
             </p>
           )}
@@ -271,9 +278,10 @@ export function SavingTipCard({
               )}
               {hasAmount && (
                 <span className="text-muted-foreground/80">
-                  Estimate at ₱{(tip.basis?.rate_php_kwh ?? Number(breakdown.impliedRate)).toFixed(2)}/kWh ·{" "}
-                  {tip.basis?.days_per_month ?? 30}-day month
-                  {tip.basis?.bill_month && ` · ${formatBillMonth(tip.basis.bill_month)} bill`}
+                  Estimate at ₱
+                  {(tip.basis?.electricity_rate_php_kwh ?? Number(breakdown.impliedRate)).toFixed(2)}/kWh ·{" "}
+                  {tip.basis?.projection_days ?? 30}-day month
+                  {tip.basis?.bill && ` · ${formatBillMonth(tip.basis.bill.billing_month)} bill`}
                 </span>
               )}
               {suggestedOn && (

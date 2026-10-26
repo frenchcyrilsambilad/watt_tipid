@@ -1,70 +1,92 @@
 import {
   HouseholdAnalysisStatusResponse,
   RateSource,
+  RecommendationBasis,
   ReviewReason,
-  SavingTipBasis,
   SavingTipResponse,
 } from "../types/types";
 import { calculateTipBreakdown } from "./saving_tips.utils";
 
 export const RATE_SOURCE_LABELS: Record<RateSource, string> = {
-  bill: "from your saved bill",
-  settings: "from your Settings",
-  default: "standard estimate (no rate set)",
+  household_settings: "from your Settings",
+  default: "standard rate (you haven't set one in Settings)",
 };
 
+/** Wording agreed in the backend handoff (docs/bill-aware-saving-tips.md) */
 export const REVIEW_REASON_TEXT: Record<ReviewReason, string> = {
-  appliance_changed: "You changed an appliance after these tips were made.",
-  appliance_deleted: "You removed an appliance that a tip was about.",
-  bill_changed: "You saved a newer bill, so the numbers can be more accurate.",
-  rate_changed: "Your electricity rate changed, so the peso amounts are out of date.",
+  bill_changed: "Your latest bill changed. Get fresh tips when available.",
+  rate_changed: "Your electricity rate changed. These estimates need review.",
+  appliances_changed: "Your appliance details changed. These estimates need review.",
+  legacy_context_unknown:
+    "These tips were made before calculation details were saved. Get fresh tips.",
+  calculation_basis_unknown: "We can't check how these tips were worked out.",
+  overlapping_recommendation:
+    "This is an alternative to an action already counted. Its savings are left out.",
 };
 
-/** Short reason shown on a single tip that needs review */
 export const REVIEW_REASON_SHORT: Record<ReviewReason, string> = {
-  appliance_changed: "appliance changed",
-  appliance_deleted: "appliance removed",
-  bill_changed: "newer bill saved",
+  bill_changed: "bill changed",
   rate_changed: "rate changed",
+  appliances_changed: "appliances changed",
+  legacy_context_unknown: "older tip",
+  calculation_basis_unknown: "details unknown",
+  overlapping_recommendation: "alternative",
 };
+
+export const STALE_TEXT = "An appliance a tip was about has been removed.";
+export const GENERIC_REVIEW_TEXT = "Some tips need review.";
+
+const isKnown = (code: string): code is ReviewReason => code in REVIEW_REASON_TEXT;
+export const reasonText = (code: string) => (isKnown(code) ? REVIEW_REASON_TEXT[code] : GENERIC_REVIEW_TEXT);
+export const reasonShort = (code: string) => (isKnown(code) ? REVIEW_REASON_SHORT[code] : "needs review");
 
 export interface TipsBasisView {
-  basis: SavingTipBasis | null;
-  /** Rate shown when the backend didn't send a basis (worked back from a tip) */
+  basis: RecommendationBasis | null;
+  /** Rate shown for older tips with no saved basis (worked back from a tip) */
   fallbackRate: number | null;
   generatedAt: string | null;
 }
 
-/** The basis for the current set of tips: from the analysis, a tip, or worked back */
-export function getTipsBasis(
-  tips: SavingTipResponse[],
-  status: HouseholdAnalysisStatusResponse | undefined,
-): TipsBasisView {
+/** The saved basis of the current tips (never the live settings) */
+export function getTipsBasis(tips: SavingTipResponse[]): TipsBasisView {
   const current = tips.filter((t) => t.status === "active" || t.status === "completed");
   const pool = current.length > 0 ? current : tips;
-  const basis = status?.basis ?? pool.find((t) => t.basis)?.basis ?? null;
+  // Only the tips' own saved basis: the status/summary basis can describe
+  // today's inputs, which older tips were not made from
+  const basis = pool.find((t) => t.basis)?.basis ?? null;
   const calculated = pool.find(
     (t) => t.tip_type === "CALCULATED" && (t.estimated_monthly_savings ?? 0) > 0,
   );
   const fallbackRate = calculated ? Number(calculateTipBreakdown(calculated).impliedRate) : null;
-  const generatedAt =
-    pool.map((t) => t.generated_at).sort().at(-1) ?? null;
+  const generatedAt = pool.map((t) => t.generated_at).sort().at(-1) ?? null;
   return { basis, fallbackRate, generatedAt };
 }
 
-/** The reasons to show for out-of-date advice (backend reasons, or a sensible default) */
+/**
+ * Reasons the household's advice needs regenerating. Overlapping alternatives
+ * are explained on their own cards and don't call for new tips.
+ */
 export function getReviewReasons(
   status: HouseholdAnalysisStatusResponse | undefined,
   tips: SavingTipResponse[],
 ): string[] {
-  const fromStatus = status?.review_reasons ?? [];
-  const fromTips = tips
-    .map((t) => t.review_reason)
-    .filter((r): r is ReviewReason => Boolean(r));
-  const reasons = [...new Set([...fromStatus, ...fromTips])];
-  if (reasons.length > 0) return reasons.map((r) => REVIEW_REASON_TEXT[r]);
-  if (tips.some((t) => t.status === "stale")) reasons.push("appliance_deleted");
-  if (status?.is_household_outdated || tips.some((t) => t.status === "outdated"))
-    reasons.push("appliance_changed");
-  return reasons.map((r) => REVIEW_REASON_TEXT[r]);
+  const codes = new Set<string>(status?.outdated_reasons ?? []);
+  tips
+    .filter((t) => t.status === "outdated")
+    .forEach((t) => (t.review_reasons ?? []).forEach((r) => codes.add(r)));
+  codes.delete("overlapping_recommendation");
+  const texts = [...codes].map(reasonText);
+  if (tips.some((t) => t.status === "stale")) texts.push(STALE_TEXT);
+  const outdatedWithoutCode = tips.some(
+    (t) => t.status === "outdated" && (t.review_reasons ?? []).length === 0,
+  );
+  if (texts.length === 0 && (status?.is_household_outdated || outdatedWithoutCode))
+    texts.push(GENERIC_REVIEW_TEXT);
+  return [...new Set(texts)];
 }
+
+/** True when a tip is only out because it overlaps one already counted */
+export const isOverlapOnly = (tip: SavingTipResponse) =>
+  tip.status === "outdated" &&
+  (tip.review_reasons ?? []).length > 0 &&
+  (tip.review_reasons ?? []).every((r) => r === "overlapping_recommendation");

@@ -18,6 +18,8 @@ export const useAppliances = () => {
       queryClient.invalidateQueries({ queryKey: ["dashboardSummary"] });
       queryClient.invalidateQueries({ queryKey: ["savingTips"] });
       queryClient.invalidateQueries({ queryKey: ["savingTipsSummary"] });
+      // Appliance changes can make saved advice need review
+      queryClient.invalidateQueries({ queryKey: ["savingTipsAnalysisStatus"] });
     },
   });
 
@@ -29,6 +31,8 @@ export const useAppliances = () => {
       queryClient.invalidateQueries({ queryKey: ["dashboardSummary"] });
       queryClient.invalidateQueries({ queryKey: ["savingTips"] });
       queryClient.invalidateQueries({ queryKey: ["savingTipsSummary"] });
+      // Appliance changes can make saved advice need review
+      queryClient.invalidateQueries({ queryKey: ["savingTipsAnalysisStatus"] });
     },
   });
 
@@ -39,6 +43,8 @@ export const useAppliances = () => {
       queryClient.invalidateQueries({ queryKey: ["dashboardSummary"] });
       queryClient.invalidateQueries({ queryKey: ["savingTips"] });
       queryClient.invalidateQueries({ queryKey: ["savingTipsSummary"] });
+      // Appliance changes can make saved advice need review
+      queryClient.invalidateQueries({ queryKey: ["savingTipsAnalysisStatus"] });
     },
   });
 

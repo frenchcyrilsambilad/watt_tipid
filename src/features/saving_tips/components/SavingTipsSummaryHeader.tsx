@@ -70,7 +70,9 @@ export function SavingTipsSummaryHeader({
 
   const potentialMonthly = summary?.total_potential_monthly_savings ?? 0;
   const potentialYearly = summary?.total_yearly_savings ?? 0;
-  const reductionPct = Math.round(summary?.percentage_bill_reduction ?? 0);
+  const reductionPct = Math.round(
+    summary?.percentage_estimated_cost_reduction ?? summary?.percentage_bill_reduction ?? 0,
+  );
 
   const isInProgress = analysisStatus?.session_status === "IN_PROGRESS";
   const isCooldown = Boolean(analysisStatus?.is_cooldown_active);
@@ -144,8 +146,8 @@ export function SavingTipsSummaryHeader({
                 That&apos;s {formatCurrency(potentialYearly)} a year
                 {reductionPct > 0 && (
                   <>
-                    , or about <strong>{reductionPct}%</strong> off your
-                    electricity bill
+                    , or about <strong>{reductionPct}%</strong> off what your
+                    appliances are estimated to cost
                   </>
                 )}
                 .{" "}
