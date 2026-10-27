@@ -48,6 +48,20 @@ test('review-only and empty plans have no completed progress', () => {
   assert.equal(computeSavingsProgress([tip('old','outdated',100)],0).percentDone,0);
   assert.equal(computeSavingsProgress([],0).percentDone,0);
 });
+
+test('zero server estimates retain habit completion without inventing peso savings', () => {
+  const input = [tip('done', 'completed', null), tip('todo', 'active', null), tip('old', 'outdated', 900)];
+  assert.deepEqual(computeSavingsProgress(input, 0, 0), {
+    savedMonthly: 0, remainingMonthly: 0, percentDone: 50,
+  });
+});
+
+test('server completed savings override client amounts when calculating money progress', () => {
+  const input = [tip('done', 'completed', 999), tip('todo', 'active', 300)];
+  assert.deepEqual(computeSavingsProgress(input, 300, 100), {
+    savedMonthly: 100, remainingMonthly: 300, percentDone: 25,
+  });
+});
 test('a completed calculated plan reaches 100 percent', () => {
   assert.deepEqual(computeSavingsProgress([tip('done','completed',150)],0),{savedMonthly:150,remainingMonthly:0,percentDone:100});
 });

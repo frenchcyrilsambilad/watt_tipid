@@ -110,10 +110,16 @@ export function computeSavingsProgress(
       .filter((t) => t.status === "completed")
       .reduce((sum, t) => sum + (t.estimated_monthly_savings ?? 0), 0);
   const total = savedMonthly + remainingMonthly;
+  const current = tips.filter((tip) => tip.status === "active" || tip.status === "completed");
+  const completedCount = current.filter((tip) => tip.status === "completed").length;
   return {
     savedMonthly,
     remainingMonthly,
-    percentDone: total > 0 ? Math.round((savedMonthly / total) * 100) : 0,
+    percentDone: total > 0
+      ? Math.round((savedMonthly / total) * 100)
+      : current.length > 0
+        ? Math.round((completedCount / current.length) * 100)
+        : 0,
   };
 }
 

@@ -43,6 +43,22 @@ test('report distinguishes shorter billing periods from reduced daily use', () =
   assert.equal(r.kwhPerDayChange, 0);
 });
 
+test('printed billing days drive report normalization instead of inclusive dates', () => {
+  const before = bill({ billing_period_end: '2026-08-27', period_days: 26, kwh: 260 });
+  const after = bill({ id: 'after', billing_period_start: '2026-09-01', billing_period_end: '2026-09-30', period_days: 30, kwh: 300 });
+  const result = compareBills(before, after);
+  assert.equal(result.before.days, 26);
+  assert.equal(result.before.kwhPerDay, 10);
+  assert.equal(result.kwhPerDayChange, 0);
+  assert.match(dates.formatBillPeriod(before), /26 days/);
+});
+
+test('billing-day choices match the backend and legacy records keep their date count', () => {
+  assert.deepEqual(dates.allowedBillingDays('2026-08-01', '2026-08-27'), [26, 27]);
+  assert.deepEqual(dates.allowedBillingDays('2026-08-01', '2026-08-01'), [1]);
+  assert.equal(dates.billDays(bill()), 30);
+});
+
 test('challenge excludes future, foreign-provider, overlapping and baseline bills', () => {
   const current = {
     ends_at: '2026-09-30T04:00:00Z',
