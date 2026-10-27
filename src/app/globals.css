@@ -139,6 +139,10 @@
 
 /* Printing a page (e.g. the Savings Report) shows only its content */
 @media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
   [data-slot="sidebar-gap"],
   [data-slot="sidebar-container"],
   header,
@@ -146,7 +150,8 @@
     display: none !important;
   }
   main {
-    padding: 0 !important;
+    /* 1px keeps full-width card borders inside the printable area */
+    padding: 0 1px !important;
     overflow: visible !important;
   }
 }
