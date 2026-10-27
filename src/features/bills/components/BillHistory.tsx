@@ -1,12 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowDownRight, ArrowUpRight, Inbox, Trash2 } from "lucide-react";
+import { Inbox, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/shared/ui/ConfirmationDialog";
-import { cn } from "@/lib/utils";
 import { Bill } from "../types";
 import { daysUntil, formatBillDate, formatBillMonth, formatPeriod, peso } from "../utils/format";
+import { BillChange } from "./BillChange";
 
 const FIELD_LABELS: Record<string, string> = {
   provider: "provider",
@@ -16,30 +16,6 @@ const FIELD_LABELS: Record<string, string> = {
   amount_due_php: "amount",
   due_date: "due date",
 };
-
-function Change({ percent, label }: Readonly<{ percent: number | null; label: string }>) {
-  if (percent === null) {
-    return <span className="text-xs text-muted-foreground">{label}: comparison unavailable</span>;
-  }
-  if (percent === 0) {
-    return <span className="text-xs text-muted-foreground">{label}: no change</span>;
-  }
-  const up = percent > 0;
-  const Icon = up ? ArrowUpRight : ArrowDownRight;
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-0.5 text-xs font-semibold",
-        // Using more electricity or paying more is the "bad" direction
-        up ? "text-destructive" : "text-emerald-600 dark:text-emerald-400",
-      )}
-    >
-      <Icon className="h-3.5 w-3.5" />
-      {label} {up ? "+" : ""}
-      {percent}%
-    </span>
-  );
-}
 
 interface BillHistoryProps {
   bills: Bill[];
@@ -114,9 +90,10 @@ export function BillHistory({ bills, onDelete }: Readonly<BillHistoryProps>) {
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs text-muted-foreground">Effective rate</dt>
+                  <dt className="text-xs text-muted-foreground">Price per kWh</dt>
                   <dd className="text-sm font-semibold tabular-nums">
-                    {bill.effective_rate_php_kwh ? `${peso(bill.effective_rate_php_kwh)}/kWh` : "—"}
+                    {bill.kwh > 0 ? peso(bill.amount_due_php / bill.kwh) : "—"}
+                    <span className="block text-xs font-normal text-muted-foreground">per kWh, all charges</span>
                   </dd>
                 </div>
               </dl>
@@ -127,8 +104,8 @@ export function BillHistory({ bills, onDelete }: Readonly<BillHistoryProps>) {
                     <span className="text-xs text-muted-foreground">
                       vs {formatBillMonth(bill.comparison.previous_month)}:
                     </span>
-                    <Change percent={bill.comparison.kwh_change_percent} label="kWh" />
-                    <Change percent={bill.comparison.amount_change_percent} label="Bill" />
+                    <BillChange percent={bill.comparison.kwh_change_percent} label="kWh" />
+                    <BillChange percent={bill.comparison.amount_change_percent} label="Bill" />
                   </>
                 ) : (
                   <span className="text-xs text-muted-foreground">Your first saved bill. Next month you&apos;ll see how it compares.</span>

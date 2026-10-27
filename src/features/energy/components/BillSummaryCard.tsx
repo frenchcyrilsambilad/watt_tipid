@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Receipt, TrendingDown, TrendingUp } from "lucide-react";
+import { ArrowRight, Receipt } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 import {
+  BillChange,
+  pricePerKwh,
   daysUntil,
   formatBillDate,
   formatBillMonth,
@@ -59,8 +60,9 @@ export function BillSummaryCard() {
                 {peso(latest.amount_due_php)}
               </p>
               <p className="text-sm text-muted-foreground mt-1">
-                {latest.kwh.toLocaleString("en-PH")} kWh · due{" "}
-                {formatBillDate(latest.due_date)}
+                {latest.kwh.toLocaleString("en-PH")} kWh ·{" "}
+                {pricePerKwh(latest.amount_due_php / latest.kwh)} (all charges) · due{" "}
+                {formatBillDate(latest.due_date)}{" "}
                 <DueSoon dueDate={latest.due_date} />
               </p>
             </div>
@@ -70,14 +72,8 @@ export function BillSummaryCard() {
                 <span className="text-muted-foreground">
                   vs {formatBillMonth(latest.comparison.previous_month)}:
                 </span>
-                <ChangeChip
-                  label="kWh"
-                  percent={latest.comparison.kwh_change_percent}
-                />
-                <ChangeChip
-                  label="Bill"
-                  percent={latest.comparison.amount_change_percent}
-                />
+                <BillChange label="kWh" percent={latest.comparison.kwh_change_percent} />
+                <BillChange label="Bill" percent={latest.comparison.amount_change_percent} />
               </div>
             )}
 
@@ -102,31 +98,8 @@ function DueSoon({ dueDate }: Readonly<{ dueDate: string }>) {
   const days = daysUntil(dueDate);
   if (days < 0 || days > 7) return null;
   return (
-    <span className="ml-2 rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
+    <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-300">
       {days === 0 ? "today" : `in ${days} ${days === 1 ? "day" : "days"}`}
-    </span>
-  );
-}
-
-function ChangeChip({
-  label,
-  percent,
-}: Readonly<{ label: string; percent: number | null }>) {
-  if (percent === null) return null;
-  const isUp = percent > 0;
-  const Icon = isUp ? TrendingUp : TrendingDown;
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold",
-        isUp
-          ? "bg-rose-500/10 text-rose-700 dark:text-rose-300"
-          : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-      )}
-    >
-      <Icon className="size-3.5" />
-      {label} {isUp ? "+" : ""}
-      {percent.toFixed(1)}%
     </span>
   );
 }

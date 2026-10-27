@@ -23,7 +23,10 @@ import {
   formatBillDate,
   formatBillMonth,
   formatPeriod,
+  changeWords,
   peso,
+  pesoEffect,
+  pricePerKwh,
   useBills,
 } from "@/features/bills";
 import { cn } from "@/lib/utils";
@@ -31,10 +34,6 @@ import { compareBills, sortByMonth } from "../utils/compareBills";
 
 const kwh = (value: number) =>
   `${value.toLocaleString("en-PH", { maximumFractionDigits: 1 })} kWh`;
-const signed = (value: number, format: (v: number) => string) =>
-  `${value > 0 ? "+" : value < 0 ? "−" : ""}${format(Math.abs(value))}`;
-const pct = (value: number | null) =>
-  value === null ? "" : ` (${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value).toFixed(1)}%)`;
 
 export function SavingsReport() {
   const { bills, isLoading, error } = useBills();
@@ -160,12 +159,13 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
   if (Math.abs(r.after.rate - r.before.rate) >= 0.01) {
     reasons.push(
       <>
-        The price per kWh went {r.after.rate > r.before.rate ? "up" : "down"}{" "}
-        from <strong>{peso(r.before.rate)}</strong> to{" "}
-        <strong>{peso(r.after.rate)}</strong>. That changed your bill by about{" "}
-        <strong>{signed(r.rateEffect, peso)}</strong>. Using{" "}
-        {usedLess ? "less" : "more"} electricity changed it by about{" "}
-        <strong>{signed(r.usageEffect, peso)}</strong>.
+        The price per kWh (all charges) went {r.after.rate > r.before.rate ? "up" : "down"}{" "}
+        from <strong>{pricePerKwh(r.before.rate)}</strong> to{" "}
+        <strong>{pricePerKwh(r.after.rate)}</strong>. The{" "}
+        {r.after.rate > r.before.rate ? "higher" : "lower"} price{" "}
+        <strong>{pesoEffect(-r.rateEffect)}</strong>, and using{" "}
+        {usedLess ? "less" : "more"} electricity{" "}
+        <strong>{pesoEffect(-r.usageEffect)}</strong>.
       </>,
     );
     if (usedLess && !saved) {
@@ -179,8 +179,9 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
   } else {
     reasons.push(
       <>
-        The price per kWh stayed about the same ({peso(r.after.rate)}), so the
-        change comes from how much electricity you used.
+        The price per kWh (all charges) stayed about the same (
+        {pricePerKwh(r.after.rate)}), so the change comes from how much
+        electricity you used.
       </>,
     );
   }
@@ -190,31 +191,46 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
       label: "Billing period",
       before: formatPeriod(before.billing_period_start, before.billing_period_end),
       after: formatPeriod(after.billing_period_start, after.billing_period_end),
-      change: signed(r.after.days - r.before.days, (d) => `${d} ${d === 1 ? "day" : "days"}`),
+      change:
+        r.after.days === r.before.days
+          ? "Same length"
+          : `${Math.abs(r.after.days - r.before.days)} ${Math.abs(r.after.days - r.before.days) === 1 ? "day" : "days"} ${r.after.days > r.before.days ? "longer" : "shorter"}`,
     },
     {
       label: "Electricity used",
       before: kwh(before.kwh),
       after: kwh(after.kwh),
-      change: signed(r.kwhChange, kwh) + pct(r.kwhChangePercent),
+      change:
+        r.kwhChange === 0
+          ? "No change"
+          : `${kwh(Math.abs(r.kwhChange))} ${r.kwhChange < 0 ? "less" : "more"}${r.kwhChangePercent === null ? "" : ` (${changeWords(r.kwhChangePercent)})`}`,
     },
     {
       label: "Used per day",
       before: `${r.before.kwhPerDay.toFixed(1)} kWh`,
       after: `${r.after.kwhPerDay.toFixed(1)} kWh`,
-      change: signed(r.kwhPerDayChange, (v) => `${v.toFixed(1)} kWh`),
+      change:
+        Math.abs(r.kwhPerDayChange) < 0.05
+          ? "No change"
+          : `${Math.abs(r.kwhPerDayChange).toFixed(1)} kWh a day ${r.kwhPerDayChange < 0 ? "less" : "more"}`,
     },
     {
       label: "Amount due",
       before: peso(before.amount_due_php),
       after: peso(after.amount_due_php),
-      change: signed(r.amountChange, peso) + pct(r.amountChangePercent),
+      change:
+        r.amountChange === 0
+          ? "No change"
+          : `${peso(Math.abs(r.amountChange))} ${r.amountChange < 0 ? "less" : "more"}${r.amountChangePercent === null ? "" : ` (${changeWords(r.amountChangePercent)})`}`,
     },
     {
-      label: "Price per kWh",
-      before: peso(r.before.rate),
-      after: peso(r.after.rate),
-      change: signed(r.after.rate - r.before.rate, peso),
+      label: "Price per kWh (all charges)",
+      before: pricePerKwh(r.before.rate),
+      after: pricePerKwh(r.after.rate),
+      change:
+        Math.abs(r.after.rate - r.before.rate) < 0.005
+          ? "No change"
+          : `${r.after.rate > r.before.rate ? "up" : "down"} ${peso(Math.abs(r.after.rate - r.before.rate))}`,
     },
     {
       label: "Due date",
@@ -242,8 +258,9 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
           {headline}
         </h2>
         <p className="text-sm sm:text-base text-muted-foreground mt-1">
-          You used {kwh(Math.abs(r.kwhChange))} {usedLess ? "less" : r.kwhChange > 0 ? "more" : "(no change)"}
-          {pct(r.kwhChangePercent)} than in {beforeMonth}.
+          {r.kwhChange === 0
+            ? `You used the same amount of electricity as in ${beforeMonth}.`
+            : `You used ${kwh(Math.abs(r.kwhChange))} ${usedLess ? "less" : "more"}${r.kwhChangePercent === null ? "" : ` (${changeWords(r.kwhChangePercent)})`} than in ${beforeMonth}.`}
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-5">

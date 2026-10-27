@@ -21,3 +21,18 @@ export const daysUntil = (isoDate: string) => {
   today.setHours(0, 0, 0, 0);
   return Math.round((toDate(isoDate).getTime() - today.getTime()) / 86_400_000);
 };
+
+// Shared wording so Bills, Dashboard, Challenge and Savings Report read the same
+
+/** A bill's price per kWh, including all charges: "₱13.18 per kWh" */
+export const pricePerKwh = (value: number) => `${peso(value)} per kWh`;
+
+/** A percent change in words: "up 13.4%", "down 18.5%", "no change" */
+export const changeWords = (percent: number) =>
+  percent === 0
+    ? "no change"
+    : `${percent > 0 ? "up" : "down"} ${Math.abs(percent).toFixed(1)}%`;
+
+/** A peso effect where positive means money saved: "saved about ₱650.00" / "added about ₱40.00" */
+export const pesoEffect = (saved: number) =>
+  `${saved >= 0 ? "saved" : "added"} about ${peso(Math.abs(saved))}`;

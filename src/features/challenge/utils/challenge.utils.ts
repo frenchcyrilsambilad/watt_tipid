@@ -18,7 +18,7 @@ export function manilaDate(iso: string): string {
 export function formatManilaDate(iso: string): string {
   return new Date(iso).toLocaleDateString("en-PH", {
     timeZone: "Asia/Manila",
-    month: "long",
+    month: "short",
     day: "numeric",
     year: "numeric",
   });
