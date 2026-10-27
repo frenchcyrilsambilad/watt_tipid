@@ -77,39 +77,60 @@ export default function DashboardPage() {
 
       <AiInsightsBanner summary={summary} />
 
-      <div data-tour="dashboard-stats" className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div
+        data-tour="dashboard-stats"
+        className="grid grid-cols-1 md:grid-cols-2 gap-6"
+      >
         <Card className="rounded-2xl shadow-sm h-full">
           <CardContent className="p-5 sm:p-6 flex flex-col gap-4 h-full">
             <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
               <Calculator className="size-4" />
               Estimated bill this month
             </div>
-            <div>
-              <p className="text-sm font-medium text-foreground">
-                {getCurrentMonthYear()}
-              </p>
-              <p className="text-3xl sm:text-4xl font-black tracking-tight">
-                ₱
-                {summary.estimated_monthly_cost.toLocaleString("en-PH", {
-                  maximumFractionDigits: 0,
-                })}
-              </p>
-              <p className="text-sm text-muted-foreground mt-1">
-                {summary.total_monthly_kwh.toLocaleString("en-PH", {
-                  maximumFractionDigits: 0,
-                })}{" "}
-                kWh from {summary.appliance_count}{" "}
-                {summary.appliance_count === 1 ? "appliance" : "appliances"}
-                {summary.appliance_unit_count !== undefined &&
-                  summary.appliance_unit_count > summary.appliance_count &&
-                  ` (${summary.appliance_unit_count} units)`}
-              </p>
-            </div>
-            <p className="mt-auto text-xs text-muted-foreground border-t pt-3">
-              Worked out from your appliance list at ₱
-              {summary.electricity_rate_php_kwh.toFixed(2)} per kWh over{" "}
-              {summary.estimation_days ?? 30} days. Your real bill can differ.
-            </p>
+            {summary.appliance_count === 0 ? (
+              <div className="flex flex-1 flex-col justify-between gap-3">
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  No estimate yet. Add the appliances in your home and
+                  we&apos;ll work out what they cost each month.
+                </p>
+                <Link href="/appliances" className="self-start">
+                  <Button className="rounded-xl gap-2">
+                    <Plus className="size-4" />
+                    Add appliances
+                  </Button>
+                </Link>
+              </div>
+            ) : (
+              <>
+                <div>
+                  <p className="text-sm font-medium text-foreground">
+                    {getCurrentMonthYear()}
+                  </p>
+                  <p className="text-3xl sm:text-4xl font-black tracking-tight">
+                    ₱
+                    {summary.estimated_monthly_cost.toLocaleString("en-PH", {
+                      maximumFractionDigits: 0,
+                    })}
+                  </p>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    {summary.total_monthly_kwh.toLocaleString("en-PH", {
+                      maximumFractionDigits: 0,
+                    })}{" "}
+                    kWh from {summary.appliance_count}{" "}
+                    {summary.appliance_count === 1 ? "appliance" : "appliances"}
+                    {summary.appliance_unit_count !== undefined &&
+                      summary.appliance_unit_count > summary.appliance_count &&
+                      ` (${summary.appliance_unit_count} units)`}
+                  </p>
+                </div>
+                <p className="mt-auto text-xs text-muted-foreground border-t pt-3">
+                  Worked out from your appliance list at ₱
+                  {summary.electricity_rate_php_kwh.toFixed(2)} per kWh over{" "}
+                  {summary.estimation_days ?? 30} days. Your real bill can
+                  differ.
+                </p>
+              </>
+            )}
           </CardContent>
         </Card>
 
@@ -126,11 +147,15 @@ export default function DashboardPage() {
           <EnergySavingScoreGauge
             score={summary.energy_saving_score}
             status={summary.score_status}
+            hasData={summary.appliance_count > 0}
           />
         </div>
       </div>
 
-      <div data-tour="dashboard-chart" className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div
+        data-tour="dashboard-chart"
+        className="grid grid-cols-1 lg:grid-cols-2 gap-6"
+      >
         <div>
           <ConsumptionTrendChart data={summary.monthly_trend} />
         </div>

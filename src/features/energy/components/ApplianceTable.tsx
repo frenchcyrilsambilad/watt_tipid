@@ -65,7 +65,7 @@ export function ApplianceTable({
                   <tr className="border-b text-xs uppercase tracking-wider text-muted-foreground/70 bg-muted/30">
                     <th className="px-6 py-3.5 font-semibold">Appliance</th>
                     <th className="px-6 py-3.5 font-semibold">Category</th>
-                    <th className="px-6 py-3.5 font-semibold">Status</th>
+                    <th className="px-6 py-3.5 font-semibold">Savings tips</th>
                     <th className="px-6 py-3.5 text-right font-semibold">
                       Wattage
                     </th>

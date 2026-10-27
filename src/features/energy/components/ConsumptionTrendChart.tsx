@@ -35,7 +35,8 @@ export function ConsumptionTrendChart({
     null,
   );
 
-  const hasData = data && data.length > 0;
+  // The current month is always sent, even at zero: only real values count
+  const hasData = Boolean(data?.some((d) => d.kwh > 0 || d.cost > 0));
 
   const handleOpenManage = (item?: MonthlyTrendItem | null) => {
     setSelectedItem(item || null);
