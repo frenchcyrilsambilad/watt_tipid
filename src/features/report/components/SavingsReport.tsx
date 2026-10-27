@@ -22,7 +22,7 @@ import {
   Bill,
   formatBillDate,
   formatBillMonth,
-  formatPeriod,
+  formatBillPeriod,
   changeWords,
   peso,
   pesoEffect,
@@ -189,8 +189,8 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
   const rows: { label: string; before: string; after: string; change: string }[] = [
     {
       label: "Billing period",
-      before: formatPeriod(before.billing_period_start, before.billing_period_end),
-      after: formatPeriod(after.billing_period_start, after.billing_period_end),
+      before: formatBillPeriod(before),
+      after: formatBillPeriod(after),
       change:
         r.after.days === r.before.days
           ? "Same length"

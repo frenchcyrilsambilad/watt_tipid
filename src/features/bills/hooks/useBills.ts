@@ -36,6 +36,9 @@ export const useBills = () => {
         year: "numeric",
       });
       toast.success(`${month} bill saved`);
+      if (bill.history_sync_pending) {
+        toast.info("Your bill is saved. The dashboard chart will catch up shortly.");
+      }
     },
   });
 

@@ -21,6 +21,7 @@ import {
   MonthlyTrendFormValues,
 } from "../schemas/monthly_trend.schema";
 import { useDashboardSummary } from "../hooks/useDashboardSummary";
+import Link from "next/link";
 import { formatMonthWithYear, getLocalYearMonth } from "@/shared/utils/date";
 
 interface AddMonthlyTrendDialogProps {
@@ -77,6 +78,11 @@ export function AddMonthlyTrendDialog({
   }, [existingTrends, selectedMonth]);
 
   const isEditing = Boolean(existingRecord);
+  // A saved bill owns this month's numbers: change them in My Bills instead
+  const isBillLinked = Boolean(existingRecord?.is_bill_linked);
+  const isFromDeletedBill = Boolean(
+    existingRecord && !existingRecord.is_bill_linked && existingRecord.source_bill_id,
+  );
 
   const getSubmitButtonText = () => {
     if (isLoggingTrend) return "Saving...";
@@ -173,6 +179,24 @@ export function AddMonthlyTrendDialog({
             </div>
           )}
 
+          {isBillLinked && (
+            <div className="space-y-2 rounded-xl border border-primary/30 bg-primary/5 p-3 text-xs">
+              <p>
+                <strong>{formatMonthWithYear(selectedMonth)}</strong> comes from
+                your saved bill, so it can&apos;t be changed here. To fix it,
+                replace that bill in My Bills.
+              </p>
+              <Link href="/bills" className="font-semibold text-primary hover:underline">
+                Go to My Bills
+              </Link>
+            </div>
+          )}
+          {isFromDeletedBill && (
+            <p className="rounded-xl bg-muted/60 p-3 text-xs text-muted-foreground">
+              Kept from a bill you deleted. You can change or remove it here.
+            </p>
+          )}
+
           <div className="space-y-1.5">
             <Label htmlFor="month" className="text-xs font-semibold">
               Month & Year
@@ -203,6 +227,7 @@ export function AddMonthlyTrendDialog({
               min="0.01"
               placeholder="e.g. 150.5"
               className="rounded-xl text-xs"
+              disabled={isBillLinked}
               {...register("kwh")}
             />
             {errors.kwh && (
@@ -223,6 +248,7 @@ export function AddMonthlyTrendDialog({
               min="0.01"
               placeholder="Leave blank to auto-calculate with current rate"
               className="rounded-xl text-xs"
+              disabled={isBillLinked}
               {...register("cost_php")}
             />
             {errors.cost_php && (
@@ -233,7 +259,7 @@ export function AddMonthlyTrendDialog({
           </div>
 
           <DialogFooter className="pt-4 flex items-center justify-between gap-2">
-            {isEditing ? (
+            {isEditing && !isBillLinked ? (
               <Button
                 type="button"
                 variant="ghost"
@@ -263,7 +289,7 @@ export function AddMonthlyTrendDialog({
                 type="submit"
                 size="sm"
                 className="rounded-xl text-xs"
-                disabled={isLoggingTrend || isDeletingTrend}
+                disabled={isLoggingTrend || isDeletingTrend || isBillLinked}
               >
                 {getSubmitButtonText()}
               </Button>

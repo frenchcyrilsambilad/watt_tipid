@@ -36,3 +36,27 @@ export const changeWords = (percent: number) =>
 /** A peso effect where positive means money saved: "saved about ₱650.00" / "added about ₱40.00" */
 export const pesoEffect = (saved: number) =>
   `${saved >= 0 ? "saved" : "added"} about ${peso(Math.abs(saved))}`;
+
+/** Days a saved bill covers: the reviewed printed count when there is one */
+export const billDays = (bill: {
+  billing_period_start: string;
+  billing_period_end: string;
+  period_days?: number;
+}) => bill.period_days ?? periodDays(bill.billing_period_start, bill.billing_period_end);
+
+/** "Sep 15, 2026 – Oct 14, 2026 (30 days)" using the bill's own day count */
+export const formatBillPeriod = (bill: {
+  billing_period_start: string;
+  billing_period_end: string;
+  period_days?: number;
+}) =>
+  `${formatBillDate(bill.billing_period_start)} – ${formatBillDate(bill.billing_period_end)} (${billDays(bill)} days)`;
+
+/**
+ * Printed day counts the backend accepts for a period: the meter-boundary
+ * count (end − start) or the inclusive calendar count (end − start + 1).
+ */
+export const allowedBillingDays = (start: string, end: string): number[] => {
+  const span = periodDays(start, end) - 1;
+  return [...new Set([Math.max(1, span), span + 1])];
+};

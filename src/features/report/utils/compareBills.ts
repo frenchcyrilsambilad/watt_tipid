@@ -1,4 +1,4 @@
-import { Bill, periodDays } from "@/features/bills";
+import { Bill, billDays } from "@/features/bills";
 
 export interface BillSide {
   bill: Bill;
@@ -26,7 +26,7 @@ export interface BillComparisonResult {
 }
 
 const side = (bill: Bill): BillSide => {
-  const days = periodDays(bill.billing_period_start, bill.billing_period_end);
+  const days = billDays(bill);
   return {
     bill,
     days,

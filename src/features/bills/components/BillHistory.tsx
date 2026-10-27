@@ -5,7 +5,7 @@ import { Inbox, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmationDialog } from "@/shared/ui/ConfirmationDialog";
 import { Bill } from "../types";
-import { daysUntil, formatBillDate, formatBillMonth, formatPeriod, peso } from "../utils/format";
+import { daysUntil, formatBillDate, formatBillMonth, formatBillPeriod, peso } from "../utils/format";
 import { BillChange } from "./BillChange";
 
 const FIELD_LABELS: Record<string, string> = {
@@ -54,7 +54,7 @@ export function BillHistory({ bills, onDelete }: Readonly<BillHistoryProps>) {
                     </span>
                   </div>
                   <p className="text-sm text-muted-foreground">
-                    {bill.provider} · {formatPeriod(bill.billing_period_start, bill.billing_period_end)}
+                    {bill.provider} · {formatBillPeriod(bill)}
                   </p>
                 </div>
                 <Button
