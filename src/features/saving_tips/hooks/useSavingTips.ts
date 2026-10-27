@@ -48,7 +48,9 @@ export const useSavingTips = () => {
 
   const generateMutation = useMutation({
     mutationFn: () => savingTipService.generateHouseholdTips(),
-    onSuccess: () => {
+    // Refresh status either way: a refused request (e.g. the 24-hour wait)
+    // still means the status shown may be out of date
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["savingTipsAnalysisStatus"] });
     },
   });

@@ -10,7 +10,6 @@ import { cn } from "@/lib/utils";
 import {
   Sparkles,
   RefreshCw,
-  AlertCircle,
   Clock,
   PiggyBank,
   CircleCheck,
@@ -71,7 +70,9 @@ export function SavingTipsSummaryHeader({
 
   const potentialMonthly = summary?.total_potential_monthly_savings ?? 0;
   const potentialYearly = summary?.total_yearly_savings ?? 0;
-  const reductionPct = Math.round(summary?.percentage_bill_reduction ?? 0);
+  const reductionPct = Math.round(
+    summary?.percentage_estimated_cost_reduction ?? summary?.percentage_bill_reduction ?? 0,
+  );
 
   const isInProgress = analysisStatus?.session_status === "IN_PROGRESS";
   const isCooldown = Boolean(analysisStatus?.is_cooldown_active);
@@ -135,18 +136,18 @@ export function SavingTipsSummaryHeader({
           {potentialMonthly > 0 ? (
             <>
               <p className="text-2xl sm:text-3xl font-bold leading-tight">
-                You could save{" "}
+                You could save an estimated{" "}
                 <span className="inline-block rounded-xl bg-[#00b067] text-[#012b1c] px-2.5 py-0.5 font-black text-3xl sm:text-4xl tracking-tight">
                   {formatCurrency(potentialMonthly)}
                 </span>{" "}
-                every month
+                a month
               </p>
               <p className="text-sm sm:text-base text-emerald-50/90">
                 That&apos;s {formatCurrency(potentialYearly)} a year
                 {reductionPct > 0 && (
                   <>
-                    , or about <strong>{reductionPct}%</strong> off your
-                    electricity bill
+                    , or about <strong>{reductionPct}%</strong> off what your
+                    appliances are estimated to cost
                   </>
                 )}
                 .{" "}
@@ -184,11 +185,6 @@ export function SavingTipsSummaryHeader({
           {(isInProgress || isGenerating) && (
             <StatusChip icon={RefreshCw} spin>
               {AI_ASSISTANT_NAME} is checking your appliances...
-            </StatusChip>
-          )}
-          {isOutdated && !isInProgress && !isGenerating && (
-            <StatusChip icon={AlertCircle}>
-              Your appliances changed since your last tips
             </StatusChip>
           )}
           {isCooldown && !isInProgress && !isGenerating && (

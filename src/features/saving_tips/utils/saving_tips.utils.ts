@@ -101,21 +101,19 @@ export function filterTips(
 export function computeSavingsProgress(
   tips: SavingTipResponse[],
   remainingMonthly: number,
+  /** Server total of valid completed actions (excludes outdated/overlapping) */
+  completedFromServer?: number,
 ): SavingsProgress {
-  const savedMonthly = tips
-    .filter((t) => t.status === "completed")
-    .reduce((sum, t) => sum + (t.estimated_monthly_savings ?? 0), 0);
+  const savedMonthly =
+    completedFromServer ??
+    tips
+      .filter((t) => t.status === "completed")
+      .reduce((sum, t) => sum + (t.estimated_monthly_savings ?? 0), 0);
   const total = savedMonthly + remainingMonthly;
-  const currentTips = tips.filter((t) => t.status === "active" || t.status === "completed");
-  const completedCount = currentTips.filter((t) => t.status === "completed").length;
   return {
     savedMonthly,
     remainingMonthly,
-    percentDone: total > 0
-      ? Math.round((savedMonthly / total) * 100)
-      : currentTips.length > 0
-        ? Math.round((completedCount / currentTips.length) * 100)
-        : 0,
+    percentDone: total > 0 ? Math.round((savedMonthly / total) * 100) : 0,
   };
 }
 

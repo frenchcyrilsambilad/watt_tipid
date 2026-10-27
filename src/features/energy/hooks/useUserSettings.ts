@@ -16,6 +16,10 @@ export const useUserSettings = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["userSettings"] });
       queryClient.invalidateQueries({ queryKey: ["dashboardSummary"] });
+      // A new rate makes saved advice need review
+      queryClient.invalidateQueries({ queryKey: ["savingTips"] });
+      queryClient.invalidateQueries({ queryKey: ["savingTipsSummary"] });
+      queryClient.invalidateQueries({ queryKey: ["savingTipsAnalysisStatus"] });
     },
   });
 

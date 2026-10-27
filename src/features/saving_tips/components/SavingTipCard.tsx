@@ -29,6 +29,13 @@ import {
   formatKwh,
 } from "../utils/saving_tips.utils";
 import { cn } from "@/lib/utils";
+import { formatBillMonth } from "@/features/bills";
+import {
+  GENERIC_REVIEW_TEXT,
+  isOverlapOnly,
+  reasonShort,
+  reasonText,
+} from "../utils/basis.utils";
 
 const LONG_DESCRIPTION_CHARS = 130;
 
@@ -161,16 +168,26 @@ export function SavingTipCard({
             >
               {EFFORT_HINTS[tip.effort_level]}
             </span>
-            {!isCompleted && !needsReview && (
-              <span
-                title={PRIORITY_HINTS[tip.priority]}
-                className={cn(
-                  "inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full",
-                  PRIORITY_CHIP_STYLES[tip.priority],
-                )}
-              >
-                {tip.priority === "HIGH" && <Flame className="size-3.5" />}
-                {PRIORITY_LABELS[tip.priority]}
+            <span
+              title={PRIORITY_HINTS[tip.priority]}
+              className={cn(
+                "inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full",
+                PRIORITY_CHIP_STYLES[tip.priority],
+                (isCompleted || needsReview) && "opacity-70",
+              )}
+            >
+              {tip.priority === "HIGH" && <Flame className="size-3.5" />}
+              {PRIORITY_LABELS[tip.priority]}
+            </span>
+            {needsReview && (
+              <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-800 dark:text-amber-200">
+                <TriangleAlert className="size-3.5" />
+                {isOverlapOnly(tip) ? "Alternative" : "Needs update"}
+                {isStale
+                  ? ": appliance removed"
+                  : !isOverlapOnly(tip) && tip.review_reasons?.[0]
+                    ? `: ${reasonShort(tip.review_reasons[0])}`
+                    : ""}
               </span>
             )}
             {isCompleted && (
@@ -229,7 +246,9 @@ export function SavingTipCard({
               <span>
                 {isStale
                   ? `You deleted your ${tip.appliance_name}, so this tip no longer applies. You can remove it.`
-                  : `You changed your ${tip.appliance_name} after this tip was made. Get new tips to update it.`}
+                  : tip.review_reasons && tip.review_reasons.length > 0
+                    ? [...new Set(tip.review_reasons.map(reasonText))].join(" ")
+                    : `${GENERIC_REVIEW_TEXT} Get new tips to update this one.`}
               </span>
             </p>
           )}
@@ -243,7 +262,7 @@ export function SavingTipCard({
                   className="inline-flex items-center gap-1 font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
                 >
                   <Calculator className="size-3.5" />
-                  How we got {formatCurrency(savings)}
+                  How we estimated {formatCurrency(savings)}
                 </button>
               )}
               {tip.source_url && (
@@ -256,6 +275,14 @@ export function SavingTipCard({
                   <ExternalLink className="size-3.5" />
                   {tip.source_name || "Source"}
                 </a>
+              )}
+              {hasAmount && (
+                <span className="text-muted-foreground/80">
+                  Estimate at ₱
+                  {(tip.basis?.electricity_rate_php_kwh ?? Number(breakdown.impliedRate)).toFixed(2)}/kWh ·{" "}
+                  {tip.basis?.projection_days ?? 30}-day month
+                  {tip.basis?.bill && ` · ${formatBillMonth(tip.basis.bill.billing_month)} bill`}
+                </span>
               )}
               {suggestedOn && (
                 <span className="text-muted-foreground/80">
