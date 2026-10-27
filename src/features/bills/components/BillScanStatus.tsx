@@ -95,7 +95,13 @@ export function BillReading({
 export function BillScanError({
   message,
   onEnterManually,
-}: Readonly<{ message: string; onEnterManually: () => void }>) {
+  onRetrySame,
+}: Readonly<{
+  message: string;
+  onEnterManually: () => void;
+  /** Offered when the failure was temporary (AI busy, connection), not the photo */
+  onRetrySame?: () => void;
+}>) {
   return (
     <div role="alert" className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-5 space-y-3">
       <p className="flex items-center gap-2 font-semibold text-amber-900 dark:text-amber-100">
@@ -109,8 +115,14 @@ export function BillScanError({
         <li>Or upload the PDF of your e-bill instead of a photo.</li>
       </ul>
       <div className="flex flex-col sm:flex-row gap-2 pt-1">
+        {onRetrySame && (
+          <Button type="button" onClick={onRetrySame} className="rounded-xl">
+            Try the same photo again
+          </Button>
+        )}
         <Button
           type="button"
+          variant={onRetrySame ? "outline" : "default"}
           onClick={() => document.getElementById("bill-file")?.click()}
           className="rounded-xl"
         >
