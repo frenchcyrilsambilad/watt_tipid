@@ -33,7 +33,12 @@ const DEFAULT_REQUEST: ReportRequest = {
 };
 
 export default function AdminReportsPage() {
-  const { options } = useReportOptions();
+  const {
+    options,
+    isLoading: isLoadingOptions,
+    error: optionsError,
+    refetch: refetchOptions,
+  } = useReportOptions();
   const [draft, setDraft] = useState<ReportRequest>(DEFAULT_REQUEST);
   // The report on screen always reflects the last generated filters
   const [submitted, setSubmitted] = useState<ReportRequest>(DEFAULT_REQUEST);
@@ -76,13 +81,24 @@ export default function AdminReportsPage() {
         className="rounded-2xl border border-border bg-card p-5 shadow-xs space-y-4"
         aria-label="Report filters"
       >
+        {optionsError && (
+          <div
+            role="alert"
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm"
+          >
+            <span>Couldn&apos;t load the report types and locations. Check your connection and try again.</span>
+            <Button type="button" variant="outline" size="sm" onClick={() => refetchOptions()} className="rounded-lg shrink-0">
+              Try again
+            </Button>
+          </div>
+        )}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-start">
           <FormSelect
             id="report-type"
             label="Report"
             options={(options?.reports ?? []).map((r) => ({ value: r.type, label: r.title }))}
             value={draft.type}
-            isLoading={!options}
+            isLoading={isLoadingOptions}
             onChange={(e) => setDraft({ ...draft, type: e.target.value as ReportType })}
           />
           <FormInput

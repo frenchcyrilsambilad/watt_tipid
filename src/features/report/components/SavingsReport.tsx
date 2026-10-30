@@ -23,7 +23,10 @@ import {
   formatBillDate,
   formatBillMonth,
   formatPeriod,
+  changeWords,
   peso,
+  pesoEffect,
+  pricePerKwh,
   useBills,
 } from "@/features/bills";
 import { cn } from "@/lib/utils";
@@ -31,10 +34,6 @@ import { compareBills, sortByMonth } from "../utils/compareBills";
 
 const kwh = (value: number) =>
   `${value.toLocaleString("en-PH", { maximumFractionDigits: 1 })} kWh`;
-const signed = (value: number, format: (v: number) => string) =>
-  `${value > 0 ? "+" : value < 0 ? "−" : ""}${format(Math.abs(value))}`;
-const pct = (value: number | null) =>
-  value === null ? "" : ` (${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value).toFixed(1)}%)`;
 
 export function SavingsReport() {
   const { bills, isLoading, error } = useBills();
@@ -71,10 +70,10 @@ export function SavingsReport() {
   }));
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-border/40 pb-6">
+    <div className="space-y-6 print:space-y-3">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-border/40 pb-6 print:pb-2">
         <div className="space-y-1">
-          <h1 className="text-3xl font-extrabold tracking-tight">Savings Report</h1>
+          <h1 className="text-3xl font-extrabold tracking-tight print:text-2xl">Savings Report</h1>
           <p className="text-sm text-muted-foreground">
             Compare two of your saved bills to see what changed and why.
           </p>
@@ -160,12 +159,13 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
   if (Math.abs(r.after.rate - r.before.rate) >= 0.01) {
     reasons.push(
       <>
-        The price per kWh went {r.after.rate > r.before.rate ? "up" : "down"}{" "}
-        from <strong>{peso(r.before.rate)}</strong> to{" "}
-        <strong>{peso(r.after.rate)}</strong>. That changed your bill by about{" "}
-        <strong>{signed(r.rateEffect, peso)}</strong>. Using{" "}
-        {usedLess ? "less" : "more"} electricity changed it by about{" "}
-        <strong>{signed(r.usageEffect, peso)}</strong>.
+        The price per kWh (all charges) went {r.after.rate > r.before.rate ? "up" : "down"}{" "}
+        from <strong>{pricePerKwh(r.before.rate)}</strong> to{" "}
+        <strong>{pricePerKwh(r.after.rate)}</strong>. The{" "}
+        {r.after.rate > r.before.rate ? "higher" : "lower"} price{" "}
+        <strong>{pesoEffect(-r.rateEffect)}</strong>, and using{" "}
+        {usedLess ? "less" : "more"} electricity{" "}
+        <strong>{pesoEffect(-r.usageEffect)}</strong>.
       </>,
     );
     if (usedLess && !saved) {
@@ -179,8 +179,9 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
   } else {
     reasons.push(
       <>
-        The price per kWh stayed about the same ({peso(r.after.rate)}), so the
-        change comes from how much electricity you used.
+        The price per kWh (all charges) stayed about the same (
+        {pricePerKwh(r.after.rate)}), so the change comes from how much
+        electricity you used.
       </>,
     );
   }
@@ -190,31 +191,46 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
       label: "Billing period",
       before: formatPeriod(before.billing_period_start, before.billing_period_end),
       after: formatPeriod(after.billing_period_start, after.billing_period_end),
-      change: signed(r.after.days - r.before.days, (d) => `${d} ${d === 1 ? "day" : "days"}`),
+      change:
+        r.after.days === r.before.days
+          ? "Same length"
+          : `${Math.abs(r.after.days - r.before.days)} ${Math.abs(r.after.days - r.before.days) === 1 ? "day" : "days"} ${r.after.days > r.before.days ? "longer" : "shorter"}`,
     },
     {
       label: "Electricity used",
       before: kwh(before.kwh),
       after: kwh(after.kwh),
-      change: signed(r.kwhChange, kwh) + pct(r.kwhChangePercent),
+      change:
+        r.kwhChange === 0
+          ? "No change"
+          : `${kwh(Math.abs(r.kwhChange))} ${r.kwhChange < 0 ? "less" : "more"}${r.kwhChangePercent === null ? "" : ` (${changeWords(r.kwhChangePercent)})`}`,
     },
     {
       label: "Used per day",
       before: `${r.before.kwhPerDay.toFixed(1)} kWh`,
       after: `${r.after.kwhPerDay.toFixed(1)} kWh`,
-      change: signed(r.kwhPerDayChange, (v) => `${v.toFixed(1)} kWh`),
+      change:
+        Math.abs(r.kwhPerDayChange) < 0.05
+          ? "No change"
+          : `${Math.abs(r.kwhPerDayChange).toFixed(1)} kWh a day ${r.kwhPerDayChange < 0 ? "less" : "more"}`,
     },
     {
       label: "Amount due",
       before: peso(before.amount_due_php),
       after: peso(after.amount_due_php),
-      change: signed(r.amountChange, peso) + pct(r.amountChangePercent),
+      change:
+        r.amountChange === 0
+          ? "No change"
+          : `${peso(Math.abs(r.amountChange))} ${r.amountChange < 0 ? "less" : "more"}${r.amountChangePercent === null ? "" : ` (${changeWords(r.amountChangePercent)})`}`,
     },
     {
-      label: "Price per kWh",
-      before: peso(r.before.rate),
-      after: peso(r.after.rate),
-      change: signed(r.after.rate - r.before.rate, peso),
+      label: "Price per kWh (all charges)",
+      before: pricePerKwh(r.before.rate),
+      after: pricePerKwh(r.after.rate),
+      change:
+        Math.abs(r.after.rate - r.before.rate) < 0.005
+          ? "No change"
+          : `${r.after.rate > r.before.rate ? "up" : "down"} ${peso(Math.abs(r.after.rate - r.before.rate))}`,
     },
     {
       label: "Due date",
@@ -225,11 +241,11 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 print:space-y-3">
       <section
         aria-labelledby="report-headline"
         className={cn(
-          "rounded-3xl p-6 sm:p-8 border",
+          "rounded-3xl p-6 sm:p-8 border print:p-4 print:break-inside-avoid",
           saved
             ? "bg-emerald-500/10 border-emerald-500/30"
             : "bg-rose-500/5 border-rose-500/25",
@@ -242,11 +258,12 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
           {headline}
         </h2>
         <p className="text-sm sm:text-base text-muted-foreground mt-1">
-          You used {kwh(Math.abs(r.kwhChange))} {usedLess ? "less" : r.kwhChange > 0 ? "more" : "(no change)"}
-          {pct(r.kwhChangePercent)} than in {beforeMonth}.
+          {r.kwhChange === 0
+            ? `You used the same amount of electricity as in ${beforeMonth}.`
+            : `You used ${kwh(Math.abs(r.kwhChange))} ${usedLess ? "less" : "more"}${r.kwhChangePercent === null ? "" : ` (${changeWords(r.kwhChangePercent)})`} than in ${beforeMonth}.`}
         </p>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-5">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-5 print:mt-3">
           <Stat
             icon={usedLess ? TrendingDown : TrendingUp}
             label="Reduction in kWh"
@@ -271,8 +288,8 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
         </div>
       </section>
 
-      <Card className="rounded-2xl shadow-sm">
-        <CardContent className="p-5 sm:p-6 space-y-3">
+      <Card className="rounded-2xl shadow-sm print:py-0 print:break-inside-avoid">
+        <CardContent className="p-5 sm:p-6 space-y-3 print:p-3 print:space-y-1.5">
           <h2 className="flex items-center gap-2 text-base font-bold">
             <Scale className="size-4" />
             Why it changed
@@ -285,7 +302,7 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
         </CardContent>
       </Card>
 
-      <Card className="rounded-2xl shadow-sm overflow-hidden">
+      <Card className="rounded-2xl shadow-sm overflow-hidden print:py-0 print:gap-0 print:break-inside-avoid">
         <CardContent className="p-0">
           <h2 className="flex items-center gap-2 text-base font-bold px-5 sm:px-6 pt-5">
             <Zap className="size-4" />
@@ -295,19 +312,19 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
           <table className="hidden md:table w-full text-sm mt-3">
             <thead>
               <tr className="border-b text-left text-muted-foreground">
-                <th scope="col" className="px-6 py-3 font-semibold"><span className="sr-only">Detail</span></th>
-                <th scope="col" className="px-6 py-3 font-semibold">{beforeMonth}</th>
-                <th scope="col" className="px-6 py-3 font-semibold">{afterMonth}</th>
-                <th scope="col" className="px-6 py-3 font-semibold">Change</th>
+                <th scope="col" className="px-6 py-3 print:px-3 print:py-1.5 font-semibold"><span className="sr-only">Detail</span></th>
+                <th scope="col" className="px-6 py-3 print:px-3 print:py-1.5 font-semibold">{beforeMonth}</th>
+                <th scope="col" className="px-6 py-3 print:px-3 print:py-1.5 font-semibold">{afterMonth}</th>
+                <th scope="col" className="px-6 py-3 print:px-3 print:py-1.5 font-semibold">Change</th>
               </tr>
             </thead>
             <tbody className="divide-y">
               {rows.map((row) => (
                 <tr key={row.label}>
-                  <th scope="row" className="px-6 py-3 text-left font-semibold">{row.label}</th>
-                  <td className="px-6 py-3">{row.before}</td>
-                  <td className="px-6 py-3">{row.after}</td>
-                  <td className="px-6 py-3 font-semibold">{row.change}</td>
+                  <th scope="row" className="px-6 py-3 print:px-3 print:py-1.5 text-left font-semibold">{row.label}</th>
+                  <td className="px-6 py-3 print:px-3 print:py-1.5">{row.before}</td>
+                  <td className="px-6 py-3 print:px-3 print:py-1.5">{row.after}</td>
+                  <td className="px-6 py-3 print:px-3 print:py-1.5 font-semibold">{row.change}</td>
                 </tr>
               ))}
             </tbody>
@@ -353,7 +370,7 @@ function Stat({
   good: boolean;
 }>) {
   return (
-    <div className="rounded-2xl bg-card border p-4">
+    <div className="rounded-2xl bg-card border p-4 print:p-2.5">
       <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
         <Icon className={cn("size-3.5", good ? "text-emerald-600" : "text-rose-600")} />
         {label}

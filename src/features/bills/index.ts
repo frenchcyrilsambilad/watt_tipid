@@ -6,4 +6,5 @@ export * from "./utils/prepareBillFile";
 export * from "./components/BillUploader";
 export * from "./components/BillReviewForm";
 export * from "./components/BillHistory";
+export * from "./components/BillChange";
 export * from "./components/BillScanStatus";

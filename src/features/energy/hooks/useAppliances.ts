@@ -1,6 +1,17 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { toast } from "react-toastify";
+import { getAxiosErrorMessage } from "@/shared/utils/error";
 import { applianceService } from "../services/appliance.service";
 import { ApplianceCreate, ApplianceUpdate } from "../types/types";
+
+const failed = (action: string) => (error: unknown) => {
+  const detail = getAxiosErrorMessage(error);
+  toast.error(
+    typeof detail === "string" && detail
+      ? `Couldn't ${action}: ${detail}`
+      : `Couldn't ${action}. Check your connection and try again.`,
+  );
+};
 
 export const useAppliances = () => {
   const queryClient = useQueryClient();
@@ -20,7 +31,9 @@ export const useAppliances = () => {
       queryClient.invalidateQueries({ queryKey: ["savingTipsSummary"] });
       // Appliance changes can make saved advice need review
       queryClient.invalidateQueries({ queryKey: ["savingTipsAnalysisStatus"] });
+      toast.success("Appliance added");
     },
+    onError: failed("add the appliance"),
   });
 
   const updateMutation = useMutation({
@@ -33,7 +46,9 @@ export const useAppliances = () => {
       queryClient.invalidateQueries({ queryKey: ["savingTipsSummary"] });
       // Appliance changes can make saved advice need review
       queryClient.invalidateQueries({ queryKey: ["savingTipsAnalysisStatus"] });
+      toast.success("Changes saved");
     },
+    onError: failed("save your changes"),
   });
 
   const deleteMutation = useMutation({
@@ -45,7 +60,9 @@ export const useAppliances = () => {
       queryClient.invalidateQueries({ queryKey: ["savingTipsSummary"] });
       // Appliance changes can make saved advice need review
       queryClient.invalidateQueries({ queryKey: ["savingTipsAnalysisStatus"] });
+      toast.success("Appliance deleted");
     },
+    onError: failed("delete the appliance"),
   });
 
   return {

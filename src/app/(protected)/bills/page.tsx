@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { AxiosError } from "axios";
 import { ScanText } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorScreen } from "@/shared/ui/ErrorScreen";
@@ -44,6 +45,9 @@ export default function BillsPage() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  // Kept only after a temporary failure, so the same photo can be read again
+  const [retryFile, setRetryFile] = useState<File | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const historyRef = useRef<HTMLElement>(null);
   // Bumped on every new scan or cancel, so a late answer from an old scan is ignored
   const attemptRef = useRef(0);
@@ -62,8 +66,15 @@ export default function BillsPage() {
     resetSave();
   };
 
+  const cancelScan = () => {
+    startOver();
+    setNotice("Scan cancelled. Nothing was saved.");
+  };
+
   const handleFile = async (file: File) => {
     setUploadError(null);
+    setRetryFile(null);
+    setNotice(null);
     let prepared: File;
     try {
       prepared = await prepareBillFile(file);
@@ -83,6 +94,10 @@ export default function BillsPage() {
       },
       onError: (err) => {
         if (attempt !== attemptRef.current) return;
+        const status = (err as AxiosError)?.response?.status;
+        // AI outage, rate limit or connection: the same photo may work next time
+        const isTemporary = status === undefined || status === 429 || status >= 500;
+        setRetryFile(isTemporary ? prepared : null);
         const message = getAxiosErrorMessage(err);
         setUploadError(typeof message === "string" ? message : "Couldn't read the bill. Try again.");
         setPreviewUrl(null);
@@ -117,9 +132,15 @@ export default function BillsPage() {
                 Bill scanning is turned off for now. You can still enter your bill&apos;s details yourself.
               </p>
             )}
+            {notice && !uploadError && (
+              <p role="status" className="rounded-xl border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
+                {notice}
+              </p>
+            )}
             {uploadError && (
               <BillScanError
                 message={uploadError}
+                onRetrySame={retryFile ? () => handleFile(retryFile) : undefined}
                 onEnterManually={() => {
                   setUploadError(null);
                   setExtraction(null);
@@ -140,7 +161,7 @@ export default function BillsPage() {
         )}
 
         {step === "reading" && (
-          <BillReading previewUrl={previewUrl} fileName={fileName} onCancel={startOver} />
+          <BillReading previewUrl={previewUrl} fileName={fileName} onCancel={cancelScan} />
         )}
 
         {step === "review" && (

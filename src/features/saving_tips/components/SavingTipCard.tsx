@@ -279,7 +279,7 @@ export function SavingTipCard({
               {hasAmount && (
                 <span className="text-muted-foreground/80">
                   Estimate at ₱
-                  {(tip.basis?.electricity_rate_php_kwh ?? Number(breakdown.impliedRate)).toFixed(2)}/kWh ·{" "}
+                  {(tip.basis?.electricity_rate_php_kwh ?? Number(breakdown.impliedRate)).toFixed(2)} per kWh ·{" "}
                   {tip.basis?.projection_days ?? 30}-day month
                   {tip.basis?.bill && ` · ${formatBillMonth(tip.basis.bill.billing_month)} bill`}
                 </span>

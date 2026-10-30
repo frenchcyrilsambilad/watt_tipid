@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { CalendarDays, Info, Receipt, Tag, Zap } from "lucide-react";
-import { formatBillMonth, formatPeriod, peso } from "@/features/bills";
+import { formatBillMonth, formatPeriod, peso, pricePerKwh } from "@/features/bills";
 import { TipsBasisView, RATE_SOURCE_LABELS } from "../utils/basis.utils";
 import { formatDate } from "../utils/saving_tips.utils";
 
@@ -32,8 +32,8 @@ export function RecommendationBasisPanel({ view }: Readonly<{ view: TipsBasisVie
                 {formatPeriod(bill.billing_period_start, bill.billing_period_end)}
               </span>
               <span className="block text-muted-foreground">
-                {bill.kwh.toLocaleString("en-PH")} kWh · {peso(bill.amount_due_php)} (
-                {peso(bill.effective_total_price_php_kwh)}/kWh with all charges)
+                {bill.kwh.toLocaleString("en-PH")} kWh · {peso(bill.amount_due_php)} ·{" "}
+                {pricePerKwh(bill.effective_total_price_php_kwh)} (all charges)
               </span>
             </>
           ) : (

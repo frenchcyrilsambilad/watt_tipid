@@ -14,13 +14,56 @@ import { daysUntil, formatBillDate, formatBillMonth, formatPeriod, peso, periodD
 
 type Values = Record<BillField, string>;
 
-const FIELDS: { key: BillField; label: string; type: string; step?: string; placeholder?: string }[] = [
-  { key: "provider", label: "Electricity provider", type: "text", placeholder: "Visayan Electric (VECO)" },
-  { key: "billing_period_start", label: "Billing period starts", type: "date" },
-  { key: "billing_period_end", label: "Billing period ends", type: "date" },
-  { key: "kwh", label: "Total kWh used", type: "number", step: "any", placeholder: "213" },
-  { key: "amount_due_php", label: "Amount due (PHP)", type: "number", step: "0.01", placeholder: "2948.37" },
-  { key: "due_date", label: "Due date", type: "date" },
+const FIELDS: {
+  key: BillField;
+  label: string;
+  type: string;
+  step?: string;
+  placeholder?: string;
+  /** Where to find it on a paper or e-bill */
+  hint: string;
+}[] = [
+  {
+    key: "provider",
+    label: "Electricity provider",
+    type: "text",
+    placeholder: "Visayan Electric (VECO)",
+    hint: "Printed at the top of the bill.",
+  },
+  {
+    key: "billing_period_start",
+    label: "Billing period starts",
+    type: "date",
+    hint: "First date of the period the bill covers (often labelled Billing Period or Period Covered).",
+  },
+  {
+    key: "billing_period_end",
+    label: "Billing period ends",
+    type: "date",
+    hint: "Last date of that same period.",
+  },
+  {
+    key: "kwh",
+    label: "Total kWh used",
+    type: "number",
+    step: "any",
+    placeholder: "213",
+    hint: "Total used this period (often labelled kWh Used or Consumption), not the meter reading.",
+  },
+  {
+    key: "amount_due_php",
+    label: "Amount due (PHP)",
+    type: "number",
+    step: "0.01",
+    placeholder: "2948.37",
+    hint: "The total you need to pay (often labelled Total Amount Due).",
+  },
+  {
+    key: "due_date",
+    label: "Due date",
+    type: "date",
+    hint: "The pay-by date.",
+  },
 ];
 
 const BADGES = {
@@ -248,8 +291,19 @@ export function BillReviewForm({
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           {FIELDS.map((field) => {
             const badge = badgeFor(field.key);
+            const needsCheck =
+              badge === BADGES.unclear || badge === BADGES.missing || badge === BADGES.profile;
+            const showHint = !extraction || needsCheck;
             return (
-              <div key={field.key} className={cn("space-y-1", field.key === "provider" && "sm:col-span-2")}>
+              <div
+                key={field.key}
+                className={cn(
+                  "space-y-1 rounded-xl",
+                  field.key === "provider" && "sm:col-span-2",
+                  // Fields the AI wasn't sure about stand out until checked
+                  needsCheck && "bg-amber-500/5 ring-1 ring-amber-500/50 p-2 -m-2",
+                )}
+              >
                 <FormInput
                   id={`bill-${field.key}`}
                   label={field.label}
@@ -262,11 +316,23 @@ export function BillReviewForm({
                   error={touched ? errors[field.key] : undefined}
                   onChange={(e) => setValues((prev) => ({ ...prev, [field.key]: e.target.value }))}
                 />
-                {badge && (
-                  <span className={cn("inline-flex rounded-full px-2 py-0.5 text-xxs font-semibold", badge.className)}>
-                    {badge.label}
-                  </span>
-                )}
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  {badge && (
+                    <span className={cn("inline-flex rounded-full px-2 py-0.5 text-xxs font-semibold", badge.className)}>
+                      {badge.label}
+                    </span>
+                  )}
+                  {badge === BADGES.edited && original[field.key] !== "" && (
+                    <button
+                      type="button"
+                      onClick={() => setValues((prev) => ({ ...prev, [field.key]: original[field.key] }))}
+                      className="text-xxs font-semibold text-primary hover:underline cursor-pointer"
+                    >
+                      Use what we read ({original[field.key]})
+                    </button>
+                  )}
+                </div>
+                {showHint && <p className="text-xs text-muted-foreground">{field.hint}</p>}
               </div>
             );
           })}

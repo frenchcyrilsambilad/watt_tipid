@@ -14,6 +14,8 @@ export const useReportOptions = () => {
   return {
     options: optionsQuery.data,
     isLoading: optionsQuery.isLoading,
+    error: optionsQuery.error,
+    refetch: optionsQuery.refetch,
   };
 };
 
