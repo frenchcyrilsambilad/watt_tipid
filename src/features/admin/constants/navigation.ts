@@ -1,4 +1,5 @@
 import {
+  BadgeCheck,
   ChartColumn,
   FileText,
   House,
@@ -30,6 +31,11 @@ export const ADMIN_MENU_ITEMS: SidebarNavItem[] = [
     title: "Appliances & Rates",
     url: "/admin/reference",
     icon: Zap,
+  },
+  {
+    title: "Demo Plans",
+    url: "/admin/plans",
+    icon: BadgeCheck,
   },
   {
     title: "Reports",

@@ -1,0 +1,57 @@
+import { apiClient } from "@/shared/api";
+import {
+  DemoActivationInput,
+  DemoCancelInput,
+  DemoHistory,
+  DemoPlan,
+  DemoReceipt,
+  PlanCreateInput,
+  PlanUpdateInput,
+  SubscriptionState,
+} from "../types";
+
+export const subscriptionService = {
+  async getPlans(): Promise<DemoPlan[]> {
+    const response = await apiClient.get<DemoPlan[]>("/subscriptions/plans");
+    return response.data;
+  },
+
+  async getMine(): Promise<SubscriptionState> {
+    const response = await apiClient.get<SubscriptionState>("/subscriptions/me");
+    return response.data;
+  },
+
+  async getHistory(offset = 0, limit = 20): Promise<DemoHistory> {
+    const response = await apiClient.get<DemoHistory>("/subscriptions/history", {
+      params: { offset, limit },
+    });
+    return response.data;
+  },
+
+  async activate(data: DemoActivationInput): Promise<DemoReceipt> {
+    const response = await apiClient.post<DemoReceipt>("/subscriptions/demo/activate", data);
+    return response.data;
+  },
+
+  async cancel(data: DemoCancelInput): Promise<DemoReceipt> {
+    const response = await apiClient.post<DemoReceipt>("/subscriptions/demo/cancel", data);
+    return response.data;
+  },
+};
+
+export const adminSubscriptionService = {
+  async getPlans(): Promise<DemoPlan[]> {
+    const response = await apiClient.get<DemoPlan[]>("/admin/subscriptions/plans");
+    return response.data;
+  },
+
+  async createPlan(data: PlanCreateInput): Promise<DemoPlan> {
+    const response = await apiClient.post<DemoPlan>("/admin/subscriptions/plans", data);
+    return response.data;
+  },
+
+  async updatePlan(code: string, data: PlanUpdateInput): Promise<DemoPlan> {
+    const response = await apiClient.put<DemoPlan>(`/admin/subscriptions/plans/${code}`, data);
+    return response.data;
+  },
+};

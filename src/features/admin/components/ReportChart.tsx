@@ -19,6 +19,8 @@ const CHART_MEASURE: Record<ReportType, string> = {
   users: "new_households",
   appliances: "monthly_kwh",
   savings: "tips_generated",
+  subscriptions: "households",
+  subscription_income: "simulated_income_php",
 };
 
 export function ReportChart({ report }: Readonly<{ report: Report }>) {

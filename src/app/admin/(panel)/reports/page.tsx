@@ -68,7 +68,8 @@ export default function AdminReportsPage() {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
-      <div className="flex flex-col gap-1 border-b border-border/40 pb-6">
+      <p className="hidden print:block text-sm font-semibold">WattTipid · Admin report</p>
+      <div className="flex flex-col gap-1 border-b border-border/40 pb-6" data-print-hidden>
         <h1 className="text-3xl font-extrabold tracking-tight">Reports</h1>
         <p className="text-sm text-muted-foreground">
           Generate reports on households&apos; energy use, accounts, appliances and AI
@@ -184,6 +185,11 @@ export default function AdminReportsPage() {
               </div>
             </div>
             <p className="text-sm">{report.description}</p>
+            {(report.type === "subscriptions" || report.type === "subscription_income") && (
+              <p className="rounded-lg border border-sky-500/25 bg-sky-500/10 px-3 py-2 text-sm font-semibold text-sky-900 dark:text-sky-100 print:border-black print:bg-transparent print:text-black">
+                Demo figures only — simulated prices and income, not real money received.
+              </p>
+            )}
             <div data-print-hidden><ReportChart report={report} /></div>
             <ReportTable report={report} />
             <p className="text-xs text-muted-foreground">
