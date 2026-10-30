@@ -10,6 +10,8 @@ export const useMyTickets = () => {
   const ticketsQuery = useQuery({
     queryKey: SUPPORT_KEYS.MY_TICKETS,
     queryFn: () => supportService.getMyTickets(),
+    refetchInterval: 30000,
+    refetchOnWindowFocus: true,
   });
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: SUPPORT_KEYS.MY_TICKETS });
@@ -59,6 +61,8 @@ export const useMyTicket = (id: string) => {
       return ticket;
     },
     enabled: Boolean(id),
+    refetchInterval: 30000,
+    refetchOnWindowFocus: true,
     retry: false,
   });
 

@@ -30,7 +30,7 @@ export function SupportRequestForm({
   onSendFeedback,
   onSendInquiry,
 }: Readonly<SupportRequestFormProps>) {
-  const [topic, setTopic] = useState<TicketTopic>(mode === "feedback" ? "ai" : "estimates");
+  const [topic, setTopic] = useState<TicketTopic>(mode === "feedback" ? "ai" : "technical");
   const [rating, setRating] = useState(0);
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
@@ -114,7 +114,7 @@ export function SupportRequestForm({
         <FormInput
           id="inquiry-subject"
           label="Subject"
-          placeholder="Why is my estimate higher than my bill?"
+          placeholder="My bill won't save after I correct the dates"
           value={subject}
           maxLength={120}
           disabled={isSending}
@@ -137,7 +137,7 @@ export function SupportRequestForm({
           placeholder={
             mode === "feedback"
               ? "What do you like, and what could be better?"
-              : "Include details like the month, appliance or amount involved."
+              : "Tell us which screen failed, what you tried, and what happened. Do not include passwords or API keys."
           }
           value={message}
           disabled={isSending}

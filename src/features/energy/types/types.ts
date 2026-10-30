@@ -40,7 +40,14 @@ export interface ApplianceUpdate {
   is_active?: boolean;
 }
 
-export interface AppliancePreset {
+export interface ReferenceSource {
+  source_name?: string;
+  source_url?: string;
+  source_checked_on?: string | null;
+  assumptions?: string;
+}
+
+export interface AppliancePreset extends ReferenceSource {
   id: string;
   name: string;
   category: string;
@@ -51,7 +58,7 @@ export interface AppliancePreset {
   updated_at: string;
 }
 
-export interface CurrentRate {
+export interface CurrentRate extends ReferenceSource {
   provider: string;
   rate_php_per_kwh: number;
   unit: string;

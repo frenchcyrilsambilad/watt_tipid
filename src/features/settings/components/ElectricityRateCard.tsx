@@ -16,6 +16,7 @@ import { FormSubmitButton } from "@/shared/ui/FormSubmitButton";
 import { FormError } from "@/shared/ui/FormError";
 import { getAxiosErrorMessage } from "@/shared/utils/error";
 import { toast } from "react-toastify";
+import { ReferenceSourceDetails } from "@/features/energy/components/ReferenceSourceDetails";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -176,6 +177,7 @@ export const ElectricityRateCard: FC = (): ReactElement => {
                         Since {formatDate(rate.effective_from)}
                         {rate.notes ? ` · ${rate.notes}` : ""}
                       </p>
+                      <ReferenceSourceDetails source={rate} audience="household" />
                     </div>
                     <button
                       type="button"

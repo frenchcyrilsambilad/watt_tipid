@@ -1,4 +1,10 @@
-export type ReportType = "energy" | "users" | "appliances" | "savings";
+export type ReportType =
+  | "energy"
+  | "users"
+  | "appliances"
+  | "savings"
+  | "subscriptions"
+  | "subscription_income";
 export type ReportColumnKind =
   | "month"
   | "text"

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { MessageSquareText, Star } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
@@ -12,8 +13,8 @@ type Mode = "inquiry" | "feedback";
 const MODES: { id: Mode; label: string; description: string; icon: typeof Star }[] = [
   {
     id: "inquiry",
-    label: "Ask a question",
-    description: "Get help from the WattTipid team. Their reply appears below.",
+    label: "Technical support",
+    description: "Report an account or website problem. The team's reply appears in My requests; open your request to read it.",
     icon: MessageSquareText,
   },
   {
@@ -47,10 +48,15 @@ export default function SupportPage() {
       <div className="flex flex-col gap-1 border-b border-border/40 pb-6">
         <h1 className="text-3xl font-extrabold tracking-tight">Help &amp; Support</h1>
         <p className="text-sm text-muted-foreground">
-          Ask the WattTipid team a question or share feedback. Only you and the team can see
+          Report a website problem or share feedback. Only you and the team can see
           your messages.
         </p>
       </div>
+
+      <aside className="rounded-xl border border-sky-500/25 bg-sky-500/5 p-4 text-sm space-y-1">
+        <p className="font-semibold">Questions about a high bill or saving electricity?</p>
+        <p>Ask the <Link href="/chat" className="font-semibold underline">AI adviser</Link> for energy guidance. Use technical support if a feature, scan, account or saved record is not working. The team replies here in WattTipid.</p>
+      </aside>
 
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-8 items-start">
         <section className="rounded-2xl border border-border bg-card p-5 shadow-xs space-y-5">

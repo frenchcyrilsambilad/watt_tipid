@@ -18,7 +18,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { ConfirmationDialog } from "@/shared/ui/ConfirmationDialog";
 import { getAxiosErrorMessage } from "@/shared/utils/error";
 import { cn } from "@/lib/utils";
-import { Bill, formatBillMonth, formatPeriod, peso } from "@/features/bills";
+import { Bill, billDays, formatBillMonth, formatPeriod, peso } from "@/features/bills";
 import { Challenge } from "../types";
 import {
   CHALLENGE_DAYS,
@@ -47,13 +47,8 @@ export function StartCard({ baseline, hasBills, isStarting, startError, onStart 
   const [goal, setGoal] = useState<number>(DEFAULT_GOAL);
   // One ID per start attempt, so a double click can't start two challenges
   const [requestId] = useState(() => crypto.randomUUID());
-  const days = baseline
-    ? Math.round(
-        (new Date(`${baseline.billing_period_end}T00:00:00`).getTime() -
-          new Date(`${baseline.billing_period_start}T00:00:00`).getTime()) /
-          86_400_000,
-      ) + 1
-    : 0;
+  // Same day count the server uses for the challenge: the bill's reviewed days
+  const days = baseline ? billDays(baseline) : 0;
   const perDay = baseline && days > 0 ? baseline.kwh / days : 0;
   const target = perDay * (1 - goal / 100);
 

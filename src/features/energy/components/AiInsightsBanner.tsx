@@ -55,7 +55,7 @@ export function AiInsightsBanner({ summary }: Readonly<AiInsightsBannerProps>) {
       <span>
         Your energy saving score is {summary.energy_saving_score}/100 (
         {summary.score_status}). Ask Gorlock for custom tips to lower your
-        monthly ₱{summary.estimated_monthly_cost.toLocaleString()} bill!
+        monthly ₱{summary.estimated_monthly_cost.toLocaleString("en-PH", { maximumFractionDigits: 0 })} bill!
       </span>
     );
   };

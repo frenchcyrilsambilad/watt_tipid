@@ -37,11 +37,11 @@ export function ReportTable({ report }: Readonly<{ report: Report }>) {
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-border shadow-xs bg-card">
-      <div className="overflow-x-auto">
-        <table className="w-full text-left border-collapse text-sm">
+    <div className="overflow-hidden rounded-2xl border border-border shadow-xs bg-card print:overflow-visible print:rounded-none print:text-black">
+      <div className="overflow-x-auto print:overflow-visible">
+        <table className="w-full text-left border-collapse text-sm print:text-[9pt] [&_th]:print:min-w-0 [&_th]:print:p-1 [&_td]:print:p-1 [&_td]:print:whitespace-normal [&_tr]:print:break-inside-avoid">
           <thead>
-            <tr className="border-b text-xs uppercase tracking-wider text-muted-foreground/70 bg-muted/30">
+            <tr className="border-b text-xs uppercase tracking-wider text-muted-foreground/70 bg-muted/30 print:text-black print:tracking-normal">
               {report.columns.map((column) => (
                 <th
                   key={column.key}
@@ -65,7 +65,8 @@ export function ReportTable({ report }: Readonly<{ report: Report }>) {
                     className={cn(
                       "px-5 py-3 whitespace-nowrap",
                       isNumeric(column) && "text-right tabular-nums",
-                      columnIndex === 0 && "font-semibold",
+                      // Keep the row label (e.g. "September 2026") on one printed line
+                      columnIndex === 0 && "font-semibold print:whitespace-nowrap",
                     )}
                   >
                     {formatReportValue(column, row[column.key])}

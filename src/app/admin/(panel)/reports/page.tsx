@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { Download, FileBarChart } from "lucide-react";
+import { Download, FileBarChart, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FormError } from "@/shared/ui/FormError";
@@ -62,13 +62,14 @@ export default function AdminReportsPage() {
     const period =
       report.from_month && report.to_month
         ? `${formatMonthWithYear(report.from_month)} – ${formatMonthWithYear(report.to_month)}`
-        : "Current appliances";
+        : "Current snapshot";
     return `${period} · ${report.location ?? "All locations"}`;
   };
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
-      <div className="flex flex-col gap-1 border-b border-border/40 pb-6">
+      <p className="hidden print:block text-sm font-semibold">WattTipid · Admin report</p>
+      <div className="flex flex-col gap-1 border-b border-border/40 pb-6" data-print-hidden>
         <h1 className="text-3xl font-extrabold tracking-tight">Reports</h1>
         <p className="text-sm text-muted-foreground">
           Generate reports on households&apos; energy use, accounts, appliances and AI
@@ -77,6 +78,7 @@ export default function AdminReportsPage() {
       </div>
 
       <form
+        data-print-hidden
         onSubmit={handleGenerate}
         className="rounded-2xl border border-border bg-card p-5 shadow-xs space-y-4"
         aria-label="Report filters"
@@ -169,6 +171,8 @@ export default function AdminReportsPage() {
                   })}
                 </p>
               </div>
+              <div data-print-hidden className="flex flex-wrap gap-2">
+              <Button variant="outline" onClick={() => window.print()} className="gap-2 rounded-xl"><Printer className="h-4 w-4" />Print or save as PDF</Button>
               <Button
                 variant="outline"
                 onClick={() => exportCsv(submitted)}
@@ -178,8 +182,15 @@ export default function AdminReportsPage() {
                 <Download className="h-4 w-4" />
                 {isExporting ? "Exporting..." : "Export CSV"}
               </Button>
+              </div>
             </div>
-            <ReportChart report={report} />
+            <p className="text-sm">{report.description}</p>
+            {(report.type === "subscriptions" || report.type === "subscription_income") && (
+              <p className="rounded-lg border border-sky-500/25 bg-sky-500/10 px-3 py-2 text-sm font-semibold text-sky-900 dark:text-sky-100 print:border-black print:bg-transparent print:text-black">
+                Demo figures only — simulated prices and income, not real money received.
+              </p>
+            )}
+            <div data-print-hidden><ReportChart report={report} /></div>
             <ReportTable report={report} />
             <p className="text-xs text-muted-foreground">
               The CSV export has these exact columns, rows and totals.
