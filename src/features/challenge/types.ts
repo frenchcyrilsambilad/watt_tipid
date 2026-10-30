@@ -8,6 +8,7 @@ export interface ChallengeBillSnapshot {
   period_start: string;
   period_end: string;
   days: number;
+  day_count_source?: "printed" | "date_range_inclusive";
   kwh: number;
   amount_due_php: number;
   kwh_per_day: number;

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AxiosError } from "axios";
+import { useQueryClient } from "@tanstack/react-query";
 import { ScanText } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorScreen } from "@/shared/ui/ErrorScreen";
@@ -17,6 +18,7 @@ import {
   BillScanError,
   BillSteps,
   BillUploader,
+  BILL_KEYS,
   prepareBillFile,
   useBills,
 } from "@/features/bills";
@@ -38,6 +40,7 @@ export default function BillsPage() {
     deleteBill,
   } = useBills();
   const { status } = useSystemStatus();
+  const queryClient = useQueryClient();
   const aiOff = status?.ai_features_enabled === false;
 
   const [step, setStep] = useState<Step>("upload");
@@ -167,6 +170,7 @@ export default function BillsPage() {
         {step === "review" && (
           <BillReviewForm
             key={extraction ? "scanned" : "manual"}
+            onReloadBills={() => queryClient.invalidateQueries({ queryKey: BILL_KEYS.BILLS })}
             extraction={extraction}
             previewUrl={previewUrl}
             fileName={fileName}

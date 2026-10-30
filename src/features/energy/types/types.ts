@@ -69,6 +69,10 @@ export interface MonthlyTrendItem {
   month: string;
   kwh: number;
   cost: number;
+  /** Set when a saved bill supplied this month */
+  source_bill_id?: string | null;
+  /** True while that bill still exists and owns the numbers */
+  is_bill_linked?: boolean;
 }
 
 export interface EnergySummaryResponse {

@@ -84,6 +84,7 @@ export function SavingTipsSummaryHeader({
     !isInProgress &&
     !isGenerating;
   const hasTips = counts.all > 0;
+  const hasSavingsEstimate = progress.savedMonthly + progress.remainingMonthly > 0;
 
   const getGenerateButtonLabel = (): string => {
     if (isInProgress || isGenerating) {
@@ -96,6 +97,9 @@ export function SavingTipsSummaryHeader({
   };
 
   const getProgressMessage = (): string => {
+    if (!hasSavingsEstimate) {
+      return "Progress counts completed tips; these actions have no peso estimate.";
+    }
     if (counts.completed === 0) {
       return counts.active === 0 && counts.review > 0
         ? "Check Needs update before following your older tips."
@@ -210,7 +214,7 @@ export function SavingTipsSummaryHeader({
           </div>
           <div
             role="progressbar"
-            aria-label="Savings progress"
+            aria-label={hasSavingsEstimate ? "Savings progress" : "Tip completion progress"}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={progress.percentDone}

@@ -4,7 +4,11 @@ export type BillField =
   | "billing_period_end"
   | "kwh"
   | "amount_due_php"
-  | "due_date";
+  | "due_date"
+  | "billing_days";
+
+/** Whether a bill's day count was printed on it or counted from its dates */
+export type DayCountSource = "printed" | "date_range_inclusive";
 
 export type BillSource = "scanned" | "manual";
 
@@ -16,6 +20,10 @@ export interface BillExtraction {
   kwh: number | null;
   amount_due_php: number | null;
   due_date: string | null;
+  /** "No of Days" printed on the bill, when the AI found it */
+  billing_days?: number | null;
+  /** Things to double-check, e.g. a due date before the period ends */
+  review_warnings?: string[];
   missing_fields: BillField[];
   unclear_fields: BillField[];
   provider_from_profile: boolean;
@@ -28,9 +36,14 @@ export interface BillInput {
   kwh: number;
   amount_due_php: number;
   due_date: string;
+  /** Reviewed printed day count; null means count the dates */
+  billing_days?: number | null;
   source: BillSource;
   edited_fields: BillField[];
   replace_existing?: boolean;
+  /** Sent with a confirmed replacement so a stale one is refused (409) */
+  expected_bill_id?: string;
+  expected_updated_at?: string;
 }
 
 export interface BillComparison {
@@ -50,6 +63,12 @@ export interface Bill {
   kwh: number;
   amount_due_php: number;
   due_date: string;
+  billing_days?: number | null;
+  /** Days the bill covers: printed count, or the inclusive date count */
+  period_days?: number;
+  period_days_source?: DayCountSource;
+  /** The bill is saved but the dashboard's copy hasn't caught up yet */
+  history_sync_pending?: boolean;
   effective_rate_php_kwh: number | null;
   source: BillSource;
   edited_fields: BillField[];
@@ -62,4 +81,5 @@ export interface Bill {
 export interface DuplicateBillDetail {
   message: string;
   existing_bill_id: string;
+  existing_updated_at?: string;
 }

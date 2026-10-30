@@ -10,7 +10,7 @@ import { FormInput } from "@/shared/ui/FormInput";
 import { getAxiosErrorMessage } from "@/shared/utils/error";
 import { cn } from "@/lib/utils";
 import { BillExtraction, BillField, BillInput, BillSource, DuplicateBillDetail } from "../types";
-import { daysUntil, formatBillDate, formatBillMonth, formatPeriod, peso, periodDays } from "../utils/format";
+import { allowedBillingDays, daysUntil, formatBillDate, formatBillMonth, peso, periodDays } from "../utils/format";
 
 type Values = Record<BillField, string>;
 
@@ -43,6 +43,14 @@ const FIELDS: {
     hint: "Last date of that same period.",
   },
   {
+    key: "billing_days",
+    label: "No. of days (optional)",
+    type: "number",
+    step: "1",
+    placeholder: "30",
+    hint: "Printed on the bill as No of Days.",
+  },
+  {
     key: "kwh",
     label: "Total kWh used",
     type: "number",
@@ -71,6 +79,9 @@ const BADGES = {
   unclear: { label: "Please check", className: "bg-amber-500/10 text-amber-700 dark:text-amber-300" },
   missing: { label: "Not found, please enter", className: "bg-destructive/10 text-destructive" },
   edited: { label: "Corrected", className: "bg-sky-500/10 text-sky-700 dark:text-sky-300" },
+  recheck: { label: "Dates changed: please check", className: "bg-amber-500/10 text-amber-700 dark:text-amber-300" },
+  optional: { label: "Not found (optional)", className: "bg-muted text-muted-foreground" },
+  entered: { label: "Entered by you", className: "bg-sky-500/10 text-sky-700 dark:text-sky-300" },
   profile: { label: "From My Household", className: "bg-amber-500/10 text-amber-700 dark:text-amber-300" },
 } as const;
 
@@ -81,6 +92,7 @@ const toValues = (extraction: BillExtraction | null): Values => ({
   kwh: extraction?.kwh != null ? String(extraction.kwh) : "",
   amount_due_php: extraction?.amount_due_php != null ? String(extraction.amount_due_php) : "",
   due_date: extraction?.due_date ?? "",
+  billing_days: extraction?.billing_days != null ? String(extraction.billing_days) : "",
 });
 
 const sameValue = (a: string, b: string) =>
@@ -88,6 +100,8 @@ const sameValue = (a: string, b: string) =>
 
 interface BillReviewFormProps {
   extraction: BillExtraction | null;
+  /** Re-reads saved bills after a "changed since you looked" conflict */
+  onReloadBills?: () => void;
   previewUrl: string | null;
   fileName: string | null;
   isSaving: boolean;
@@ -104,6 +118,7 @@ export function BillReviewForm({
   saveError,
   onSave,
   onCancel,
+  onReloadBills,
 }: Readonly<BillReviewFormProps>) {
   const source: BillSource = extraction ? "scanned" : "manual";
   const original = useMemo(() => toValues(extraction), [extraction]);
@@ -113,10 +128,13 @@ export function BillReviewForm({
   const [dismissedError, setDismissedError] = useState<unknown>(null);
 
   // A 409 means this month already has a bill: ask before replacing it
+  const conflict = saveError as AxiosError<{ detail?: DuplicateBillDetail | string }>;
+  const conflictDetail =
+    conflict?.response?.status === 409 ? conflict.response?.data?.detail : undefined;
+  // "This month already has a bill" (object) vs "it changed since you looked" (message)
   const duplicate =
-    (saveError as AxiosError<{ detail?: DuplicateBillDetail }>)?.response?.status === 409
-      ? (saveError as AxiosError<{ detail: DuplicateBillDetail }>).response?.data.detail
-      : undefined;
+    conflictDetail && typeof conflictDetail === "object" ? conflictDetail : undefined;
+  const isStale = typeof conflictDetail === "string";
   const isAskingToReplace = Boolean(
     duplicate && lastSubmitted && !lastSubmitted.replace_existing && dismissedError !== saveError,
   );
@@ -131,13 +149,38 @@ export function BillReviewForm({
     errors.billing_period_end = "A billing period can't be longer than 62 days";
   if (!(Number(values.kwh) > 0)) errors.kwh = "Enter the kWh used (more than 0)";
   if (values.amount_due_php === "" || Number(values.amount_due_php) < 0) errors.amount_due_php = "Enter the amount due";
+  const datesValid =
+    Boolean(values.billing_period_start && values.billing_period_end) &&
+    !errors.billing_period_start &&
+    !errors.billing_period_end;
+  const allowedDays = datesValid
+    ? allowedBillingDays(values.billing_period_start, values.billing_period_end)
+    : [];
+  if (values.billing_days !== "") {
+    const days = Number(values.billing_days);
+    if (!Number.isInteger(days) || days < 1 || days > 63)
+      errors.billing_days = "Enter a whole number of days, or leave it empty";
+    else if (datesValid && !allowedDays.includes(days))
+      errors.billing_days = `Doesn't match the dates: should be ${allowedDays.join(" or ")}`;
+  }
   if (!values.due_date) errors.due_date = "Enter the due date";
-  else if (values.billing_period_start && values.due_date < values.billing_period_start)
-    errors.due_date = "Can't be before the billing period";
+  else if (values.billing_period_end && values.due_date < values.billing_period_end)
+    errors.due_date = "Can't be before the billing period ends";
   const isValid = Object.keys(errors).length === 0;
+
+  const datesChanged =
+    !sameValue(values.billing_period_start, original.billing_period_start) ||
+    !sameValue(values.billing_period_end, original.billing_period_end);
 
   const badgeFor = (key: BillField) => {
     if (!extraction) return null;
+    if (key === "billing_days") {
+      // Optional: a bill without a printed count just uses the dates
+      if (!values.billing_days) return extraction.billing_days == null ? BADGES.optional : BADGES.edited;
+      if (extraction.billing_days == null) return BADGES.entered;
+      if (datesChanged && extraction.billing_days != null && sameValue(values.billing_days, original.billing_days))
+        return BADGES.recheck;
+    }
     if (original[key] && !sameValue(values[key], original[key])) return BADGES.edited;
     if (extraction.missing_fields.includes(key) && !values[key]) return BADGES.missing;
     if (key === "provider" && extraction.provider_from_profile) return BADGES.profile;
@@ -150,11 +193,18 @@ export function BillReviewForm({
   const needsAttention = extraction
     ? FIELDS.filter((f) => {
         const badge = badgeFor(f.key);
-        return badge === BADGES.unclear || badge === BADGES.missing || badge === BADGES.profile;
+        return (
+          badge === BADGES.unclear ||
+          badge === BADGES.missing ||
+          badge === BADGES.profile ||
+          badge === BADGES.recheck
+        );
       })
     : [];
+  const warnings = extraction?.review_warnings ?? [];
+  // Details the AI actually found (an optional day count may be absent)
   const readCount = extraction
-    ? FIELDS.filter((f) => !extraction.missing_fields.includes(f.key)).length
+    ? FIELDS.filter((f) => original[f.key] !== "" && !extraction.missing_fields.includes(f.key)).length
     : 0;
   const focusField = (key: BillField) => document.getElementById(`bill-${key}`)?.focus();
 
@@ -176,6 +226,7 @@ export function BillReviewForm({
       kwh: Number(values.kwh),
       amount_due_php: Number(values.amount_due_php),
       due_date: values.due_date,
+      billing_days: values.billing_days === "" ? null : Number(values.billing_days),
       source,
       edited_fields: edited,
     };
@@ -183,7 +234,7 @@ export function BillReviewForm({
     onSave(input);
   };
 
-  const serverError = duplicate ? null : getAxiosErrorMessage(saveError);
+  const serverError = duplicate || isStale ? null : getAxiosErrorMessage(saveError);
   const dueIn = values.due_date ? daysUntil(values.due_date) : null;
 
   return (
@@ -212,22 +263,29 @@ export function BillReviewForm({
           <div
             className={cn(
               "rounded-xl border px-4 py-3 text-sm",
-              needsAttention.length
+              needsAttention.length || warnings.length
                 ? "border-amber-500/40 bg-amber-500/10 text-amber-900 dark:text-amber-100"
                 : "border-emerald-500/30 bg-emerald-500/10 text-emerald-900 dark:text-emerald-100",
             )}
           >
-            {needsAttention.length === 0 ? (
+            {needsAttention.length === 0 && warnings.length === 0 ? (
               <p className="flex items-center gap-2">
                 <CircleCheck className="size-4 shrink-0" />
-                We read all {FIELDS.length} details. Compare them with your bill, then save.
+                {readCount === FIELDS.length
+                  ? `We read all ${FIELDS.length} details.`
+                  : `We read ${readCount} of ${FIELDS.length} details.`}{" "}
+                Compare them with your bill, then save.
               </p>
             ) : (
               <div className="space-y-2">
                 <p className="flex items-center gap-2 font-medium">
                   <TriangleAlert className="size-4 shrink-0" />
-                  We read {readCount} of {FIELDS.length} details.{" "}
-                  {needsAttention.length === 1 ? "1 needs" : `${needsAttention.length} need`} your check:
+                  {readCount === FIELDS.length
+                    ? `We read all ${FIELDS.length} details.`
+                    : `We read ${readCount} of ${FIELDS.length} details.`}{" "}
+                  {needsAttention.length === 0
+                    ? "Please also check:"
+                    : `${needsAttention.length === 1 ? "1 needs" : `${needsAttention.length} need`} your check:`}
                 </p>
                 <div className="flex flex-wrap gap-2">
                   {needsAttention.map((f) => (
@@ -241,6 +299,13 @@ export function BillReviewForm({
                     </button>
                   ))}
                 </div>
+                {warnings.length > 0 && (
+                  <ul className="list-disc pl-5 space-y-0.5">
+                    {warnings.map((w) => (
+                      <li key={w}>{w}</li>
+                    ))}
+                  </ul>
+                )}
               </div>
             )}
           </div>
@@ -253,7 +318,11 @@ export function BillReviewForm({
             </p>
             <p className="mt-1 text-sm font-semibold">
               {values.billing_period_start && values.billing_period_end && !errors.billing_period_end
-                ? formatPeriod(values.billing_period_start, values.billing_period_end)
+                ? `${formatBillDate(values.billing_period_start)} – ${formatBillDate(values.billing_period_end)} (${
+                    values.billing_days && !errors.billing_days
+                      ? `${values.billing_days} days, printed`
+                      : `${periodDays(values.billing_period_start, values.billing_period_end)} days`
+                  })`
                 : "—"}
             </p>
           </div>
@@ -282,6 +351,29 @@ export function BillReviewForm({
         </div>
 
         <FormError message={typeof serverError === "string" ? serverError : null} />
+        {isStale && (
+          <div
+            role="alert"
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-950 dark:text-amber-100"
+          >
+            <span>
+              {typeof conflictDetail === "string" ? conflictDetail : ""} Your
+              details here are kept: reload, check the saved bill, then save again.
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setLastSubmitted(null);
+                setDismissedError(saveError);
+                onReloadBills?.();
+              }}
+              className="shrink-0 rounded-xl"
+            >
+              Reload My Bills
+            </Button>
+          </div>
+        )}
         {touched && !isValid && (
           <p role="alert" className="text-sm font-medium text-destructive">
             Fix the {Object.keys(errors).length === 1 ? "detail" : `${Object.keys(errors).length} details`} marked in red before saving.
@@ -292,7 +384,10 @@ export function BillReviewForm({
           {FIELDS.map((field) => {
             const badge = badgeFor(field.key);
             const needsCheck =
-              badge === BADGES.unclear || badge === BADGES.missing || badge === BADGES.profile;
+              badge === BADGES.unclear ||
+              badge === BADGES.missing ||
+              badge === BADGES.profile ||
+              badge === BADGES.recheck;
             const showHint = !extraction || needsCheck;
             return (
               <div
@@ -332,7 +427,17 @@ export function BillReviewForm({
                     </button>
                   )}
                 </div>
-                {showHint && <p className="text-xs text-muted-foreground">{field.hint}</p>}
+                {field.key === "billing_days" ? (
+                  <p className="text-xs text-muted-foreground">
+                    {values.billing_days
+                      ? `From the bill's No of Days.${allowedDays.length ? ` For these dates it should be ${allowedDays.join(" or ")}.` : ""}`
+                      : datesValid
+                        ? `Leave empty and we'll count the dates: ${periodDays(values.billing_period_start, values.billing_period_end)} days.`
+                        : "Printed on the bill as No of Days. Leave empty if it isn't there."}
+                  </p>
+                ) : (
+                  showHint && <p className="text-xs text-muted-foreground">{field.hint}</p>
+                )}
               </div>
             );
           })}
@@ -356,7 +461,12 @@ export function BillReviewForm({
         onConfirm={() => {
           setDismissedError(saveError);
           if (lastSubmitted) {
-            const replacement = { ...lastSubmitted, replace_existing: true };
+            const replacement: BillInput = {
+              ...lastSubmitted,
+              replace_existing: true,
+              expected_bill_id: duplicate?.existing_bill_id,
+              expected_updated_at: duplicate?.existing_updated_at,
+            };
             setLastSubmitted(replacement);
             onSave(replacement);
           }
