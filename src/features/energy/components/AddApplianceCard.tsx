@@ -10,6 +10,7 @@ import { FormSelect } from "@/shared/ui/FormSelect";
 import { ApplianceForm } from "./ApplianceForm";
 import { ApplianceInput, CATEGORIES } from "../schemas/appliance.schema";
 import { useAppliancePresets } from "../hooks/useReferenceData";
+import { ReferenceSourceDetails } from "./ReferenceSourceDetails";
 
 interface AddApplianceCardProps {
   onSubmit: (data: ApplianceInput) => void;
@@ -49,6 +50,7 @@ export function AddApplianceCard({
         </CardTitle>
         <CardDescription className="text-xs text-muted-foreground">
           Input details to estimate this appliance&apos;s energy consumption.
+          Use the model&apos;s label or measured average power when possible. Usage hours are operating hours, not simply time plugged in.
         </CardDescription>
       </CardHeader>
       <CardContent className="p-5 sm:p-6 pt-4 sm:pt-4 space-y-4">
@@ -68,6 +70,8 @@ export function AddApplianceCard({
             />
           </div>
         )}
+        {preset && <ReferenceSourceDetails source={preset} />}
+        {preset && <p className="text-xs text-muted-foreground">These are starting values. Refrigerators cycle and inverter air conditioners vary their power; adjust the values to your actual model and use.</p>}
         {/* Remount the form so a chosen preset fills every field; values stay editable */}
         <ApplianceForm
           key={presetId || "blank"}

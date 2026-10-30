@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
   useSavingTips,
   filterTips,
@@ -110,6 +111,7 @@ export default function SavingsTipsPage() {
 
   return (
     <div className="container max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+      <div className="flex justify-end"><Link href="/savings-guide" className="text-sm font-semibold underline">Printable household guide</Link></div>
       <SavingTipsSummaryHeader
         summary={summary}
         isLoading={false}

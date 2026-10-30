@@ -4,6 +4,7 @@ import { Eye, EyeOff, Pencil, Plug, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { CATEGORY_COLORS } from "@/features/energy/constants/constants";
+import { ReferenceSourceDetails } from "@/features/energy/components/ReferenceSourceDetails";
 import { AdminAppliancePreset } from "../types/reference.types";
 
 interface AppliancePresetTableProps {
@@ -110,7 +111,7 @@ export function AppliancePresetTable({
                 key={preset.id}
                 className={cn("hover:bg-muted/40", !preset.is_active && "opacity-60")}
               >
-                <td className="px-5 py-4 font-semibold">{preset.name}</td>
+                <td className="px-5 py-4 font-semibold">{preset.name}<ReferenceSourceDetails source={preset} /></td>
                 <td className="px-5 py-4">
                   <CategoryLabel category={preset.category} />
                 </td>
@@ -148,7 +149,7 @@ export function AppliancePresetTable({
           >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="font-semibold text-sm">{preset.name}</p>
+                <p className="font-semibold text-sm">{preset.name}</p><ReferenceSourceDetails source={preset} />
                 <CategoryLabel category={preset.category} />
               </div>
               <span className="text-xs font-medium shrink-0">

@@ -1,9 +1,9 @@
-import { ApplianceResponse, AppliancePreset } from "@/features/energy/types/types";
+import { ApplianceResponse, AppliancePreset, ReferenceSource } from "@/features/energy/types/types";
 import { AdminUser } from "./types";
 
 export type AdminAppliancePreset = AppliancePreset;
 
-export interface AppliancePresetInput {
+export interface AppliancePresetInput extends ReferenceSource {
   name: string;
   category: string;
   wattage_watts: number;
@@ -13,7 +13,7 @@ export interface AppliancePresetInput {
 
 export type RateStatus = "upcoming" | "current" | "past";
 
-export interface AdminElectricityRate {
+export interface AdminElectricityRate extends ReferenceSource {
   id: string;
   provider: string;
   rate_php_per_kwh: number;
@@ -25,7 +25,7 @@ export interface AdminElectricityRate {
   updated_at: string;
 }
 
-export interface ElectricityRateCreate {
+export interface ElectricityRateCreate extends ReferenceSource {
   provider: string;
   rate_php_per_kwh: number;
   effective_from: string;

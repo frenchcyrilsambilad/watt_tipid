@@ -1,5 +1,7 @@
 "use client";
 
+import { ReferenceSourceDetails } from "@/features/energy/components/ReferenceSourceDetails";
+
 import { Pencil, Receipt, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -101,6 +103,7 @@ export function ElectricityRateTable({
                       {rate.notes && (
                         <p className="text-xs text-muted-foreground break-words">{rate.notes}</p>
                       )}
+                        <ReferenceSourceDetails source={rate} />
                     </div>
                     <div className="flex items-center gap-1 self-end sm:self-center shrink-0">
                       <Button

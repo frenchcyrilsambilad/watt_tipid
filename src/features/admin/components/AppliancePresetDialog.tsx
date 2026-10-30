@@ -20,6 +20,10 @@ import { toFormErrorText } from "../utils/errors";
 import { AdminAppliancePreset, AppliancePresetInput } from "../types/reference.types";
 
 const presetSchema = z.object({
+  source_name: z.string().trim().max(160),
+  source_url: z.string().trim().max(1000).refine((value) => !value || /^https?:\/\//i.test(value), "Use an http(s) source URL"),
+  source_checked_on: z.string(),
+  assumptions: z.string().trim().max(1000),
   name: z.string().trim().min(1, "Name is required").max(80, "Name must be 80 characters or fewer"),
   category: z.enum(CATEGORIES),
   wattage_watts: z
@@ -76,6 +80,10 @@ export function AppliancePresetDialog({
         wattage_watts: preset?.wattage_watts ?? (undefined as unknown as number),
         daily_usage_hours: preset?.daily_usage_hours ?? (undefined as unknown as number),
         is_active: preset?.is_active ?? true,
+        source_name: preset?.source_name ?? "",
+        source_url: preset?.source_url ?? "",
+        source_checked_on: preset?.source_checked_on ?? "",
+        assumptions: preset?.assumptions ?? "",
       });
     }
   }, [open, preset, reset]);
@@ -92,7 +100,7 @@ export function AppliancePresetDialog({
         </DialogHeader>
 
         <form
-          onSubmit={handleSubmit((values) => onSubmit(values, preset?.id))}
+          onSubmit={handleSubmit((values) => onSubmit({ ...values, source_checked_on: values.source_checked_on || null }, preset?.id))}
           className="space-y-4"
         >
           <FormError message={toFormErrorText(submitError)} />
@@ -161,6 +169,15 @@ export function AppliancePresetDialog({
             Available to households
           </label>
 
+
+          <fieldset className="space-y-3 rounded-xl border p-3">
+            <legend className="px-1 text-sm font-semibold">Source and assumptions</legend>
+            <p className="text-xs text-muted-foreground">Record the exact model label, manufacturer specification or official utility advisory. A citation is not an automatic accuracy guarantee. Leave unknown details blank.</p>
+            <FormInput id="preset-source-name" label="Source name / model" disabled={isSubmitting} error={errors.source_name?.message} {...register("source_name")} />
+            <FormInput id="preset-source-url" label="Source URL" type="url" disabled={isSubmitting} error={errors.source_url?.message} {...register("source_url")} />
+            <FormInput id="preset-source-date" label="Source reviewed on" type="date" disabled={isSubmitting} error={errors.source_checked_on?.message} {...register("source_checked_on")} />
+            <FormInput id="preset-assumptions" label="Usage assumptions / limitations" disabled={isSubmitting} error={errors.assumptions?.message} {...register("assumptions")} />
+          </fieldset>
           <FormSubmitButton isLoading={isSubmitting} loadingText="Saving..." className="py-6">
             {preset ? "Save changes" : "Add appliance"}
           </FormSubmitButton>

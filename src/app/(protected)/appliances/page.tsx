@@ -7,6 +7,7 @@ import { useAppliances, useUserSettings } from "@/features/energy";
 import { ApplianceTable } from "@/features/energy/components/ApplianceTable";
 import { AddApplianceCard } from "@/features/energy/components/AddApplianceCard";
 import { EditApplianceCard } from "@/features/energy/components/EditApplianceCard";
+import { ReplacementComparisonCard } from "@/features/energy/components/ReplacementComparisonCard";
 import { ApplianceSkeleton } from "@/features/energy/components/ApplianceSkeleton";
 import { ConfirmationDialog } from "@/shared/ui/ConfirmationDialog";
 import { ErrorScreen } from "@/shared/ui/ErrorScreen";
@@ -138,6 +139,8 @@ export default function AppliancesPage() {
         estimatedCost={estimatedCost}
         electricityRate={settings.electricity_rate_php_kwh}
       />
+
+      <ReplacementComparisonCard appliances={appliances} />
 
       <ConfirmationDialog
         open={deleteTargetId !== null}

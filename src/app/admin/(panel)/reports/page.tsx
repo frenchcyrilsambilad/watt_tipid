@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { Download, FileBarChart } from "lucide-react";
+import { Download, FileBarChart, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FormError } from "@/shared/ui/FormError";
@@ -62,7 +62,7 @@ export default function AdminReportsPage() {
     const period =
       report.from_month && report.to_month
         ? `${formatMonthWithYear(report.from_month)} – ${formatMonthWithYear(report.to_month)}`
-        : "Current appliances";
+        : "Current snapshot";
     return `${period} · ${report.location ?? "All locations"}`;
   };
 
@@ -77,6 +77,7 @@ export default function AdminReportsPage() {
       </div>
 
       <form
+        data-print-hidden
         onSubmit={handleGenerate}
         className="rounded-2xl border border-border bg-card p-5 shadow-xs space-y-4"
         aria-label="Report filters"
@@ -169,6 +170,8 @@ export default function AdminReportsPage() {
                   })}
                 </p>
               </div>
+              <div data-print-hidden className="flex flex-wrap gap-2">
+              <Button variant="outline" onClick={() => window.print()} className="gap-2 rounded-xl"><Printer className="h-4 w-4" />Print or save as PDF</Button>
               <Button
                 variant="outline"
                 onClick={() => exportCsv(submitted)}
@@ -178,8 +181,10 @@ export default function AdminReportsPage() {
                 <Download className="h-4 w-4" />
                 {isExporting ? "Exporting..." : "Export CSV"}
               </Button>
+              </div>
             </div>
-            <ReportChart report={report} />
+            <p className="text-sm">{report.description}</p>
+            <div data-print-hidden><ReportChart report={report} /></div>
             <ReportTable report={report} />
             <p className="text-xs text-muted-foreground">
               The CSV export has these exact columns, rows and totals.
