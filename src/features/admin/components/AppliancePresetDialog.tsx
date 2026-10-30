@@ -172,7 +172,7 @@ export function AppliancePresetDialog({
 
           <fieldset className="space-y-3 rounded-xl border p-3">
             <legend className="px-1 text-sm font-semibold">Source and assumptions</legend>
-            <p className="text-xs text-muted-foreground">Record the exact model label, manufacturer specification or official utility advisory. A citation is not an automatic accuracy guarantee. Leave unknown details blank.</p>
+            <p className="text-xs text-muted-foreground">Record the exact model label or manufacturer specification. A citation is not an automatic accuracy guarantee. Leave unknown details blank.</p>
             <FormInput id="preset-source-name" label="Source name / model" disabled={isSubmitting} error={errors.source_name?.message} {...register("source_name")} />
             <FormInput id="preset-source-url" label="Source URL" type="url" disabled={isSubmitting} error={errors.source_url?.message} {...register("source_url")} />
             <FormInput id="preset-source-date" label="Source reviewed on" type="date" disabled={isSubmitting} error={errors.source_checked_on?.message} {...register("source_checked_on")} />

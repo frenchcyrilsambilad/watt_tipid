@@ -20,6 +20,7 @@ interface Comparison {
   assumptions: string[]; source: ReferenceSource;
 }
 const peso = (n: number) => n.toLocaleString("en-PH", { style: "currency", currency: "PHP" });
+const kwh = (n: number) => `${n.toLocaleString("en-PH", { maximumFractionDigits: 1 })} kWh`;
 
 export function ReplacementComparisonCard({ appliances }: Readonly<{ appliances: ApplianceResponse[] }>) {
   const active = appliances.filter((a) => a.is_active);
@@ -72,10 +73,10 @@ function ComparisonForm({ appliance }: Readonly<{ appliance: ApplianceResponse }
       </form>
       {result && <div className="space-y-3 border-t pt-4" aria-live="polite">
         <h3 className="font-bold">{result.monthly_savings_php > 0 ? `${peso(result.monthly_savings_php)} estimated savings per month` : result.monthly_savings_php < 0 ? `${peso(-result.monthly_savings_php)} higher estimated cost per month` : "No estimated running-cost change"}</h3>
-        <div className="overflow-x-auto"><table className="w-full text-left text-sm"><caption className="sr-only">Current and replacement monthly estimates</caption><thead><tr><th className="p-2">Per 30 days</th><th className="p-2">{result.current_name}</th><th className="p-2">{result.replacement_name}</th></tr></thead><tbody><tr><th className="p-2">Consumption</th><td className="p-2">{result.current_monthly_kwh} kWh</td><td className="p-2">{result.replacement_monthly_kwh} kWh</td></tr><tr><th className="p-2">Running cost</th><td className="p-2">{peso(result.current_monthly_cost_php)}</td><td className="p-2">{peso(result.replacement_monthly_cost_php)}</td></tr></tbody></table></div>
+        <div className="overflow-x-auto"><table className="w-full text-left text-sm"><caption className="sr-only">Current and replacement monthly estimates</caption><thead><tr><th scope="col" className="p-2">Per 30 days</th><th scope="col" className="p-2">{result.current_name}</th><th scope="col" className="p-2">{result.replacement_name}</th></tr></thead><tbody><tr><th scope="row" className="p-2">Consumption</th><td className="p-2">{kwh(result.current_monthly_kwh)}</td><td className="p-2">{kwh(result.replacement_monthly_kwh)}</td></tr><tr><th scope="row" className="p-2">Running cost</th><td className="p-2">{peso(result.current_monthly_cost_php)}</td><td className="p-2">{peso(result.replacement_monthly_cost_php)}</td></tr></tbody></table></div>
         <p className="text-sm">Rate: {peso(result.electricity_rate_php_kwh)}/kWh · {result.daily_usage_hours} hours/day · {result.quantity} unit(s).</p>
         <p className="text-sm">Annual estimated difference: {peso(result.yearly_savings_php)}. {result.three_year_net_savings_php == null ? "Enter a purchase cost to estimate payback and the three-year net difference." : `Three-year estimated net savings after purchase: ${peso(result.three_year_net_savings_php)}. Simple payback: ${result.simple_payback_months == null ? "not established" : `${result.simple_payback_months} months`}.`}</p>
-        <ReferenceSourceDetails source={result.source} />
+        <ReferenceSourceDetails source={result.source} audience="household" />
         <details><summary className="cursor-pointer text-sm font-semibold">Assumptions and limitations</summary><ul className="list-disc pl-5 text-xs space-y-1 mt-2">{result.assumptions.map((a) => <li key={a}>{a}</li>)}</ul></details>
       </div>}
     </div>

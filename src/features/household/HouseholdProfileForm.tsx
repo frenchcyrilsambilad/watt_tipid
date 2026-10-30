@@ -17,12 +17,21 @@ import {
 
 const selectClass = "h-11 w-full min-w-0 rounded-md border border-primary/20 bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50";
 
+/** Registration stores "Barangay, City"; start a new profile from it instead of asking again */
+function fromRegistrationLocation(location: string | null | undefined): Partial<HouseholdFormValues> {
+  const split = location?.lastIndexOf(", ") ?? -1;
+  if (!location || split <= 0) return {};
+  return { barangay: location.slice(0, split).trim(), city: location.slice(split + 2).trim() };
+}
+
 export function HouseholdProfileForm({ data, userId }: { data: HouseholdResponse; userId: string }) {
   const queryClient = useQueryClient();
   const [savedMessage, setSavedMessage] = useState("");
   const { register, handleSubmit, reset, control, formState: { errors, isDirty } } = useForm<HouseholdFormValues>({
     resolver: zodResolver(householdSchema),
-    defaultValues: toFormValues(data.profile),
+    defaultValues: data.profile
+      ? toFormValues(data.profile)
+      : { ...toFormValues(null), ...fromRegistrationLocation(data.registration_location) },
   });
   const provider = useWatch({ control, name: "electricity_provider_id" });
   const mutation = useMutation({
@@ -56,7 +65,7 @@ export function HouseholdProfileForm({ data, userId }: { data: HouseholdResponse
       <CardContent className="pt-6">
         {!data.profile && data.registration_location ? (
           <p className="mb-6 rounded-xl bg-muted/50 p-4 text-sm text-muted-foreground">
-            Your registration location is <span className="font-medium text-foreground">{data.registration_location}</span>. Enter your barangay and city separately below.
+            We filled in the location you gave when registering (<span className="font-medium text-foreground">{data.registration_location}</span>). Check it, then add the rest.
           </p>
         ) : null}
         <form onSubmit={handleSubmit(submit)} noValidate className="space-y-6">

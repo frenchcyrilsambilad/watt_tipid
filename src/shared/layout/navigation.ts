@@ -1,4 +1,5 @@
 import {
+  BadgeCheck,
   ChartNoAxesColumn,
   Zap,
   MessageSquare,
@@ -18,6 +19,8 @@ export interface SidebarNavItem {
   url: string;
   icon: LucideIcon;
   disabled?: boolean;
+  /** Other pages that belong to this item (shown under its title and highlight) */
+  relatedUrls?: string[];
 }
 
 export const HOUSEHOLD_MENU_ITEMS: SidebarNavItem[] = [
@@ -27,9 +30,15 @@ export const HOUSEHOLD_MENU_ITEMS: SidebarNavItem[] = [
   { title: "Savings Report", url: "/report", icon: FileChartColumn },
   { title: "Appliances", url: "/appliances", icon: Zap },
   { title: "AI Advisor", url: "/chat", icon: MessageSquare },
-  { title: "Savings Tips", url: "/savings-tips", icon: Lightbulb },
+  {
+    title: "Savings Tips",
+    url: "/savings-tips",
+    icon: Lightbulb,
+    relatedUrls: ["/savings-guide"],
+  },
   { title: "30-Day Challenge", url: "/challenge", icon: Trophy },
   { title: "Help & Support", url: "/support", icon: LifeBuoy },
+  { title: "Plans (demo)", url: "/plans", icon: BadgeCheck },
   { title: "Settings", url: "/settings", icon: Settings },
 ];
 
@@ -51,7 +60,13 @@ export function findActiveNavItem(
   pathname: string,
   items: SidebarNavItem[],
 ): SidebarNavItem | undefined {
+  const longestMatch = (item: SidebarNavItem) =>
+    Math.max(
+      ...[item.url, ...(item.relatedUrls ?? [])].map((url) =>
+        matchesPath(pathname, url) ? url.length : -1,
+      ),
+    );
   return items
-    .filter((item) => matchesPath(pathname, item.url))
-    .sort((a, b) => b.url.length - a.url.length)[0];
+    .filter((item) => longestMatch(item) >= 0)
+    .sort((a, b) => longestMatch(b) - longestMatch(a))[0];
 }

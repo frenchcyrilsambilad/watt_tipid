@@ -70,7 +70,7 @@ export function AddApplianceCard({
             />
           </div>
         )}
-        {preset && <ReferenceSourceDetails source={preset} />}
+        {preset && <ReferenceSourceDetails source={preset} audience="household" />}
         {preset && <p className="text-xs text-muted-foreground">These are starting values. Refrigerators cycle and inverter air conditioners vary their power; adjust the values to your actual model and use.</p>}
         {/* Remount the form so a chosen preset fills every field; values stay editable */}
         <ApplianceForm

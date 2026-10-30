@@ -167,11 +167,11 @@ export function ElectricityRateDialog({
 
           <fieldset className="space-y-3 rounded-xl border p-3">
             <legend className="px-1 text-sm font-semibold">Source and assumptions</legend>
-            <p className="text-xs text-muted-foreground">Record the exact model label, manufacturer specification or official utility advisory. A citation is not an automatic accuracy guarantee. Leave unknown details blank.</p>
-            <FormInput id="rate-source-name" label="Source name / model" disabled={isSubmitting} error={errors.source_name?.message} {...register("source_name")} />
+            <p className="text-xs text-muted-foreground">Link the official utility advisory for this rate. A citation is not an automatic accuracy guarantee. Leave unknown details blank.</p>
+            <FormInput id="rate-source-name" label="Advisory name" disabled={isSubmitting} error={errors.source_name?.message} {...register("source_name")} />
             <FormInput id="rate-source-url" label="Source URL" type="url" disabled={isSubmitting} error={errors.source_url?.message} {...register("source_url")} />
             <FormInput id="rate-source-date" label="Source reviewed on" type="date" disabled={isSubmitting} error={errors.source_checked_on?.message} {...register("source_checked_on")} />
-            <FormInput id="rate-assumptions" label="Usage assumptions / limitations" disabled={isSubmitting} error={errors.assumptions?.message} {...register("assumptions")} />
+            <FormInput id="rate-assumptions" label="Charges included / limitations" disabled={isSubmitting} error={errors.assumptions?.message} {...register("assumptions")} />
           </fieldset>
           <FormSubmitButton isLoading={isSubmitting} loadingText="Saving..." className="py-6">
             {rate ? "Save changes" : "Add rate"}

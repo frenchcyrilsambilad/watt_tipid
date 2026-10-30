@@ -177,7 +177,7 @@ export const ElectricityRateCard: FC = (): ReactElement => {
                         Since {formatDate(rate.effective_from)}
                         {rate.notes ? ` · ${rate.notes}` : ""}
                       </p>
-                      <ReferenceSourceDetails source={rate} />
+                      <ReferenceSourceDetails source={rate} audience="household" />
                     </div>
                     <button
                       type="button"
