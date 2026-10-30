@@ -59,3 +59,16 @@ Preset and rate create/update/read responses now support optional `source_name`,
 ## Review / release order
 
 Existing reviewed frontend #16 → backend #11 → frontend #17 must land first. This backend branch is based on #11; the companion frontend branch is based on #17. Release this new backend before its companion frontend so replacement comparisons have an API. All production merges are still pending user approval. No subscription prices, existing access limits, admin roles, accounts or maintenance controls have changed.
+
+
+## Frontend review - 31 October 2026
+
+Lance's two commits `7e4f13d` and `461f7e7` were fetched from frontend PR #18 and reviewed against backend #13 (`78c5532`). They add the plan comparison/activation/cancellation/history screens, admin plan editing, both business report types, guide/print polish, reviewed-day challenge display and registration-location prefill. Existing commit attribution was preserved.
+
+The review fixed stale catalogue/state loops after 404/409 responses, retained full activation/cancellation payloads across ambiguous network/5xx outcomes, prevented cancellation retries from reusing an old subscription's request, described current state accurately for replayed receipts, and avoided displaying a missing expiry date as an em dash in a sentence. Admin edits remain in the open form while the background list refreshes.
+
+Independent checks: 26 frontend regression tests, TypeScript, lint and a Webpack production build pass. The backend's 516 tests and signed-in disposable API checks cover the matching endpoints. No real payment, live database change, merge or production deployment was performed.
+
+Browser/mobile/print-layout results for Lance's commits remain teammate-reported in this review; local browser access is disabled in the current Work settings. The newly added request-recovery checks exercise production logic with framework/IO stubs. The unidentified long-text screen, real household source collection and final pricing/feature-limit decisions remain open.
+
+Release dependencies now include backend #13 before frontend #18: frontend #16 -> backend #11 -> frontend #17 -> backend #12 -> backend #13 -> frontend #18. The subscription UI requires #13's endpoints. This document records implementation/review evidence, not a new completion percentage or adviser acceptance.

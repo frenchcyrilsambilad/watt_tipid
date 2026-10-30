@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { STATUS_LABELS } from "../constants";
 import { DemoCancelInput, SubscriptionState } from "../types";
 import { formatCentavos, formatManilaDate } from "../utils/format";
+import { DemoAttempt, getDemoAttempt, shouldRetainDemoRequest } from "../utils/demoAction";
 
 const STATUS_STYLES: Record<SubscriptionState["status"], string> = {
   free: "bg-muted text-muted-foreground",
@@ -24,7 +25,22 @@ interface CurrentPlanCardProps {
 
 export function CurrentPlanCard({ state, onCancel, isCancelling }: Readonly<CurrentPlanCardProps>) {
   const [confirming, setConfirming] = useState(false);
+  const [attempt, setAttempt] = useState<DemoAttempt<DemoCancelInput> | null>(null);
   const isActive = state.status === "active";
+
+  const confirmCancellation = async () => {
+    const confirmed = getDemoAttempt(attempt, state.subscription_id ?? "none", () => ({
+      request_id: crypto.randomUUID(), expected_version: state.version, acknowledge_demo: true as const,
+    }));
+    setAttempt(confirmed);
+    try {
+      await onCancel(confirmed.input);
+      setAttempt(null);
+    } catch (error) {
+      if (!shouldRetainDemoRequest(error)) setAttempt(null);
+      // The hook displays the error. An uncertain result retains the receipt ID.
+    }
+  };
 
   return (
     <section className="rounded-2xl border bg-card p-5 shadow-xs space-y-3" aria-labelledby="current-plan-heading">
@@ -51,7 +67,9 @@ export function CurrentPlanCard({ state, onCancel, isCancelling }: Readonly<Curr
       ) : (
         <p className="text-sm text-muted-foreground">
           {state.status === "expired"
-            ? `Your last demo plan ended on ${formatManilaDate(state.period_end)}. You're on Free.`
+            ? state.period_end
+              ? `Your last demo plan ended on ${formatManilaDate(state.period_end)}. You're on Free.`
+              : "Your last demo plan has expired. You're on Free."
             : "You're on Free. Every feature is still available."}
         </p>
       )}
@@ -69,11 +87,7 @@ export function CurrentPlanCard({ state, onCancel, isCancelling }: Readonly<Curr
         description="It ends right away and you return to Free. This is a demo: no refund is simulated and no money moves."
         confirmText="Cancel demo plan"
         cancelText="Keep it"
-        onConfirm={() =>
-          onCancel({ request_id: crypto.randomUUID(), expected_version: state.version, acknowledge_demo: true }).catch(() => {
-            // The hook's error state shows the message on the page
-          })
-        }
+        onConfirm={confirmCancellation}
       />
     </section>
   );

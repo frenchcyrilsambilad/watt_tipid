@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { isAxiosError } from "axios";
 import {
   Dialog,
   DialogContent,
@@ -14,6 +13,7 @@ import { FormError } from "@/shared/ui/FormError";
 import { getAxiosErrorMessage } from "@/shared/utils/error";
 import { DemoActivationInput, DemoPlan, DemoReceipt } from "../types";
 import { formatCentavos } from "../utils/format";
+import { DemoAttempt, getDemoAttempt, shouldRetainDemoRequest } from "../utils/demoAction";
 
 interface ActivatePlanDialogProps {
   plan: DemoPlan | null;
@@ -31,7 +31,7 @@ export function ActivatePlanDialog({
   isActivating,
 }: Readonly<ActivatePlanDialogProps>) {
   return (
-    <Dialog open={plan !== null} onOpenChange={onOpenChange}>
+    <Dialog open={plan !== null} onOpenChange={(open) => { if (!isActivating) onOpenChange(open); }}>
       <DialogContent className="sm:max-w-md">
         {/* Remount per plan so the acknowledgement and request ID start fresh */}
         {plan && (
@@ -65,27 +65,26 @@ function ActivateForm({
   const [acknowledged, setAcknowledged] = useState(false);
   // One user-confirmed action = one request ID. A dropped connection retries
   // with the same ID so the server can't record a second simulated charge.
-  const [requestId, setRequestId] = useState(() => crypto.randomUUID());
+  const [attempt, setAttempt] = useState<DemoAttempt<DemoActivationInput> | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const submit = async () => {
     setError(null);
+    const confirmed = getDemoAttempt(attempt, `${plan.code}@${plan.version}`, () => ({
+      request_id: crypto.randomUUID(), expected_version: stateVersion,
+      plan_code: plan.code, expected_plan_version: plan.version, acknowledge_demo: true as const,
+    }));
+    setAttempt(confirmed);
     try {
-      await onActivate({
-        request_id: requestId,
-        expected_version: stateVersion,
-        plan_code: plan.code,
-        expected_plan_version: plan.version,
-        acknowledge_demo: true,
-      });
+      await onActivate(confirmed.input);
       onDone();
     } catch (err) {
-      if (isAxiosError(err) && !err.response) {
-        setError("Connection lost. Press the button again to retry the same request — you won't be charged twice.");
+      if (shouldRetainDemoRequest(err)) {
+        setError("We couldn't confirm the result. Press the button again to retry the same request; the simulated receipt won't be duplicated.");
         return;
       }
       // The server answered (e.g. the price changed): review before a new action
-      setRequestId(crypto.randomUUID());
+      setAttempt(null);
       setAcknowledged(false);
       const message = getAxiosErrorMessage(err);
       setError(

@@ -2,6 +2,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { toast } from "react-toastify";
 import { adminSubscriptionService, subscriptionService } from "../services/subscription.service";
 import { SUBSCRIPTION_KEYS } from "../constants";
+import { needsSubscriptionReload } from "../utils/demoAction";
 import {
   DemoActivationInput,
   DemoCancelInput,
@@ -34,16 +35,22 @@ export const useMySubscription = () => {
     mutationFn: (data: DemoActivationInput) => subscriptionService.activate(data),
     onSuccess: (receipt) => {
       refresh();
-      toast.success(`${receipt.event.plan.name} demo plan is active. No money was charged.`);
+      toast.success(receipt.state.status === "active"
+        ? `${receipt.state.current_plan.name} demo plan is active. No money was charged.`
+        : `The demo request was already processed. Your current plan is ${receipt.state.current_plan.name}.`);
     },
+    onError: (error) => { if (needsSubscriptionReload(error)) refresh(); },
   });
 
   const cancelMutation = useMutation({
     mutationFn: (data: DemoCancelInput) => subscriptionService.cancel(data),
-    onSuccess: () => {
+    onSuccess: (receipt) => {
       refresh();
-      toast.success("Demo plan cancelled. You're back on Free.");
+      toast.success(receipt.state.status === "active"
+        ? `That cancellation was already processed. Your current demo plan is ${receipt.state.current_plan.name}.`
+        : "Demo plan cancelled. You're back on Free.");
     },
+    onError: (error) => { if (needsSubscriptionReload(error)) refresh(); },
   });
 
   return {
@@ -93,6 +100,7 @@ export const useAdminPlans = () => {
       invalidate();
       toast.success(`${plan.name} saved`);
     },
+    onError: (error) => { if (needsSubscriptionReload(error)) invalidate(); },
   });
 
   const updateMutation = useMutation({
@@ -102,6 +110,7 @@ export const useAdminPlans = () => {
       invalidate();
       toast.success(`${plan.name} updated`);
     },
+    onError: (error) => { if (needsSubscriptionReload(error)) invalidate(); },
   });
 
   return {
