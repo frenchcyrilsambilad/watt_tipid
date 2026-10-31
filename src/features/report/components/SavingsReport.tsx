@@ -5,12 +5,11 @@ import Link from "next/link";
 import {
   AlertTriangle,
   ArrowRight,
+  CalendarDays,
   ChevronDown,
-  Minus,
   Printer,
   Receipt,
-  TrendingDown,
-  TrendingUp,
+  Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -27,7 +26,8 @@ import {
 } from "@/features/bills";
 import { cn } from "@/lib/utils";
 import { compareBills, sortByMonth } from "../utils/compareBills";
-import { BillChangeChart, BillChangePart } from "./BillChangeChart";
+import { billStory, DriverKey } from "../utils/reportStory";
+import { BillWaterfall, WaterfallStep } from "./BillWaterfall";
 
 const kwh = (value: number) =>
   `${value.toLocaleString("en-PH", { maximumFractionDigits: 1 })} kWh`;
@@ -140,45 +140,54 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
   const dailyPercent = r.kwhPerDayChangePercent;
   const dailySame = dailyPercent === null || Math.abs(dailyPercent) < 0.05;
   const usedLessPerDay = !dailySame && r.kwhPerDayChange < 0;
+  const dailyTone = dailySame ? "neutral" : usedLessPerDay ? "down" : "up";
   const billSame = Math.abs(r.amountChange) < 0.005;
   const billWord = r.amountChange < 0 ? "decrease" : "increase";
   const months = monthTags(before.billing_month, after.billing_month);
+  const billNames = billLabels(before.billing_month, after.billing_month);
+  const story = billStory(r.displayEffects);
+
+  // Daily use moving against the bill is the comparison's main trap
+  const dailyNote =
+    r.amountChange < 0 && !usedLessPerDay
+      ? "So the lower bill isn't from using less."
+      : r.amountChange > 0 && usedLessPerDay
+        ? "So the higher bill isn't from using more."
+        : null;
 
   // Only the warnings that make the two bills harder to compare
-  const notes: string[] = [];
-  if (r.amountChange < 0 && !usedLessPerDay) {
-    notes.push("Daily use didn't fall, so the lower bill isn't from using less.");
-  } else if (r.amountChange > 0 && usedLessPerDay) {
-    notes.push("Daily use fell; billing days or cost per kWh raised the bill.");
+  const warnings: { title: string; text: string }[] = [];
+  if (dailyNote) {
+    warnings.push({
+      title: usedLessPerDay ? "Daily use went down" : dailySame ? "Daily use didn't fall" : "Daily use went up",
+      text: usedLessPerDay ? "The higher bill isn't from using more." : "The lower bill isn't from using less.",
+    });
   }
   if (before.provider.trim().toLowerCase() !== after.provider.trim().toLowerCase()) {
-    notes.push(`Different providers (${before.provider} vs ${after.provider}): charges may not compare.`);
+    warnings.push({ title: "Different providers", text: `${before.provider} vs ${after.provider}: charges may not compare.` });
   }
   const overlap = sharedDates(before, after);
   if (overlap) {
-    notes.push(`Periods overlap ${overlap}: those days are in both bills.`);
+    warnings.push({ title: "Periods overlap", text: `${overlap} is in both bills.` });
   }
 
-  const parts: BillChangePart[] = [
+  const steps: WaterfallStep[] = [
     {
       label: "Billing days",
-      before: `${r.before.days} days`,
-      after: `${r.after.days} days`,
+      sub: `${r.before.days} → ${r.after.days} days`,
       value: r.displayEffects.period,
       tone: "neutral",
     },
     {
       label: "Daily use",
-      before: r.before.kwhPerDay.toFixed(1),
-      after: perDay(r.after.kwhPerDay),
+      sub: `${r.before.kwhPerDay.toFixed(1)} → ${perDay(r.after.kwhPerDay)}`,
       value: r.displayEffects.dailyUse,
       // Coloured by how daily use moved, not by its effect on the bill
-      tone: dailySame ? "neutral" : usedLessPerDay ? "down" : "up",
+      tone: dailyTone,
     },
     {
-      label: "Effective cost per kWh",
-      before: peso(r.before.rate),
-      after: peso(r.after.rate),
+      label: "Effective cost",
+      sub: `${peso(r.before.rate)} → ${peso(r.after.rate)} /kWh`,
       value: r.displayEffects.rate,
       tone: "neutral",
     },
@@ -195,89 +204,166 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
     { label: "Effective billed cost per kWh", before: peso(r.before.rate), after: peso(r.after.rate) },
   ];
 
+  const signed = (value: number) => `${value < 0 ? "−" : "+"}${peso(Math.abs(value))}`;
+
+  // One plain sentence on what moved the bill, without claiming why
+  const reason = (key: DriverKey) =>
+    key === "period"
+      ? `the billing period was ${dayCount(Math.abs(r.after.days - r.before.days))} ${r.after.days < r.before.days ? "shorter" : "longer"}`
+      : key === "dailyUse"
+        ? `daily use was ${usedLessPerDay ? "lower" : "higher"}`
+        : `the effective cost per kWh was ${r.after.rate < r.before.rate ? "lower" : "higher"}`;
+  const takeaway = story && (() => {
+    const [first, second] = story.drivers;
+    const total = signed(r.displayEffects.total);
+    const [name, verb] = DRIVER_NAME[first.key];
+    return {
+      key: first.key,
+      headline: `Your bill ${r.amountChange < 0 ? "fell" : "rose"} ${story.kind === "mainly" ? "mainly " : ""}because ${story.drivers.map((d) => reason(d.key)).join(" and ")}.`,
+      detail: second
+        ? `${name} ${verb} ${signed(first.value)} and ${DRIVER_NAME[second.key][0].toLowerCase()} for ${signed(second.value)}; the bill changed by ${total} in all.`
+        : Math.abs(first.value) <= Math.abs(r.displayEffects.total)
+          ? `${name} ${verb} ${signed(first.value)} of the ${total} change.`
+          : `${name} alone changed it by ${signed(first.value)}; other parts offset some of that.`,
+    };
+  })();
+  const dailyMax = Math.max(r.before.kwhPerDay, r.after.kwhPerDay, 0.01);
+
   return (
     <div className="space-y-5 print:space-y-3">
-      {/* WattTipid's darker theme green keeps small text readable; print uses an outline to save ink. */}
-      <section
-        aria-labelledby="report-headline"
-        className="grid gap-y-5 rounded-3xl bg-chart-5 p-6 text-primary-foreground shadow-md sm:grid-cols-[1.35fr_1fr] sm:p-8 print:break-inside-avoid print:border-2 print:border-primary print:bg-transparent print:p-5 print:text-foreground print:shadow-none"
-      >
-        <div>
+      <div className="grid gap-5 lg:grid-cols-[1.55fr_1fr] print:grid-cols-[1.55fr_1fr] print:gap-3">
+        {/* WattTipid's darker theme green keeps small text readable; print uses an outline to save ink. */}
+        <section
+          aria-labelledby="report-headline"
+          className="rounded-3xl bg-chart-5 p-6 text-primary-foreground shadow-md sm:p-8 print:break-inside-avoid print:border-2 print:border-primary print:bg-transparent print:p-5 print:text-foreground print:shadow-none"
+        >
           <p className={eyebrow}>Bill difference</p>
           <h2 id="report-headline" className="mt-2 text-[2.75rem] font-extrabold leading-none tracking-[-0.035em] tabular-nums sm:text-6xl print:text-5xl">
             <span className="sr-only">{billSame ? "Bill unchanged: " : `Bill ${billWord}d by `}</span>
-            {billSame ? peso(0) : `${r.amountChange < 0 ? "−" : "+"}${peso(Math.abs(r.amountChange))}`}
+            {billSame ? peso(0) : signed(r.amountChange)}
           </h2>
-          <p className="mt-3 text-sm text-primary-foreground tabular-nums print:text-foreground/80">
+          <p className="mt-2.5 text-[15px] tabular-nums print:text-sm">
             {billSame || r.amountChangePercent === null
               ? `Your bill ${billSame ? "stayed the same" : `${billWord}d`}`
               : `Your bill ${billWord}d ${Math.abs(r.amountChangePercent).toFixed(1)}%`}
-            <br />
-            <strong className="font-semibold text-primary-foreground print:text-foreground">{peso(before.amount_due_php)}</strong>
-            {" → "}
-            <strong className="font-semibold text-primary-foreground print:text-foreground">{peso(after.amount_due_php)}</strong>
           </p>
-        </div>
+          <div className="mt-5 grid grid-cols-2 items-center gap-x-4 rounded-2xl bg-primary-foreground/10 px-4 py-3.5 tabular-nums sm:grid-cols-[auto_1fr_auto] sm:px-5 print:bg-transparent print:px-0 print:pb-0">
+            <BillAmount month={beforeMonth} bill={before} />
+            <div aria-hidden className="relative order-last col-span-2 mt-3 h-0.5 bg-primary-foreground/45 sm:order-none sm:col-span-1 sm:mt-0 print:bg-primary/40">
+              <span className="absolute -right-0.5 -top-[5px] border-y-[6px] border-l-8 border-y-transparent border-l-primary-foreground/80 print:border-l-primary" />
+              {!billSame && (
+                <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full bg-primary-foreground px-2.5 py-1 text-[13px] font-bold text-chart-5 print:border print:border-primary print:bg-card print:text-primary">
+                  {signed(r.amountChange)}
+                </span>
+              )}
+            </div>
+            <BillAmount month={afterMonth} bill={after} alignEnd />
+          </div>
+        </section>
 
-        <div className="flex flex-col justify-center border-t border-primary-foreground/20 pt-5 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-8 print:border-primary/20">
-          <p className={eyebrow}>Daily electricity use</p>
-          <p className="mt-2 flex flex-wrap items-center gap-3 text-[2rem] font-extrabold tracking-[-0.03em] tabular-nums sm:text-4xl print:text-3xl">
-            {dailyPercent === null
-              ? perDay(r.after.kwhPerDay)
-              : dailySame
-                ? "0.0%"
-                : `${usedLessPerDay ? "−" : "+"}${Math.abs(dailyPercent).toFixed(1)}%`}
-            <DirectionPill tone={dailySame ? "neutral" : usedLessPerDay ? "down" : "up"} />
-          </p>
-          <p className="mt-1 text-sm text-primary-foreground tabular-nums print:text-foreground/85">
-            {r.before.kwhPerDay.toFixed(1)} → {perDay(r.after.kwhPerDay)}
-          </p>
-          <p className="mt-1.5 text-xs text-primary-foreground print:text-muted-foreground">
-            Average per day, so bills of different lengths compare more fairly.
-          </p>
-        </div>
-
-        <dl className="flex flex-col gap-2 border-t border-primary-foreground/20 pt-4 sm:col-span-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 print:border-primary/20 print:pt-3">
-          <PeriodChip label="Earlier" month={beforeMonth} bill={before} />
-          <ArrowRight aria-hidden className="hidden size-4 text-primary-foreground/85 sm:block print:text-primary" />
-          <PeriodChip label="Later" month={afterMonth} bill={after} />
-        </dl>
-      </section>
-
-      {notes.length > 0 && (
-        <section aria-label="Before you compare" className="flex gap-2.5 px-1 text-[13.5px] leading-snug text-amber-900/90 dark:text-amber-200 print:text-xs">
-          <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-amber-600" />
-          <ul className="space-y-0.5">
-            {notes.map((note) => (
-              <li key={note} className="before:mr-1.5 before:font-extrabold before:text-amber-600 before:content-['·']">
-                {note}
-              </li>
+        <section
+          aria-labelledby="report-daily"
+          className={cn(
+            "flex flex-col justify-center rounded-3xl border p-6 sm:p-7 print:break-inside-avoid print:bg-transparent print:p-5",
+            dailyTone === "up" && "border-rose-100 bg-rose-50 dark:border-rose-900/50 dark:bg-rose-950/40",
+            dailyTone === "down" && "border-emerald-100 bg-emerald-50 dark:border-emerald-900/50 dark:bg-emerald-950/40",
+            dailyTone === "neutral" && "bg-muted/60",
+          )}
+        >
+          <p className={cn("text-xs font-semibold uppercase tracking-wider", DAILY_TEXT[dailyTone])}>Daily electricity use</p>
+          <h2 id="report-daily" className="mt-2 text-xl font-bold tracking-tight sm:text-[22px]">
+            <span className={cn("block text-5xl font-extrabold tracking-[-0.04em] tabular-nums print:text-4xl", DAILY_TEXT[dailyTone])}>
+              {dailyPercent === null
+                ? perDay(r.after.kwhPerDay)
+                : dailySame
+                  ? "0.0%"
+                  : `${usedLessPerDay ? "−" : "+"}${Math.abs(dailyPercent).toFixed(1)}%`}
+            </span>
+            {dailySame ? "Daily use didn't change" : usedLessPerDay ? "Daily use decreased" : "Daily use increased"}
+          </h2>
+          <dl className="mt-4 space-y-2 text-[13px] tabular-nums">
+            {(
+              [
+                [months[0], r.before.kwhPerDay, "bg-muted-foreground/45"],
+                [months[1], r.after.kwhPerDay, DAILY_BAR[dailyTone]],
+              ] as const
+            ).map(([month, value, bar]) => (
+              <div key={month} className="grid grid-cols-[2.5rem_1fr_auto] items-center gap-2.5">
+                <dt className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{month}</dt>
+                <dd aria-hidden className="h-3 overflow-hidden rounded-full bg-card/90 ring-1 ring-black/5 print:border">
+                  <span className={cn("block h-full rounded-full [print-color-adjust:exact]", bar)} style={{ width: `${(value / dailyMax) * 100}%` }} />
+                </dd>
+                <dd className="font-semibold">{perDay(value)}</dd>
+              </div>
             ))}
-          </ul>
+          </dl>
+          <p className={cn("mt-3.5 text-[13px]", dailyNote ? DAILY_TEXT[dailyTone] : "text-muted-foreground")}>
+            {dailyNote ?? "Average per day, so bills of different lengths compare fairly."}
+          </p>
+        </section>
+      </div>
+
+      {takeaway && (
+        <section
+          aria-label="Takeaway"
+          className="flex items-start gap-3.5 rounded-2xl border border-primary/20 bg-primary/5 px-5 py-4 sm:px-6 print:break-inside-avoid print:bg-transparent print:py-3"
+        >
+          <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-primary text-primary-foreground [print-color-adjust:exact]">
+            {takeaway.key === "period" ? (
+              <CalendarDays aria-hidden className="size-[18px]" />
+            ) : takeaway.key === "dailyUse" ? (
+              <Zap aria-hidden className="size-[18px]" />
+            ) : (
+              <Receipt aria-hidden className="size-[18px]" />
+            )}
+          </span>
+          <p className="text-[17px] font-bold leading-snug tracking-tight sm:text-lg">
+            {takeaway.headline}
+            <span className="mt-1 block text-[13.5px] font-normal tracking-normal text-muted-foreground tabular-nums">
+              {takeaway.detail} Calculated split, not proof of cause.
+            </span>
+          </p>
         </section>
       )}
 
       <section
         aria-labelledby="report-breakdown"
-        className={cn(panel, "space-y-3 p-5 sm:p-7 print:space-y-1 print:p-4")}
+        className={cn(panel, "space-y-4 p-5 sm:p-7 print:space-y-2 print:p-4")}
       >
         <div>
           <h2 id="report-breakdown" className="text-xl font-bold tracking-tight sm:text-[21px]">
-            {billSame ? "How the bill breaks down" : `How the ${peso(Math.abs(r.amountChange))} ${billWord} breaks down`}
+            From {billNames[0]} to {billNames[1]}
           </h2>
-          <p className="mt-0.5 text-sm text-muted-foreground">Calculated split, not proof of cause.</p>
+          <p className="mt-0.5 text-sm text-muted-foreground">
+            Each step adds or removes pesos. The steps add up exactly to the bill change.
+          </p>
         </div>
-        <BillChangeChart
-          parts={parts}
-          total={{
-            label: "Bill change",
-            before: peso(before.amount_due_php),
-            after: peso(after.amount_due_php),
-            value: r.displayEffects.total,
-          }}
-          months={months}
+        <BillWaterfall
+          start={{ label: `${billNames[0]} bill`, sub: shortPeriod(before).replace(/, \d{4}$/, ""), value: before.amount_due_php }}
+          steps={steps}
+          end={{ label: `${billNames[1]} bill`, sub: shortPeriod(after).replace(/, \d{4}$/, ""), value: after.amount_due_php }}
         />
       </section>
+
+      {warnings.length > 0 && (
+        <section
+          aria-labelledby="report-warnings"
+          className="rounded-2xl border border-amber-500/30 bg-amber-50 px-5 py-4 text-amber-900 sm:px-6 dark:bg-amber-500/10 dark:text-amber-200 print:break-inside-avoid print:bg-transparent print:py-3"
+        >
+          <h2 id="report-warnings" className="flex items-center gap-2 text-sm font-bold">
+            <AlertTriangle aria-hidden className="size-4 text-amber-600" />
+            Before you compare
+          </h2>
+          <ul className="mt-2.5 grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(13rem,1fr))] sm:gap-5 print:grid-cols-3 print:gap-4">
+            {warnings.map((w) => (
+              <li key={w.title} className="border-l-2 border-amber-500/40 pl-3 text-[13.5px] leading-snug print:text-xs">
+                <strong className="block font-bold">{w.title}</strong>
+                {w.text}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className={cn(panel, "print:border-0")}>
         <button
@@ -345,6 +431,22 @@ const eyebrow = "text-xs font-semibold uppercase tracking-wider text-primary-for
 
 const cellClass = "px-4 sm:px-7 py-2.5 align-top print:px-0 print:pr-3 print:py-1";
 
+const DAILY_TEXT = {
+  up: "text-rose-800 dark:text-rose-300",
+  down: "text-emerald-800 dark:text-emerald-300",
+  neutral: "text-foreground",
+} as const;
+
+const DAILY_BAR = { up: "bg-rose-500", down: "bg-primary", neutral: "bg-muted-foreground/45" } as const;
+
+const DRIVER_NAME: Record<DriverKey, [string, string]> = {
+  period: ["Billing days", "account for"],
+  dailyUse: ["Daily use", "accounts for"],
+  rate: ["Effective cost per kWh", "accounts for"],
+};
+
+const dayCount = (days: number) => `${days} ${days === 1 ? "day" : "days"}`;
+
 /** "Sep 2026" */
 const shortMonth = (month: string) =>
   new Date(`${month}-01T00:00:00`).toLocaleDateString("en-PH", { month: "short", year: "numeric" });
@@ -355,6 +457,14 @@ const monthTags = (before: string, after: string): [string, string] => {
     new Date(`${month}-01T00:00:00`).toLocaleDateString("en-PH", withYear ? { month: "short", year: "2-digit" } : { month: "short" });
   const withYear = before.slice(5) === after.slice(5);
   return [tag(before, withYear), tag(after, withYear)];
+};
+
+/** "August" and "September", adding the year when both bills share a month name */
+const billLabels = (before: string, after: string): [string, string] => {
+  const name = (month: string, withYear: boolean) =>
+    new Date(`${month}-01T00:00:00`).toLocaleDateString("en-PH", withYear ? { month: "long", year: "numeric" } : { month: "long" });
+  const withYear = before.slice(5) === after.slice(5);
+  return [name(before, withYear), name(after, withYear)];
 };
 
 const perDay = (value: number) => `${value.toFixed(1)} kWh/day`;
@@ -378,34 +488,13 @@ const sharedDates = (a: Bill, b: Bill) => {
   return shortPeriod({ ...a, billing_period_start: start, billing_period_end: end });
 };
 
-function PeriodChip({ label, month, bill }: Readonly<{ label: string; month: string; bill: Bill }>) {
+function BillAmount({ month, bill, alignEnd }: Readonly<{ month: string; bill: Bill; alignEnd?: boolean }>) {
   return (
-    <div className="min-w-0 rounded-xl bg-primary-foreground/10 px-3 py-2 text-sm text-primary-foreground print:bg-transparent print:px-0 print:py-0 print:text-foreground/80">
-      <dt className="inline">
-        <span className="mr-1.5 text-xs font-semibold uppercase tracking-wider text-primary-foreground print:text-primary">{label}</span>
-        <span className="mr-1.5 whitespace-nowrap font-semibold text-primary-foreground print:text-foreground">{month}</span>
-      </dt>
-      <dd className="block sm:inline print:block">
-        {shortPeriod(bill)} · {billDays(bill)} days
-      </dd>
+    <div className={cn("min-w-0", alignEnd && "text-right")}>
+      <p className="text-xs font-semibold uppercase tracking-wider print:text-primary">{month}</p>
+      <p className="whitespace-nowrap text-[22px] font-bold tracking-tight print:text-xl">{peso(bill.amount_due_php)}</p>
+      <p className="text-[13px]">{dayCount(billDays(bill))}</p>
     </div>
-  );
-}
-
-function DirectionPill({ tone }: Readonly<{ tone: "up" | "down" | "neutral" }>) {
-  const Icon = tone === "up" ? TrendingUp : tone === "down" ? TrendingDown : Minus;
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold tracking-normal [print-color-adjust:exact]",
-        tone === "up" && "bg-rose-50 text-rose-800 print:bg-rose-100",
-        tone === "down" && "bg-emerald-50 text-emerald-800 print:bg-emerald-100",
-        tone === "neutral" && "bg-primary-foreground/15 text-primary-foreground print:bg-muted print:text-foreground",
-      )}
-    >
-      <Icon aria-hidden className="size-3.5" />
-      {tone === "up" ? "Increased" : tone === "down" ? "Decreased" : "No change"}
-    </span>
   );
 }
 
