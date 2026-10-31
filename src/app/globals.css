@@ -150,6 +150,7 @@
     display: none !important;
   }
   main {
+    background: none !important;
     /* 1px keeps full-width card borders inside the printable area */
     padding: 0 1px !important;
     overflow: visible !important;

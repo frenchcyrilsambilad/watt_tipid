@@ -21,6 +21,7 @@ function load(relative, imports = {}) {
 
 const dates = load('src/features/bills/utils/format.ts');
 const { compareBills } = load('src/features/report/utils/compareBills.ts', { '@/features/bills': dates });
+const { billStory, waterfallScale } = load('src/features/report/utils/reportStory.ts');
 const challenge = load('src/features/challenge/utils/challenge.utils.ts');
 const conversation = load('src/features/agents/utils/conversation.utils.ts');
 const bill = (extra = {}) => ({
@@ -103,6 +104,37 @@ test('displayed contributions conserve the bill difference across mixed directio
       }
     }
   }
+});
+
+test('the report takeaway names the part that moved the bill without overstating it', () => {
+  // 36 days at ₱5,400 vs 27 days at ₱4,000: billing days −1,350, daily use +75, cost −125
+  const shorter = billStory(compareBills(bill({ period_days: 36, kwh: 432, amount_due_php: 5400 }),
+    bill({ period_days: 27, kwh: 330, amount_due_php: 4000 })).displayEffects);
+  assert.deepEqual(shorter, { kind: 'mainly', drivers: [{ key: 'period', value: -1350 }] });
+
+  // Daily use −1,612.50 and billing days −1,350: neither clearly leads, so both are named
+  const both = billStory(compareBills(bill({ period_days: 36, kwh: 432, amount_due_php: 5400 }),
+    bill({ period_days: 27, kwh: 195, amount_due_php: 2511.28 })).displayEffects);
+  assert.equal(both.kind, 'both');
+  assert.deepEqual(both.drivers.map((d) => d.key), ['dailyUse', 'period']);
+
+  // The only part lowering the bill, while another pushed it back up
+  assert.deepEqual(billStory({ period: -1000, dailyUse: 0, rate: 900, total: -100 }),
+    { kind: 'only', drivers: [{ key: 'period', value: -1000 }] });
+  assert.equal(billStory({ period: 0, dailyUse: 0, rate: 0, total: 0 }), null);
+});
+
+test('the waterfall axis is cut above ₱0 only when the steps would be too small to see', () => {
+  const close = waterfallScale([5400, 4050, 4125, 4000]);
+  assert.equal(close.cut, true);
+  assert.deepEqual(close.ticks, [3500, 4000, 4500, 5000, 5500]);
+  assert.equal(close.at(3500), 0);
+  assert.equal(close.at(5500), 100);
+  const far = waterfallScale([1000, 600, 300, 200]);
+  assert.equal(far.cut, false);
+  assert.equal(far.min, 0);
+  // ₱5,400 → ₱2,511.28 steps are big enough to show from ₱0
+  assert.equal(waterfallScale([5400, 4050, 2437.5, 2511.28]).cut, false);
 });
 
 test('printed billing days drive report normalization instead of inclusive dates', () => {
