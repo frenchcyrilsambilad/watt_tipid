@@ -171,9 +171,9 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
     },
   ];
 
-  // Dates may wrap on phones; the other values stay on one line
+  // Names and dates may wrap on phones; numbers stay on one line
   const rows: { label: string; before: string; after: string; wrap?: boolean }[] = [
-    { label: "Provider", before: before.provider, after: after.provider },
+    { label: "Provider", before: before.provider, after: after.provider, wrap: true },
     { label: "Billing period", before: shortPeriod(before), after: shortPeriod(after), wrap: true },
     { label: "Days", before: `${r.before.days}`, after: `${r.after.days}` },
     { label: "Electricity used", before: kwh(before.kwh), after: kwh(after.kwh) },
@@ -265,19 +265,19 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
             <tbody className="divide-y">
               {rows.map((row) => (
                 <tr key={row.label}>
-                  <th scope="row" className={cn(cellClass, "text-left font-semibold")}>{row.label}</th>
+                  <th scope="row" className={cn(cellClass, "text-left font-semibold sm:whitespace-nowrap")}>{row.label}</th>
                   <td className={cn(cellClass, "tabular-nums", !row.wrap && "whitespace-nowrap")}>{row.before}</td>
                   <td className={cn(cellClass, "tabular-nums", !row.wrap && "whitespace-nowrap")}>{row.after}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+          {/* Inside the card so print never leaves it alone on a page */}
+          <p className="border-t px-4 sm:px-6 py-3 text-xs text-muted-foreground print:px-3 print:py-1.5">
+            From the bills saved in My Bills. Effective billed cost per kWh is the amount due ÷ kWh, so it includes every recorded charge and adjustment. It may differ from the utility&apos;s tariff rate.
+          </p>
         </CardContent>
       </Card>
-
-      <p className="text-xs text-muted-foreground">
-        From the bills saved in My Bills. Effective billed cost per kWh is the amount due ÷ kWh, so it includes every recorded charge and adjustment. It may differ from the utility&apos;s tariff rate.
-      </p>
     </div>
   );
 }
