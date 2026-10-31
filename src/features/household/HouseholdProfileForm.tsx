@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -15,7 +16,7 @@ import {
   type HouseholdFormValues, type HouseholdResponse,
 } from "./household";
 
-const selectClass = "h-11 w-full min-w-0 rounded-md border border-primary/20 bg-background px-3 text-sm focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50";
+const selectClass = "h-11 w-full min-w-0 rounded-md border border-primary/20 bg-background px-3 text-base sm:text-sm focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50";
 
 /** Registration stores "Barangay, City"; start a new profile from it instead of asking again */
 function fromRegistrationLocation(location: string | null | undefined): Partial<HouseholdFormValues> {
@@ -34,6 +35,7 @@ export function HouseholdProfileForm({ data, userId }: { data: HouseholdResponse
       : { ...toFormValues(null), ...fromRegistrationLocation(data.registration_location) },
   });
   const provider = useWatch({ control, name: "electricity_provider_id" });
+  const homeType = useWatch({ control, name: "home_type" });
   const mutation = useMutation({
     mutationFn: householdService.save,
     onSuccess: (profile) => {
@@ -79,7 +81,7 @@ export function HouseholdProfileForm({ data, userId }: { data: HouseholdResponse
               <div className="space-y-2">
                 <Label htmlFor="home_type">Home type</Label>
                 <select id="home_type" className={selectClass} aria-invalid={!!errors.home_type} aria-describedby={errors.home_type ? "home-type-error" : undefined} {...register("home_type")}>
-                  <option value="">Select your home type</option>
+                  {!homeType && <option value="" disabled hidden>Choose your home type</option>}
                   {data.home_types.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
                 </select>
                 {errors.home_type ? <p id="home-type-error" className="text-xs text-destructive">{errors.home_type.message}</p> : null}
@@ -93,8 +95,8 @@ export function HouseholdProfileForm({ data, userId }: { data: HouseholdResponse
               <div className="space-y-2">
                 <Label htmlFor="electricity_provider_id">Electricity provider</Label>
                 <select id="electricity_provider_id" className={selectClass} aria-invalid={!!errors.electricity_provider_id}
-                  aria-describedby={errors.electricity_provider_id ? "provider-error" : "provider-help"} {...register("electricity_provider_id")}>
-                  <option value="">Select your electricity provider</option>
+                  aria-describedby={`provider-help${errors.electricity_provider_id ? " provider-error" : ""}`} {...register("electricity_provider_id")}>
+                  {!provider && <option value="" disabled hidden>Choose your electricity provider</option>}
                   {data.electricity_providers.map((option) => <option key={option.id} value={option.id}>{option.label}</option>)}
                 </select>
                 {errors.electricity_provider_id ? <p id="provider-error" className="text-xs text-destructive">{errors.electricity_provider_id.message}</p> : null}
@@ -105,7 +107,10 @@ export function HouseholdProfileForm({ data, userId }: { data: HouseholdResponse
                   aria-describedby={errors.electricity_provider_other_name ? "electricity_provider_other_name-error" : undefined} {...register("electricity_provider_other_name")} />
               ) : null}
             </div>
-            <p id="provider-help" className="text-xs text-muted-foreground">Use the provider shown on your electricity bill. This selection is a reference; manage your PHP/kWh rate in Settings.</p>
+            <p id="provider-help" className="text-sm text-muted-foreground">
+              Choose the company named on your bill. Manage your price per kWh in{" "}
+              <Link href="/settings" className="font-medium underline underline-offset-2">Settings</Link>.
+            </p>
           </fieldset>
           {mutation.isError ? <div role="alert" className="rounded-xl border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">{householdError(mutation.error)}</div> : null}
           <div role="status" aria-live="polite" className="text-sm text-primary">

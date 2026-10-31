@@ -82,45 +82,55 @@ export function SupportRequestForm({
       />
 
       {mode === "feedback" && (
-        <fieldset className="space-y-2">
+        <fieldset className="min-w-0 space-y-2" aria-describedby={`feedback-rating-help${touched && errors.rating ? " feedback-rating-error" : ""}`}>
           <legend className="text-sm font-medium">How is WattTipid working for you?</legend>
-          <div className="flex items-center gap-1" role="radiogroup" aria-label="Rating">
+          <div className="flex flex-wrap items-center gap-1">
             {[1, 2, 3, 4, 5].map((value) => (
-              <button
+              <label
                 key={value}
-                type="button"
-                role="radio"
-                aria-checked={rating === value}
-                aria-label={`${value} star${value > 1 ? "s" : ""}, ${RATING_WORDS[value]}`}
-                disabled={isSending}
-                onClick={() => setRating(value)}
-                className="rounded-md p-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className={cn(
+                  "flex size-11 shrink-0 items-center justify-center rounded-lg focus-within:ring-2 focus-within:ring-ring",
+                  isSending ? "cursor-not-allowed opacity-50" : "cursor-pointer hover:bg-muted/50",
+                )}
               >
+                <input type="radio" name="feedback-rating" value={value} checked={rating === value}
+                  aria-label={`${value} star${value > 1 ? "s" : ""}, ${RATING_WORDS[value]}`}
+                  disabled={isSending} onChange={() => setRating(value)} className="sr-only" />
                 <Star
+                  aria-hidden="true"
                   className={cn(
                     "h-7 w-7 transition-colors",
                     value <= rating ? "fill-amber-400 text-amber-400" : "text-muted-foreground/40",
                   )}
                 />
-              </button>
+              </label>
             ))}
-            <span className="ml-2 text-sm text-muted-foreground">{RATING_WORDS[rating]}</span>
           </div>
-          {touched && errors.rating && <p className="text-xs text-red-500">{errors.rating}</p>}
+          <p id="feedback-rating-help" className="text-sm text-muted-foreground">
+            {rating ? `${rating} out of 5 — ${RATING_WORDS[rating]}` : "Choose a rating from 1 to 5 stars."}
+          </p>
+          {touched && errors.rating && <p id="feedback-rating-error" className="text-xs text-red-500">{errors.rating}</p>}
         </fieldset>
       )}
 
       {mode === "inquiry" && (
-        <FormInput
-          id="inquiry-subject"
-          label="Subject"
-          placeholder="My bill won't save after I correct the dates"
-          value={subject}
-          maxLength={120}
-          disabled={isSending}
-          error={touched ? errors.subject : undefined}
-          onChange={(e) => setSubject(e.target.value)}
-        />
+        <div className="space-y-2">
+          <FormInput
+            id="inquiry-subject"
+            label="Subject"
+            placeholder="e.g. Bill won't save"
+            value={subject}
+            maxLength={120}
+            disabled={isSending}
+            error={touched ? errors.subject : undefined}
+            aria-invalid={touched && !!errors.subject}
+            aria-describedby={`inquiry-subject-help${touched && errors.subject ? " inquiry-subject-error" : ""}`}
+            onChange={(e) => setSubject(e.target.value)}
+          />
+          <p id="inquiry-subject-help" className="text-sm text-muted-foreground">
+            Use a short title. Put the full details in your message below.
+          </p>
+        </div>
       )}
 
       <div className="space-y-2">
@@ -128,23 +138,42 @@ export function SupportRequestForm({
           <Label htmlFor={`${mode}-message`}>
             {mode === "feedback" ? "Your feedback" : "Your message"}
           </Label>
-          <span className="text-xs text-muted-foreground tabular-nums">{message.length} / 2000</span>
+          <span id={`${mode}-message-count`} className="shrink-0 whitespace-nowrap text-xs text-muted-foreground tabular-nums"
+            aria-label={`${message.length} of 2000 characters used`}>{message.length} / 2,000</span>
+        </div>
+        <div id={`${mode}-message-help`} className="text-sm text-muted-foreground">
+          {mode === "feedback" ? (
+            <p>Tell us what worked well and what we could improve.</p>
+          ) : (
+            <><p>To help us understand the problem, include:</p>
+              <ul className="mt-1 list-disc space-y-1 pl-5">
+                <li>The page or feature you were using.</li>
+                <li>What you tried to do.</li>
+                <li>What happened, including any error message.</li>
+              </ul>
+            </>
+          )}
         </div>
         <Textarea
           id={`${mode}-message`}
-          rows={5}
+          rows={6}
           maxLength={2000}
           placeholder={
             mode === "feedback"
-              ? "What do you like, and what could be better?"
-              : "Tell us which screen failed, what you tried, and what happened. Do not include passwords or API keys."
+              ? "Write your feedback…"
+              : "Describe the problem…"
           }
           value={message}
           disabled={isSending}
+          aria-invalid={touched && !!errors.message}
+          aria-describedby={`${mode}-message-help ${mode}-message-privacy ${mode}-message-count${touched && errors.message ? ` ${mode}-message-error` : ""}`}
           onChange={(e) => setMessage(e.target.value)}
-          className="rounded-md border-primary/20"
+          className="field-sizing-fixed min-h-40 resize-y rounded-md border-primary/20 leading-relaxed"
         />
-        {touched && errors.message && <p className="text-xs text-red-500">{errors.message}</p>}
+        <p id={`${mode}-message-privacy`} className="text-sm text-muted-foreground">
+          Keep passwords, verification codes and API keys out of your message.
+        </p>
+        {touched && errors.message && <p id={`${mode}-message-error`} className="text-xs text-red-500">{errors.message}</p>}
       </div>
 
       <FormSubmitButton isLoading={isSending} loadingText="Sending..." className="py-6">
