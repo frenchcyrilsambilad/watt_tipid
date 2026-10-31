@@ -51,7 +51,7 @@ function ChartRow({
   const Row = bold ? "div" : "li";
 
   return (
-    <Row className="grid grid-cols-[1fr_auto] sm:grid-cols-[11rem_1fr_7.5rem] items-center gap-x-3 gap-y-1">
+    <Row className="grid grid-cols-[1fr_auto] sm:grid-cols-[13rem_1fr_7.5rem] items-center gap-x-3 gap-y-1">
       <p className="text-sm leading-tight">
         <span className={cn("block", bold ? "font-bold" : "font-semibold")}>{label}</span>
         <span className="text-xs text-muted-foreground">{detail}</span>

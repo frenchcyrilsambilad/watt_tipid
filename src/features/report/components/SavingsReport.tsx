@@ -135,13 +135,22 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
       ? "Your bill stayed the same"
       : `Your bill was ${peso(Math.abs(r.amountChange))} ${r.amountChange < 0 ? "lower" : "higher"}`;
 
-  // Only call out the cases where the bill total and daily use point different ways
-  const caution =
-    r.amountChange < 0 && !usedLessPerDay
-      ? "Daily use didn't go down, so the lower total isn't from using less electricity."
-      : r.amountChange > 0 && usedLessPerDay
-        ? "Daily use went down. The billing days or effective cost per kWh raised the total."
-        : null;
+  // Only call out what makes the two bills harder to compare
+  const notes: string[] = [];
+  if (r.amountChange < 0 && !usedLessPerDay) {
+    notes.push("Daily use didn't go down, so the lower total isn't from using less electricity.");
+  } else if (r.amountChange > 0 && usedLessPerDay) {
+    notes.push("Daily use went down. The billing days or effective cost per kWh raised the total.");
+  }
+  if (before.provider.trim().toLowerCase() !== after.provider.trim().toLowerCase()) {
+    notes.push(
+      `The bills are from different providers (${before.provider} and ${after.provider}), so their charges may not compare directly.`,
+    );
+  }
+  const overlap = sharedDates(before, after);
+  if (overlap) {
+    notes.push(`The billing periods overlap (${overlap}), so some days are counted in both bills.`);
+  }
 
   const parts: BillChangePart[] = [
     {
@@ -163,6 +172,7 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
   ];
 
   const rows: { label: string; before: string; after: string }[] = [
+    { label: "Provider", before: before.provider, after: after.provider },
     { label: "Billing period", before: shortPeriod(before), after: shortPeriod(after) },
     { label: "Days", before: `${r.before.days}`, after: `${r.after.days}` },
     { label: "Electricity used", before: kwh(before.kwh), after: kwh(after.kwh) },
@@ -178,7 +188,7 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
         className="rounded-3xl border bg-card p-5 sm:p-7 space-y-5 print:p-4 print:space-y-3 print:break-inside-avoid"
       >
         <div className="space-y-2">
-          <h2 id="report-headline" className="text-2xl sm:text-3xl font-black tracking-tight">
+          <h2 id="report-headline" className="text-2xl sm:text-3xl font-black tracking-tight print:text-2xl">
             {headline}
           </h2>
           <dl className="grid gap-1 text-sm text-muted-foreground sm:grid-cols-2 sm:gap-4">
@@ -212,10 +222,12 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
           />
         </div>
 
-        {caution && (
-          <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-sm text-amber-900 dark:text-amber-200">
-            {caution}
-          </p>
+        {notes.length > 0 && (
+          <ul className="space-y-1 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-sm text-amber-900 dark:text-amber-200 print:py-1.5 print:text-xs">
+            {notes.map((note) => (
+              <li key={note}>{note}</li>
+            ))}
+          </ul>
         )}
       </section>
 
@@ -269,7 +281,7 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
   );
 }
 
-const cellClass = "px-4 sm:px-6 py-2.5 align-top print:px-3 print:py-1.5";
+const cellClass = "px-4 sm:px-6 py-2.5 align-top print:px-3 print:py-1";
 
 /** "Sep 2026" */
 const shortMonth = (month: string) =>
@@ -283,6 +295,17 @@ const shortPeriod = (bill: Bill) => {
   const end = formatBillDate(bill.billing_period_end);
   const sameYear = bill.billing_period_start.slice(0, 4) === bill.billing_period_end.slice(0, 4);
   return `${sameYear ? start.replace(/, \d{4}$/, "") : start} – ${end}`;
+};
+
+/**
+ * Dates both periods cover, or null. A shared meter-reading day (one bill ends
+ * the day the next starts) is normal and not reported.
+ */
+const sharedDates = (a: Bill, b: Bill) => {
+  const start = a.billing_period_start > b.billing_period_start ? a.billing_period_start : b.billing_period_start;
+  const end = a.billing_period_end < b.billing_period_end ? a.billing_period_end : b.billing_period_end;
+  if (start >= end) return null;
+  return shortPeriod({ ...a, billing_period_start: start, billing_period_end: end });
 };
 
 function PeriodLine({ label, bill }: Readonly<{ label: string; bill: Bill }>) {
