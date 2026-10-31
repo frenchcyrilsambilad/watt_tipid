@@ -138,9 +138,9 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
   // Only call out the cases where the bill total and daily use point different ways
   const caution =
     r.amountChange < 0 && !usedLessPerDay
-      ? "The lower total isn't an energy saving: you used the same or more electricity each day."
+      ? "Daily use didn't go down, so the lower total isn't from using less electricity."
       : r.amountChange > 0 && usedLessPerDay
-        ? "You did use less each day. The billing days or price raised the total."
+        ? "Daily use went down. The billing days or effective cost per kWh raised the total."
         : null;
 
   const parts: BillChangePart[] = [
@@ -153,10 +153,10 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
       label: "Daily use",
       detail: `${perDay(r.before.kwhPerDay)} → ${perDay(r.after.kwhPerDay)}`,
       value: r.displayEffects.dailyUse,
-      habit: true,
+      highlight: true,
     },
     {
-      label: "Price per kWh",
+      label: "Effective billed cost per kWh",
       detail: `${peso(r.before.rate)} → ${peso(r.after.rate)}`,
       value: r.displayEffects.rate,
     },
@@ -168,7 +168,7 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
     { label: "Electricity used", before: kwh(before.kwh), after: kwh(after.kwh) },
     { label: "Daily use", before: perDay(r.before.kwhPerDay), after: perDay(r.after.kwhPerDay) },
     { label: "Amount due", before: peso(before.amount_due_php), after: peso(after.amount_due_php) },
-    { label: "Price per kWh", before: peso(r.before.rate), after: peso(r.after.rate) },
+    { label: "Effective billed cost per kWh", before: peso(r.before.rate), after: peso(r.after.rate) },
   ];
 
   return (
@@ -197,7 +197,7 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
             tone="neutral"
             note={
               dayDiff === 0
-                ? "Same number of days, so the totals compare fairly."
+                ? "Both bills cover the same number of days."
                 : `The later bill covers ${Math.abs(dayDiff)} ${dayDiff < 0 ? "fewer" : "more"} ${Math.abs(dayDiff) === 1 ? "day" : "days"}.`
             }
           />
@@ -208,7 +208,7 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
             was={perDay(r.before.kwhPerDay)}
             change={dailyPercent === null ? null : dailySame ? "no change" : changeWords(dailyPercent)}
             tone={dailySame ? "neutral" : usedLessPerDay ? "good" : "bad"}
-            note="Fair to compare even when the billing days differ."
+            note="Average kWh per day over each billing period."
           />
         </div>
 
@@ -224,10 +224,10 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
           <div className="space-y-1">
             <h2 className="flex items-center gap-2 text-base font-bold">
               <Scale className="size-4" />
-              What changed the bill
+              Breakdown of the bill difference
             </h2>
             <p className="text-xs text-muted-foreground">
-              Bars to the left lowered the bill; bars to the right raised it. Only daily use (green or red) reflects your habits.
+              Calculated from the two bills, not proof of what caused the change. Bars to the left lower the difference; bars to the right raise it. Daily use can also change with weather and household activity.
             </p>
           </div>
           <BillChangeChart parts={parts} total={r.displayEffects.total} />
@@ -263,7 +263,7 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
       </Card>
 
       <p className="text-xs text-muted-foreground">
-        From the bills saved in My Bills. Price per kWh is the amount due ÷ kWh, including all charges.
+        From the bills saved in My Bills. Effective billed cost per kWh is the amount due ÷ kWh, so it includes every recorded charge and adjustment. It may differ from the utility&apos;s tariff rate.
       </p>
     </div>
   );

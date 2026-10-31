@@ -6,8 +6,8 @@ export interface BillChangePart {
   detail: string;
   /** Pesos this part added to (+) or took off (−) the bill */
   value: number;
-  /** Habit parts are coloured by direction; the rest stay neutral */
-  habit?: boolean;
+  /** Coloured by direction (daily use); the rest stay neutral */
+  highlight?: boolean;
 }
 
 const signedPeso = (value: number) =>
@@ -25,7 +25,7 @@ export function BillChangeChart({ parts, total }: Readonly<{ parts: BillChangePa
         ))}
       </ul>
       <div className="border-t pt-3 print:pt-1.5">
-        <ChartRow label="Bill change" detail="All three together" value={total} max={max} bold />
+        <ChartRow label="Bill difference" detail="Sum of the three parts" value={total} max={max} bold />
       </div>
     </div>
   );
@@ -36,14 +36,14 @@ function ChartRow({
   detail,
   value,
   max,
-  habit,
+  highlight,
   bold,
 }: Readonly<BillChangePart & { max: number; bold?: boolean }>) {
   const width = `${(Math.abs(value) / max) * 50}%`;
   const isZero = Math.abs(value) < 0.005;
   const color = bold
     ? "bg-foreground/70"
-    : habit
+    : highlight
       ? value < 0
         ? "bg-emerald-500"
         : "bg-rose-500"
