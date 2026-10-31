@@ -147,18 +147,18 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
     {
       label: "Billing days",
       detail: `${r.before.days} → ${r.after.days} days`,
-      value: r.periodEffect,
+      value: r.displayEffects.period,
     },
     {
       label: "Daily use",
       detail: `${perDay(r.before.kwhPerDay)} → ${perDay(r.after.kwhPerDay)}`,
-      value: r.dailyUseEffect,
+      value: r.displayEffects.dailyUse,
       habit: true,
     },
     {
       label: "Price per kWh",
       detail: `${peso(r.before.rate)} → ${peso(r.after.rate)}`,
-      value: r.rateEffect,
+      value: r.displayEffects.rate,
     },
   ];
 
@@ -230,7 +230,7 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
               Bars to the left lowered the bill; bars to the right raised it. Only daily use (green or red) reflects your habits.
             </p>
           </div>
-          <BillChangeChart parts={parts} total={r.amountChange} />
+          <BillChangeChart parts={parts} total={r.displayEffects.total} />
         </CardContent>
       </Card>
 

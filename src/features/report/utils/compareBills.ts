@@ -4,7 +4,7 @@ export interface BillSide {
   bill: Bill;
   days: number;
   kwhPerDay: number;
-  /** Peso per kWh actually paid (amount / kWh) */
+  /** Effective billed amount per kWh (amount due / kWh), not proof of payment or a marginal tariff. */
   rate: number;
 }
 
@@ -25,6 +25,8 @@ export interface BillComparisonResult {
    */
   periodEffect: number;
   dailyUseEffect: number;
+  /** Presentation-only cent values; all three displayed parts sum to the displayed total. */
+  displayEffects: { period: number; dailyUse: number; rate: number; total: number };
   /**
    * The peso change split in two (they add up to amountChange):
    * - usageEffect: from using more/less kWh, priced at the earlier rate
@@ -49,6 +51,23 @@ const side = (bill: Bill): BillSide => {
 const percent = (change: number, base: number) =>
   base > 0 ? (change / base) * 100 : null;
 
+/** Reconcile rounding for display without changing the full-precision decomposition. */
+function displayEffects(period: number, dailyUse: number, rate: number, total: number) {
+  const toCents = (value: number) => Math.sign(value) * Math.round(Math.abs(value) * 100 + 1e-8);
+  const raw = [period, dailyUse, rate];
+  const cents = raw.map(toCents);
+  const totalCents = toCents(total);
+  const correction = totalCents - cents.reduce((sum, value) => sum + value, 0);
+  if (correction) {
+    // Assign the rounding cent to the part furthest from its unrounded value in that direction.
+    const errors = raw.map((value, i) => value * 100 - cents[i]);
+    const index = errors.reduce((best, error, i) =>
+      correction > 0 ? (error > errors[best] ? i : best) : (error < errors[best] ? i : best), 0);
+    cents[index] += correction;
+  }
+  return { period: cents[0] / 100, dailyUse: cents[1] / 100, rate: cents[2] / 100, total: totalCents / 100 };
+}
+
 export function compareBills(beforeBill: Bill, afterBill: Bill): BillComparisonResult {
   const before = side(beforeBill);
   const after = side(afterBill);
@@ -57,6 +76,8 @@ export function compareBills(beforeBill: Bill, afterBill: Bill): BillComparisonR
   const usageEffect = kwhChange * before.rate;
   const kwhPerDayChange = after.kwhPerDay - before.kwhPerDay;
   const periodEffect = (after.days - before.days) * before.kwhPerDay * before.rate;
+  const dailyUseEffect = usageEffect - periodEffect;
+  const rateEffect = amountChange - usageEffect;
 
   return {
     before,
@@ -68,9 +89,10 @@ export function compareBills(beforeBill: Bill, afterBill: Bill): BillComparisonR
     kwhPerDayChange,
     kwhPerDayChangePercent: percent(kwhPerDayChange, before.kwhPerDay),
     periodEffect,
-    dailyUseEffect: usageEffect - periodEffect,
+    dailyUseEffect,
+    displayEffects: displayEffects(periodEffect, dailyUseEffect, rateEffect, amountChange),
     usageEffect,
-    rateEffect: amountChange - usageEffect,
+    rateEffect,
   };
 }
 
