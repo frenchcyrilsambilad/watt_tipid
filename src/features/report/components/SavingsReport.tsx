@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
+  AlertTriangle,
   ArrowRight,
   ChevronDown,
   Minus,
@@ -19,7 +20,6 @@ import { useAuth } from "@/features/authentication";
 import {
   Bill,
   billDays,
-  changeWords,
   formatBillDate,
   formatBillMonth,
   peso,
@@ -68,9 +68,9 @@ export function SavingsReport() {
 
   return (
     <div className="space-y-5 print:space-y-3">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-border/40 pb-4 print:pb-2">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 print:border-b print:pb-2">
         <div className="space-y-1">
-          <h1 className="text-3xl font-extrabold tracking-tight print:text-2xl">Savings Report</h1>
+          <h1 className="text-[1.75rem] font-extrabold tracking-[-0.02em] sm:text-[2rem] print:text-2xl">Savings Report</h1>
           <p className="text-sm text-muted-foreground print:hidden">
             Compare two saved bills.
           </p>
@@ -85,14 +85,14 @@ export function SavingsReport() {
           variant="outline"
           onClick={() => window.print()}
           disabled={!isOrderValid}
-          className="gap-2 rounded-xl self-start sm:self-auto print:hidden"
+          className="gap-2 rounded-xl bg-card shadow-sm self-start sm:self-auto print:hidden"
         >
           <Printer className="size-4" />
           Print or save as PDF
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl print:hidden">
+      <div className="grid grid-cols-1 gap-3 rounded-[18px] bg-card p-3.5 shadow-[0_1px_2px_rgba(16,40,28,0.04),0_8px_24px_rgba(16,40,28,0.06)] sm:grid-cols-2 dark:border print:hidden">
         <FormSelect
           id="report-before"
           label="Earlier bill"
@@ -130,6 +130,7 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
   const usedLessPerDay = !dailySame && r.kwhPerDayChange < 0;
   const billSame = Math.abs(r.amountChange) < 0.005;
   const billWord = r.amountChange < 0 ? "decrease" : "increase";
+  const months = monthTags(before.billing_month, after.billing_month);
 
   // Only the warnings that make the two bills harder to compare
   const notes: string[] = [];
@@ -149,19 +150,25 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
   const parts: BillChangePart[] = [
     {
       label: "Billing days",
-      detail: `${r.before.days} → ${r.after.days} days`,
+      before: `${r.before.days} days`,
+      after: `${r.after.days} days`,
       value: r.displayEffects.period,
+      tone: "neutral",
     },
     {
       label: "Daily use",
-      detail: `${r.before.kwhPerDay.toFixed(1)} → ${perDay(r.after.kwhPerDay)}`,
+      before: r.before.kwhPerDay.toFixed(1),
+      after: perDay(r.after.kwhPerDay),
       value: r.displayEffects.dailyUse,
-      highlight: true,
+      // Coloured by how daily use moved, not by its effect on the bill
+      tone: dailySame ? "neutral" : usedLessPerDay ? "down" : "up",
     },
     {
       label: "Effective cost per kWh",
-      detail: `${peso(r.before.rate)} → ${peso(r.after.rate)}`,
+      before: peso(r.before.rate),
+      after: peso(r.after.rate),
       value: r.displayEffects.rate,
+      tone: "neutral",
     },
   ];
 
@@ -178,67 +185,106 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
 
   return (
     <div className="space-y-5 print:space-y-3">
-      <section aria-labelledby="report-headline" className="space-y-3 print:break-inside-avoid">
-        <h2 id="report-headline" className="sr-only">Result</h2>
-        <div className="grid gap-3 sm:grid-cols-2 sm:gap-6">
-          <Fact
-            icon={Receipt}
-            tone="neutral"
-            title={billSame ? "Bill unchanged" : `Bill ${billWord}d ${peso(Math.abs(r.amountChange))}`}
-            detail={`${peso(before.amount_due_php)} → ${peso(after.amount_due_php)}${r.amountChangePercent === null || billSame ? "" : ` · ${changeWords(r.amountChangePercent)}`}`}
-          />
-          <Fact
-            icon={dailySame ? Minus : usedLessPerDay ? TrendingDown : TrendingUp}
-            tone={dailySame ? "neutral" : usedLessPerDay ? "good" : "bad"}
-            title={
-              dailyPercent === null
-                ? `Daily use ${perDay(r.after.kwhPerDay)}`
-                : dailySame
-                  ? "Daily use unchanged"
-                  : `Daily use ${usedLessPerDay ? "decreased" : "increased"} ${Math.abs(dailyPercent).toFixed(1)}%`
-            }
-            detail={`${r.before.kwhPerDay.toFixed(1)} → ${perDay(r.after.kwhPerDay)}`}
-          />
+      {/* Forest-green summary; printed white with a green outline to save ink */}
+      <section
+        aria-labelledby="report-headline"
+        className="grid gap-y-5 rounded-3xl bg-[radial-gradient(120%_140%_at_100%_0%,#164a38_0%,#0f3b2c_55%)] p-6 text-white shadow-[0_12px_32px_rgba(15,59,44,0.22)] sm:grid-cols-[1.35fr_1fr] sm:p-8 print:break-inside-avoid print:border-2 print:border-[#0f3b2c] print:bg-none print:p-5 print:text-[#13231b] print:shadow-none"
+      >
+        <div>
+          <p className={eyebrow}>Bill difference</p>
+          <h2 id="report-headline" className="mt-2 text-[2.75rem] font-extrabold leading-none tracking-[-0.035em] tabular-nums sm:text-6xl print:text-5xl">
+            <span className="sr-only">{billSame ? "Bill unchanged: " : `Bill ${billWord}d by `}</span>
+            {billSame ? peso(0) : `${r.amountChange < 0 ? "−" : "+"}${peso(Math.abs(r.amountChange))}`}
+          </h2>
+          <p className="mt-3 text-[15px] text-white/80 tabular-nums print:text-[#13231b]/80">
+            {billSame || r.amountChangePercent === null
+              ? `Your bill ${billSame ? "stayed the same" : `${billWord}d`}`
+              : `Your bill ${billWord}d ${Math.abs(r.amountChangePercent).toFixed(1)}%`}
+            <br />
+            <strong className="font-semibold text-white print:text-[#13231b]">{peso(before.amount_due_php)}</strong>
+            {" → "}
+            <strong className="font-semibold text-white print:text-[#13231b]">{peso(after.amount_due_php)}</strong>
+          </p>
         </div>
-        <dl className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
-          <PeriodLine month={beforeMonth} bill={before} />
-          <PeriodLine month={afterMonth} bill={after} />
+
+        <div className="flex flex-col justify-center border-t border-white/15 pt-5 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-8 print:border-[#0f3b2c]/20">
+          <p className={eyebrow}>Daily electricity use</p>
+          <p className="mt-2 flex flex-wrap items-center gap-3 text-[2rem] font-extrabold tracking-[-0.03em] tabular-nums sm:text-4xl print:text-3xl">
+            {dailyPercent === null
+              ? perDay(r.after.kwhPerDay)
+              : dailySame
+                ? "0.0%"
+                : `${usedLessPerDay ? "−" : "+"}${Math.abs(dailyPercent).toFixed(1)}%`}
+            <DirectionPill tone={dailySame ? "neutral" : usedLessPerDay ? "down" : "up"} />
+          </p>
+          <p className="mt-1 text-[15px] text-white/85 tabular-nums print:text-[#13231b]/85">
+            {r.before.kwhPerDay.toFixed(1)} → {perDay(r.after.kwhPerDay)}
+          </p>
+          <p className="mt-1.5 text-xs text-white/60 print:text-[#13231b]/65">
+            Average per day, so bills of different lengths compare more fairly.
+          </p>
+        </div>
+
+        <dl className="flex flex-col gap-2 border-t border-white/15 pt-4 sm:col-span-2 sm:flex-row sm:items-center sm:gap-3 print:border-[#0f3b2c]/20 print:pt-3">
+          <PeriodChip label="Earlier" month={beforeMonth} bill={before} />
+          <ArrowRight aria-hidden className="hidden size-4 text-[#8fe3bf] sm:block print:text-[#0f3b2c]" />
+          <PeriodChip label="Later" month={afterMonth} bill={after} />
         </dl>
-        {notes.length > 0 && (
-          <ul className="list-disc space-y-1 rounded-xl border border-amber-500/30 bg-amber-500/10 py-2 pl-8 pr-4 text-sm text-amber-900 marker:text-amber-600 dark:text-amber-200 print:py-1.5 print:text-xs">
+      </section>
+
+      {notes.length > 0 && (
+        <section aria-label="Before you compare" className="flex gap-2.5 px-1 text-[13.5px] leading-snug text-amber-900/90 dark:text-amber-200 print:text-xs">
+          <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-amber-600" />
+          <ul className="space-y-0.5">
             {notes.map((note) => (
-              <li key={note}>{note}</li>
+              <li key={note} className="before:mr-1.5 before:font-extrabold before:text-amber-600 before:content-['·']">
+                {note}
+              </li>
             ))}
           </ul>
-        )}
-      </section>
+        </section>
+      )}
 
       <section
         aria-labelledby="report-breakdown"
-        className="rounded-2xl border bg-card p-4 sm:p-6 space-y-4 print:p-3 print:space-y-2 print:break-inside-avoid"
+        className={cn(panel, "space-y-3 p-5 sm:p-7 print:space-y-1 print:p-4")}
       >
-        <div className="space-y-0.5">
-          <h2 id="report-breakdown" className="text-lg font-bold">
+        <div>
+          <h2 id="report-breakdown" className="text-xl font-bold tracking-tight sm:text-[21px]">
             {billSame ? "How the bill breaks down" : `How the ${peso(Math.abs(r.amountChange))} ${billWord} breaks down`}
           </h2>
-          <p className="text-sm text-muted-foreground">Calculated split, not proof of cause.</p>
+          <p className="mt-0.5 text-sm text-muted-foreground">Calculated split, not proof of cause.</p>
         </div>
-        <BillChangeChart parts={parts} total={r.displayEffects.total} />
+        <BillChangeChart
+          parts={parts}
+          total={{
+            label: "Bill change",
+            before: peso(before.amount_due_php),
+            after: peso(after.amount_due_php),
+            value: r.displayEffects.total,
+          }}
+          months={months}
+        />
       </section>
 
-      <section className="rounded-2xl border print:border-0 print:break-inside-avoid">
+      <section className={cn(panel, "print:border-0")}>
         <button
           type="button"
           aria-expanded={showDetails}
           aria-controls="report-details"
           onClick={() => setShowDetails((open) => !open)}
-          className="flex w-full items-center justify-between gap-2 rounded-2xl px-4 py-3 text-sm font-semibold hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-6 print:hidden"
+          className="flex w-full items-center justify-between gap-2 rounded-[20px] px-5 py-4 text-left text-[15px] font-semibold hover:bg-muted/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-7 print:hidden"
         >
-          {showDetails ? "Hide comparison details" : "View comparison details"}
-          <ChevronDown className={cn("size-4 transition-transform", showDetails && "rotate-180")} />
+          <span>
+            {showDetails ? "Hide comparison details" : "View comparison details"}
+            <span className="ml-2 hidden text-[13px] font-normal text-muted-foreground sm:inline">
+              Bill table and how this is calculated
+            </span>
+          </span>
+          <ChevronDown className={cn("size-4 shrink-0 transition-transform", showDetails && "rotate-180")} />
         </button>
         <div id="report-details" className={cn("border-t print:border-0", !showDetails && "hidden print:block")}>
-          <h2 className="hidden print:block text-base font-bold pb-1">Comparison details</h2>
+          <h2 className="hidden pb-1 text-base font-bold print:block">Comparison details</h2>
           <table className="w-full text-sm">
             <caption className="sr-only">Details of the earlier and later bill</caption>
             <thead>
@@ -258,9 +304,9 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
               ))}
             </tbody>
           </table>
-          <div className="border-t px-4 sm:px-6 py-3 space-y-1 text-xs text-muted-foreground print:px-0 print:py-1.5">
+          <div className="space-y-1 border-t px-5 py-3 text-xs text-muted-foreground sm:px-7 print:px-0 print:py-1.5">
             <h3 className="font-semibold text-foreground">How this is calculated</h3>
-            <ul className="list-disc pl-4 space-y-0.5">
+            <ul className="list-disc space-y-0.5 pl-4">
               <li>Daily use is kWh ÷ billing days. Weather, household activity and appliances can also change it.</li>
               <li>
                 Effective billed cost per kWh is the amount due ÷ kWh, so it includes every recorded charge and
@@ -280,11 +326,24 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
   );
 }
 
-const cellClass = "px-4 sm:px-6 py-2.5 align-top print:px-0 print:pr-3 print:py-1";
+const panel =
+  "rounded-[20px] bg-card shadow-[0_1px_2px_rgba(16,40,28,0.04),0_8px_24px_rgba(16,40,28,0.06)] dark:border print:break-inside-avoid print:border print:shadow-none";
+
+const eyebrow = "text-xs font-semibold uppercase tracking-[0.08em] text-[#8fe3bf] print:text-[#0f3b2c]";
+
+const cellClass = "px-4 sm:px-7 py-2.5 align-top print:px-0 print:pr-3 print:py-1";
 
 /** "Sep 2026" */
 const shortMonth = (month: string) =>
   new Date(`${month}-01T00:00:00`).toLocaleDateString("en-PH", { month: "short", year: "numeric" });
+
+/** "Aug" and "Sep", adding the year when both bills share a month name */
+const monthTags = (before: string, after: string): [string, string] => {
+  const tag = (month: string, withYear: boolean) =>
+    new Date(`${month}-01T00:00:00`).toLocaleDateString("en-PH", withYear ? { month: "short", year: "2-digit" } : { month: "short" });
+  const withYear = before.slice(5) === after.slice(5);
+  return [tag(before, withYear), tag(after, withYear)];
+};
 
 const perDay = (value: number) => `${value.toFixed(1)} kWh/day`;
 
@@ -307,40 +366,34 @@ const sharedDates = (a: Bill, b: Bill) => {
   return shortPeriod({ ...a, billing_period_start: start, billing_period_end: end });
 };
 
-function PeriodLine({ month, bill }: Readonly<{ month: string; bill: Bill }>) {
+function PeriodChip({ label, month, bill }: Readonly<{ label: string; month: string; bill: Bill }>) {
   return (
-    <div className="flex gap-1.5">
-      <dt className="font-semibold text-foreground">{month}</dt>
-      <dd>
+    <div className="rounded-xl bg-white/[0.07] px-3 py-2 text-[13px] text-white/85 print:bg-transparent print:px-0 print:py-0 print:text-[#13231b]/80">
+      <dt className="inline">
+        <span className="mr-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#8fe3bf] print:text-[#0f3b2c]">{label}</span>
+        <span className="mr-1.5 whitespace-nowrap font-semibold text-white print:text-[#13231b]">{month}</span>
+      </dt>
+      <dd className="block whitespace-nowrap sm:inline print:block">
         {shortPeriod(bill)} · {billDays(bill)} days
       </dd>
     </div>
   );
 }
 
-function Fact({
-  icon: Icon,
-  tone,
-  title,
-  detail,
-}: Readonly<{ icon: typeof Receipt; tone: "good" | "bad" | "neutral"; title: string; detail: string }>) {
+function DirectionPill({ tone }: Readonly<{ tone: "up" | "down" | "neutral" }>) {
+  const Icon = tone === "up" ? TrendingUp : tone === "down" ? TrendingDown : Minus;
   return (
-    <div className="flex items-start gap-3">
-      <span
-        className={cn(
-          "mt-1 flex size-9 shrink-0 items-center justify-center rounded-xl [print-color-adjust:exact]",
-          tone === "good" && "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-          tone === "bad" && "bg-rose-500/15 text-rose-700 dark:text-rose-300",
-          tone === "neutral" && "bg-muted text-foreground",
-        )}
-      >
-        <Icon className="size-5" />
-      </span>
-      <div>
-        <p className="text-2xl sm:text-[1.7rem] font-black leading-tight tracking-tight print:text-xl">{title}</p>
-        <p className="text-sm text-muted-foreground tabular-nums">{detail}</p>
-      </div>
-    </div>
+    <span
+      className={cn(
+        "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold tracking-normal [print-color-adjust:exact]",
+        tone === "up" && "bg-[#ff8c7a]/20 text-[#ffb3a7] print:bg-rose-100 print:text-rose-800",
+        tone === "down" && "bg-[#8fe3bf]/15 text-[#8fe3bf] print:bg-emerald-100 print:text-emerald-800",
+        tone === "neutral" && "bg-white/10 text-white/80 print:bg-muted print:text-foreground",
+      )}
+    >
+      <Icon aria-hidden className="size-3.5" />
+      {tone === "up" ? "Increased" : tone === "down" ? "Decreased" : "No change"}
+    </span>
   );
 }
 
