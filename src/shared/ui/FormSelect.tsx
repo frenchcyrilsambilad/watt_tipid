@@ -45,7 +45,7 @@ export const FormSelect: FC<FormSelectProps> = ({
           value={value}
           disabled={disabled || isLoading}
           className={cn(
-            "h-10 w-full rounded-md border border-primary/20 bg-muted px-3 py-2 text-sm outline-none transition-colors",
+            "h-10 w-full rounded-md border border-primary/20 bg-muted px-3 py-2 text-base sm:text-sm outline-none transition-colors",
             "focus-visible:border-sidebar-primary focus-visible:ring-1 focus-visible:ring-sidebar-primary",
             "disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50",
             "appearance-none cursor-pointer pr-9",
