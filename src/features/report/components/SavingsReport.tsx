@@ -1,10 +1,9 @@
 "use client";
 
-import { ReactNode, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
-  CalendarDays,
   Printer,
   Receipt,
   Scale,
@@ -20,17 +19,16 @@ import { ErrorScreen } from "@/shared/ui/ErrorScreen";
 import { useAuth } from "@/features/authentication";
 import {
   Bill,
+  billDays,
+  changeWords,
   formatBillDate,
   formatBillMonth,
-  formatBillPeriod,
-  changeWords,
   peso,
-  pesoEffect,
-  pricePerKwh,
   useBills,
 } from "@/features/bills";
 import { cn } from "@/lib/utils";
 import { compareBills, sortByMonth } from "../utils/compareBills";
+import { BillChangeChart, BillChangePart } from "./BillChangeChart";
 
 const kwh = (value: number) =>
   `${value.toLocaleString("en-PH", { maximumFractionDigits: 1 })} kWh`;
@@ -66,7 +64,7 @@ export function SavingsReport() {
   const isOrderValid = before.billing_month < after.billing_month;
   const options = sorted.map((b) => ({
     value: b.id,
-    label: `${formatBillMonth(b.billing_month)} · ${peso(b.amount_due_php)}`,
+    label: `${formatBillMonth(b.billing_month)} · ${billDays(b)} days · ${peso(b.amount_due_php)}`,
   }));
 
   return (
@@ -74,8 +72,8 @@ export function SavingsReport() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-border/40 pb-6 print:pb-2">
         <div className="space-y-1">
           <h1 className="text-3xl font-extrabold tracking-tight print:text-2xl">Savings Report</h1>
-          <p className="text-sm text-muted-foreground">
-            Compare two of your saved bills to see what changed and why.
+          <p className="text-sm text-muted-foreground print:hidden">
+            Compare two saved bills.
           </p>
           <p className="hidden print:block text-sm">
             {user ? `${user.first_name} ${user.last_name} · ` : ""}
@@ -125,258 +123,243 @@ export function SavingsReport() {
 
 function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) {
   const r = compareBills(before, after);
-  const beforeMonth = formatBillMonth(before.billing_month);
-  const afterMonth = formatBillMonth(after.billing_month);
-  const saved = r.amountChange < 0;
-  const usedLess = r.kwhChange < 0;
+  const beforeMonth = shortMonth(before.billing_month);
+  const afterMonth = shortMonth(after.billing_month);
+  const dayDiff = r.after.days - r.before.days;
+  const dailyPercent = r.kwhPerDayChangePercent;
+  const dailySame = dailyPercent === null || Math.abs(dailyPercent) < 0.05;
+  const usedLessPerDay = !dailySame && r.kwhPerDayChange < 0;
 
-  const headline = saved
-    ? `You saved ${peso(-r.amountChange)}`
-    : r.amountChange > 0
-      ? `Your bill went up ${peso(r.amountChange)}`
-      : "Your bill stayed the same";
+  const headline =
+    Math.abs(r.amountChange) < 0.005
+      ? "Your bill stayed the same"
+      : `Your bill was ${peso(Math.abs(r.amountChange))} ${r.amountChange < 0 ? "lower" : "higher"}`;
 
-  const reasons: ReactNode[] = [];
-  if (r.before.days !== r.after.days) {
-    reasons.push(
-      <>
-        Your {afterMonth} bill covers <strong>{r.after.days} days</strong> and{" "}
-        {beforeMonth} covers <strong>{r.before.days} days</strong>. A longer
-        period means more kWh even with the same habits, so compare per day:
-        you used <strong>{r.before.kwhPerDay.toFixed(1)}</strong> →{" "}
-        <strong>{r.after.kwhPerDay.toFixed(1)} kWh a day</strong>.
-      </>,
-    );
-  } else {
-    reasons.push(
-      <>
-        Both bills cover {r.after.days} days, so the totals compare fairly (
-        {r.before.kwhPerDay.toFixed(1)} → {r.after.kwhPerDay.toFixed(1)} kWh a
-        day).
-      </>,
+  // Only call out what makes the two bills harder to compare
+  const notes: string[] = [];
+  if (r.amountChange < 0 && !usedLessPerDay) {
+    notes.push("Daily use didn't go down, so the lower total isn't from using less electricity.");
+  } else if (r.amountChange > 0 && usedLessPerDay) {
+    notes.push("Daily use went down. The billing days or effective cost per kWh raised the total.");
+  }
+  if (before.provider.trim().toLowerCase() !== after.provider.trim().toLowerCase()) {
+    notes.push(
+      `The bills are from different providers (${before.provider} and ${after.provider}), so their charges may not compare directly.`,
     );
   }
-  if (Math.abs(r.after.rate - r.before.rate) >= 0.01) {
-    reasons.push(
-      <>
-        The price per kWh (all charges) went {r.after.rate > r.before.rate ? "up" : "down"}{" "}
-        from <strong>{pricePerKwh(r.before.rate)}</strong> to{" "}
-        <strong>{pricePerKwh(r.after.rate)}</strong>. The{" "}
-        {r.after.rate > r.before.rate ? "higher" : "lower"} price{" "}
-        <strong>{pesoEffect(-r.rateEffect)}</strong>, and using{" "}
-        {usedLess ? "less" : "more"} electricity{" "}
-        <strong>{pesoEffect(-r.usageEffect)}</strong>.
-      </>,
-    );
-    if (usedLess && !saved) {
-      reasons.push(
-        <>
-          You did use less electricity. The higher price per kWh is why the
-          bill still went up.
-        </>,
-      );
-    }
-  } else {
-    reasons.push(
-      <>
-        The price per kWh (all charges) stayed about the same (
-        {pricePerKwh(r.after.rate)}), so the change comes from how much
-        electricity you used.
-      </>,
-    );
+  const overlap = sharedDates(before, after);
+  if (overlap) {
+    notes.push(`The billing periods overlap (${overlap}), so some days are counted in both bills.`);
   }
 
-  const rows: { label: string; before: string; after: string; change: string }[] = [
+  const parts: BillChangePart[] = [
     {
-      label: "Billing period",
-      before: formatBillPeriod(before),
-      after: formatBillPeriod(after),
-      change:
-        r.after.days === r.before.days
-          ? "Same length"
-          : `${Math.abs(r.after.days - r.before.days)} ${Math.abs(r.after.days - r.before.days) === 1 ? "day" : "days"} ${r.after.days > r.before.days ? "longer" : "shorter"}`,
+      label: "Billing days",
+      detail: `${r.before.days} → ${r.after.days} days`,
+      value: r.displayEffects.period,
     },
     {
-      label: "Electricity used",
-      before: kwh(before.kwh),
-      after: kwh(after.kwh),
-      change:
-        r.kwhChange === 0
-          ? "No change"
-          : `${kwh(Math.abs(r.kwhChange))} ${r.kwhChange < 0 ? "less" : "more"}${r.kwhChangePercent === null ? "" : ` (${changeWords(r.kwhChangePercent)})`}`,
+      label: "Daily use",
+      detail: `${perDay(r.before.kwhPerDay)} → ${perDay(r.after.kwhPerDay)}`,
+      value: r.displayEffects.dailyUse,
+      highlight: true,
     },
     {
-      label: "Used per day",
-      before: `${r.before.kwhPerDay.toFixed(1)} kWh`,
-      after: `${r.after.kwhPerDay.toFixed(1)} kWh`,
-      change:
-        Math.abs(r.kwhPerDayChange) < 0.05
-          ? "No change"
-          : `${Math.abs(r.kwhPerDayChange).toFixed(1)} kWh a day ${r.kwhPerDayChange < 0 ? "less" : "more"}`,
+      label: "Effective billed cost per kWh",
+      detail: `${peso(r.before.rate)} → ${peso(r.after.rate)}`,
+      value: r.displayEffects.rate,
     },
-    {
-      label: "Amount due",
-      before: peso(before.amount_due_php),
-      after: peso(after.amount_due_php),
-      change:
-        r.amountChange === 0
-          ? "No change"
-          : `${peso(Math.abs(r.amountChange))} ${r.amountChange < 0 ? "less" : "more"}${r.amountChangePercent === null ? "" : ` (${changeWords(r.amountChangePercent)})`}`,
-    },
-    {
-      label: "Price per kWh (all charges)",
-      before: pricePerKwh(r.before.rate),
-      after: pricePerKwh(r.after.rate),
-      change:
-        Math.abs(r.after.rate - r.before.rate) < 0.005
-          ? "No change"
-          : `${r.after.rate > r.before.rate ? "up" : "down"} ${peso(Math.abs(r.after.rate - r.before.rate))}`,
-    },
-    {
-      label: "Due date",
-      before: formatBillDate(before.due_date),
-      after: formatBillDate(after.due_date),
-      change: "",
-    },
+  ];
+
+  // Names and dates may wrap on phones; numbers stay on one line
+  const rows: { label: string; before: string; after: string; wrap?: boolean }[] = [
+    { label: "Provider", before: before.provider, after: after.provider, wrap: true },
+    { label: "Billing period", before: shortPeriod(before), after: shortPeriod(after), wrap: true },
+    { label: "Days", before: `${r.before.days}`, after: `${r.after.days}` },
+    { label: "Electricity used", before: kwh(before.kwh), after: kwh(after.kwh) },
+    { label: "Daily use", before: perDay(r.before.kwhPerDay), after: perDay(r.after.kwhPerDay) },
+    { label: "Amount due", before: peso(before.amount_due_php), after: peso(after.amount_due_php) },
+    { label: "Effective billed cost per kWh", before: peso(r.before.rate), after: peso(r.after.rate) },
   ];
 
   return (
     <div className="space-y-6 print:space-y-3">
       <section
         aria-labelledby="report-headline"
-        className={cn(
-          "rounded-3xl p-6 sm:p-8 border print:p-4 print:break-inside-avoid",
-          saved
-            ? "bg-emerald-500/10 border-emerald-500/30"
-            : "bg-rose-500/5 border-rose-500/25",
-        )}
+        className="rounded-3xl border bg-card p-5 sm:p-7 space-y-5 print:p-4 print:space-y-3 print:break-inside-avoid"
       >
-        <p className="text-sm font-semibold text-muted-foreground">
-          {beforeMonth} → {afterMonth}
-        </p>
-        <h2 id="report-headline" className="text-2xl sm:text-3xl font-black tracking-tight mt-1">
-          {headline}
-        </h2>
-        <p className="text-sm sm:text-base text-muted-foreground mt-1">
-          {r.kwhChange === 0
-            ? `You used the same amount of electricity as in ${beforeMonth}.`
-            : `You used ${kwh(Math.abs(r.kwhChange))} ${usedLess ? "less" : "more"}${r.kwhChangePercent === null ? "" : ` (${changeWords(r.kwhChangePercent)})`} than in ${beforeMonth}.`}
-        </p>
+        <div className="space-y-2">
+          <h2 id="report-headline" className="text-2xl sm:text-3xl font-black tracking-tight print:text-2xl">
+            {headline}
+          </h2>
+          <dl className="grid gap-1 text-sm text-muted-foreground sm:grid-cols-2 sm:gap-4">
+            <PeriodLine label={`Earlier · ${beforeMonth}`} bill={before} />
+            <PeriodLine label={`Later · ${afterMonth}`} bill={after} />
+          </dl>
+        </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-5 print:mt-3">
-          <Stat
-            icon={usedLess ? TrendingDown : TrendingUp}
-            label="Reduction in kWh"
-            value={usedLess ? kwh(-r.kwhChange) : "None"}
-            note={usedLess ? undefined : `Used ${kwh(r.kwhChange)} more`}
-            good={usedLess}
-          />
-          <Stat
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <Tile
             icon={Receipt}
-            label="Total savings"
-            value={saved ? peso(-r.amountChange) : peso(0)}
-            note={saved ? undefined : r.amountChange > 0 ? `Paid ${peso(r.amountChange)} more` : undefined}
-            good={saved}
+            label="Bill total"
+            value={peso(after.amount_due_php)}
+            was={peso(before.amount_due_php)}
+            change={r.amountChangePercent === null ? null : changeWords(r.amountChangePercent)}
+            tone="neutral"
+            note={
+              dayDiff === 0
+                ? "Both bills cover the same number of days."
+                : `The later bill covers ${Math.abs(dayDiff)} ${dayDiff < 0 ? "fewer" : "more"} ${Math.abs(dayDiff) === 1 ? "day" : "days"}.`
+            }
           />
-          <Stat
-            icon={CalendarDays}
-            label="Used per day"
-            value={`${r.after.kwhPerDay.toFixed(1)} kWh`}
-            note={`Was ${r.before.kwhPerDay.toFixed(1)} kWh`}
-            good={r.kwhPerDayChange < 0}
+          <Tile
+            icon={usedLessPerDay ? TrendingDown : TrendingUp}
+            label="Daily electricity use"
+            value={perDay(r.after.kwhPerDay)}
+            was={perDay(r.before.kwhPerDay)}
+            change={dailyPercent === null ? null : dailySame ? "no change" : changeWords(dailyPercent)}
+            tone={dailySame ? "neutral" : usedLessPerDay ? "good" : "bad"}
+            note="Average kWh per day over each billing period."
           />
         </div>
-      </section>
 
-      <Card className="rounded-2xl shadow-sm print:py-0 print:break-inside-avoid">
-        <CardContent className="p-5 sm:p-6 space-y-3 print:p-3 print:space-y-1.5">
-          <h2 className="flex items-center gap-2 text-base font-bold">
-            <Scale className="size-4" />
-            Why it changed
-          </h2>
-          <ul className="space-y-2 text-sm leading-relaxed list-disc pl-5">
-            {reasons.map((reason, i) => (
-              <li key={i}>{reason}</li>
+        {notes.length > 0 && (
+          <ul className="list-disc space-y-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 py-2.5 pl-8 pr-4 text-sm text-amber-900 marker:text-amber-600 dark:text-amber-200 print:space-y-0.5 print:py-1.5 print:text-xs">
+            {notes.map((note) => (
+              <li key={note}>{note}</li>
             ))}
           </ul>
+        )}
+      </section>
+
+      <Card className="rounded-2xl shadow-sm py-0 print:break-inside-avoid">
+        <CardContent className="p-5 sm:p-6 space-y-4 print:p-3 print:space-y-2">
+          <div className="space-y-1">
+            <h2 className="flex items-center gap-2 text-base font-bold">
+              <Scale className="size-4" />
+              Breakdown of the bill difference
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Calculated from the two bills, not proof of what caused the change. Bars to the left lower the difference; bars to the right raise it. Daily use can also change with weather and household activity.
+            </p>
+          </div>
+          <BillChangeChart parts={parts} total={r.displayEffects.total} />
         </CardContent>
       </Card>
 
-      <Card className="rounded-2xl shadow-sm overflow-hidden print:py-0 print:gap-0 print:break-inside-avoid">
+      <Card className="rounded-2xl shadow-sm overflow-hidden py-0 gap-0 print:break-inside-avoid">
         <CardContent className="p-0">
-          <h2 className="flex items-center gap-2 text-base font-bold px-5 sm:px-6 pt-5">
+          <h2 className="flex items-center gap-2 text-base font-bold px-5 sm:px-6 pt-5 print:px-3 print:pt-3">
             <Zap className="size-4" />
-            Side by side
+            The two bills
           </h2>
-          {/* Table on wider screens, stacked rows on phones */}
-          <table className="hidden md:table w-full text-sm mt-3">
+          <table className="w-full text-sm mt-2">
+            <caption className="sr-only">Details of the earlier and later bill</caption>
             <thead>
               <tr className="border-b text-left text-muted-foreground">
-                <th scope="col" className="px-6 py-3 print:px-3 print:py-1.5 font-semibold"><span className="sr-only">Detail</span></th>
-                <th scope="col" className="px-6 py-3 print:px-3 print:py-1.5 font-semibold">{beforeMonth}</th>
-                <th scope="col" className="px-6 py-3 print:px-3 print:py-1.5 font-semibold">{afterMonth}</th>
-                <th scope="col" className="px-6 py-3 print:px-3 print:py-1.5 font-semibold">Change</th>
+                <th scope="col" className={cellClass}><span className="sr-only">Detail</span></th>
+                <th scope="col" className={cn(cellClass, "font-semibold")}>{beforeMonth}</th>
+                <th scope="col" className={cn(cellClass, "font-semibold")}>{afterMonth}</th>
               </tr>
             </thead>
             <tbody className="divide-y">
               {rows.map((row) => (
                 <tr key={row.label}>
-                  <th scope="row" className="px-6 py-3 print:px-3 print:py-1.5 text-left font-semibold">{row.label}</th>
-                  <td className="px-6 py-3 print:px-3 print:py-1.5">{row.before}</td>
-                  <td className="px-6 py-3 print:px-3 print:py-1.5">{row.after}</td>
-                  <td className="px-6 py-3 print:px-3 print:py-1.5 font-semibold">{row.change}</td>
+                  <th scope="row" className={cn(cellClass, "text-left font-semibold sm:whitespace-nowrap")}>{row.label}</th>
+                  <td className={cn(cellClass, "tabular-nums", !row.wrap && "whitespace-nowrap")}>{row.before}</td>
+                  <td className={cn(cellClass, "tabular-nums", !row.wrap && "whitespace-nowrap")}>{row.after}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <dl className="md:hidden divide-y mt-3">
-            {rows.map((row) => (
-              <div key={row.label} className="px-5 py-3 space-y-1">
-                <dt className="text-sm font-semibold">{row.label}</dt>
-                <dd className="text-sm text-muted-foreground">
-                  {beforeMonth}: <span className="text-foreground">{row.before}</span>
-                </dd>
-                <dd className="text-sm text-muted-foreground">
-                  {afterMonth}: <span className="text-foreground">{row.after}</span>
-                </dd>
-                {row.change && (
-                  <dd className="text-sm font-semibold">Change: {row.change}</dd>
-                )}
-              </div>
-            ))}
-          </dl>
+          {/* Inside the card so print never leaves it alone on a page */}
+          <p className="border-t px-4 sm:px-6 py-3 text-xs text-muted-foreground print:px-3 print:py-1.5">
+            From the bills saved in My Bills. Effective billed cost per kWh is the amount due ÷ kWh, so it includes every recorded charge and adjustment. It may differ from the utility&apos;s tariff rate.
+          </p>
         </CardContent>
       </Card>
-
-      <p className="text-xs text-muted-foreground">
-        Based on the bills you saved in My Bills. Amounts are what each bill
-        says you owe; the price per kWh is the amount divided by the kWh.
-      </p>
     </div>
   );
 }
 
-function Stat({
+const cellClass = "px-4 sm:px-6 py-2.5 align-top print:px-3 print:py-1";
+
+/** "Sep 2026" */
+const shortMonth = (month: string) =>
+  new Date(`${month}-01T00:00:00`).toLocaleDateString("en-PH", { month: "short", year: "numeric" });
+
+const perDay = (value: number) => `${value.toFixed(1)} kWh/day`;
+
+/** "Aug 3 – Sep 7, 2026", keeping both years only when they differ */
+const shortPeriod = (bill: Bill) => {
+  const start = formatBillDate(bill.billing_period_start);
+  const end = formatBillDate(bill.billing_period_end);
+  const sameYear = bill.billing_period_start.slice(0, 4) === bill.billing_period_end.slice(0, 4);
+  return `${sameYear ? start.replace(/, \d{4}$/, "") : start} – ${end}`;
+};
+
+/**
+ * Dates both periods cover, or null. A shared meter-reading day (one bill ends
+ * the day the next starts) is normal and not reported.
+ */
+const sharedDates = (a: Bill, b: Bill) => {
+  const start = a.billing_period_start > b.billing_period_start ? a.billing_period_start : b.billing_period_start;
+  const end = a.billing_period_end < b.billing_period_end ? a.billing_period_end : b.billing_period_end;
+  if (start >= end) return null;
+  return shortPeriod({ ...a, billing_period_start: start, billing_period_end: end });
+};
+
+function PeriodLine({ label, bill }: Readonly<{ label: string; bill: Bill }>) {
+  return (
+    <div>
+      <dt className="font-semibold text-foreground">{label}</dt>
+      <dd>
+        {shortPeriod(bill)} ({billDays(bill)} days)
+      </dd>
+    </div>
+  );
+}
+
+function Tile({
   icon: Icon,
   label,
   value,
+  was,
+  change,
+  tone,
   note,
-  good,
 }: Readonly<{
   icon: typeof Zap;
   label: string;
   value: string;
-  note?: string;
-  good: boolean;
+  was: string;
+  change: string | null;
+  tone: "good" | "bad" | "neutral";
+  note: string;
 }>) {
   return (
-    <div className="rounded-2xl bg-card border p-4 print:p-2.5">
+    <div className="rounded-2xl border bg-muted/30 p-4 space-y-1 print:p-2.5">
       <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-        <Icon className={cn("size-3.5", good ? "text-emerald-600" : "text-rose-600")} />
+        <Icon className="size-3.5" />
         {label}
       </p>
-      <p className="text-xl font-black tracking-tight mt-1">{value}</p>
-      {note && <p className="text-xs text-muted-foreground">{note}</p>}
+      <p className="flex flex-wrap items-baseline gap-x-2">
+        <span className="text-2xl font-black tracking-tight tabular-nums">{value}</span>
+        {change && (
+          <span
+            className={cn(
+              "rounded-full px-2 py-0.5 text-xs font-bold [print-color-adjust:exact]",
+              tone === "good" && "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+              tone === "bad" && "bg-rose-500/15 text-rose-700 dark:text-rose-300",
+              tone === "neutral" && "bg-muted text-foreground",
+            )}
+          >
+            {change}
+          </span>
+        )}
+      </p>
+      <p className="text-xs text-muted-foreground">Was {was}</p>
+      <p className="text-xs text-muted-foreground">{note}</p>
     </div>
   );
 }
@@ -386,9 +369,7 @@ function NotEnoughBills({ count }: Readonly<{ count: number }>) {
     <div className="space-y-6">
       <div className="space-y-1 border-b border-border/40 pb-6">
         <h1 className="text-3xl font-extrabold tracking-tight">Savings Report</h1>
-        <p className="text-sm text-muted-foreground">
-          Compare two of your saved bills to see what changed and why.
-        </p>
+        <p className="text-sm text-muted-foreground">Compare two saved bills.</p>
       </div>
       <div className="flex flex-col items-center text-center gap-3 rounded-2xl border border-dashed p-8 sm:p-12">
         <div className="p-4 rounded-full bg-primary/10 text-primary">
@@ -399,7 +380,7 @@ function NotEnoughBills({ count }: Readonly<{ count: number }>) {
         </h2>
         <p className="text-sm text-muted-foreground max-w-md">
           {count === 0
-            ? "Save two months of VECO bills in My Bills. We'll show how much electricity and money you saved between them."
+            ? "Save two months of VECO bills in My Bills to compare them."
             : "You have one bill saved. Add the bill from another month and we'll compare the two."}
         </p>
         <Link href="/bills">

@@ -43,6 +43,68 @@ test('report distinguishes shorter billing periods from reduced daily use', () =
   assert.equal(r.kwhPerDayChange, 0);
 });
 
+test('report splits a bill change into billing days, daily use and price', () => {
+  // 36 days at 10 kWh/day and ₱12/kWh vs 27 days at 9 kWh/day and ₱13/kWh
+  const before = bill({ billing_period_end: '2026-09-05', period_days: 36, kwh: 360, amount_due_php: 4320 });
+  const after = bill({ id: 'after', billing_period_start: '2026-09-06', billing_period_end: '2026-10-02', period_days: 27, kwh: 243, amount_due_php: 3159 });
+  const r = compareBills(before, after);
+  assert.ok(Math.abs(r.periodEffect - -1080) < 1e-8); // 9 fewer days × 10 kWh × ₱12
+  assert.ok(Math.abs(r.dailyUseEffect - -324) < 1e-8); // 27 days × −1 kWh × ₱12
+  assert.ok(Math.abs(r.rateEffect - 243) < 1e-8); // 243 kWh × +₱1
+  assert.ok(Math.abs(r.periodEffect + r.dailyUseEffect + r.rateEffect - r.amountChange) < 1e-8);
+  assert.ok(Math.abs(r.kwhPerDayChangePercent - -10) < 1e-8);
+});
+
+const displayedCents = value => Math.sign(value) * Math.round(Number(Math.abs(value).toLocaleString('en-PH', {
+  minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false,
+})) * 100);
+
+test('the displayed chart parts reconcile when independent peso formatting would miss a cent', () => {
+  const r = compareBills(bill({ period_days: 27, kwh: 123, amount_due_php: 1234.56 }),
+    bill({ period_days: 28, kwh: 113, amount_due_php: 1178.91 }));
+  assert.equal([r.periodEffect, r.dailyUseEffect, r.rateEffect].map(displayedCents).reduce((a, b) => a + b), -5566);
+  const d = r.displayEffects;
+  assert.equal([d.period, d.dailyUse, d.rate].map(displayedCents).reduce((a, b) => a + b), -5565);
+  assert.equal(displayedCents(d.total), -5565);
+  assert.ok(Math.abs(r.periodEffect + r.dailyUseEffect + r.rateEffect - r.amountChange) < 1e-8);
+});
+
+test('a shorter period with unchanged daily use creates no daily-use or price contribution', () => {
+  const r = compareBills(bill({ period_days: 36, kwh: 432, amount_due_php: 5400 }),
+    bill({ period_days: 27, kwh: 324, amount_due_php: 4050 }));
+  assert.equal(r.kwhPerDayChangePercent, 0);
+  assert.equal(r.displayEffects.period, -1350);
+  assert.equal(r.displayEffects.dailyUse, 0);
+  assert.equal(r.displayEffects.rate, 0);
+});
+
+test('a lower bill can coexist with higher daily use and the report keeps their opposite signs', () => {
+  const r = compareBills(bill({ period_days: 36, kwh: 360, amount_due_php: 4320 }),
+    bill({ period_days: 27, kwh: 297, amount_due_php: 3564 }));
+  assert.ok(r.amountChange < 0);
+  assert.equal(r.kwhPerDayChangePercent, 10);
+  assert.equal(r.displayEffects.dailyUse, 324);
+  assert.equal(r.displayEffects.period, -1080);
+});
+
+test('displayed contributions conserve the bill difference across mixed directions and day counts', () => {
+  for (const [d1, d2] of [[27, 28], [36, 27], [30, 30], [28, 31]]) {
+    for (const [k1, k2] of [[123, 113], [101, 149], [271, 95], [150, 150]]) {
+      for (const [a1, a2] of [[1234.56, 1178.91], [1000.01, 1000.01], [999.99, 1400.02]]) {
+        const r = compareBills(bill({ period_days: d1, kwh: k1, amount_due_php: a1 }),
+          bill({ period_days: d2, kwh: k2, amount_due_php: a2 }));
+        const display = r.displayEffects;
+        assert.equal([display.period, display.dailyUse, display.rate].map(displayedCents).reduce((a, b) => a + b), displayedCents(display.total));
+        assert.equal(displayedCents(display.total), displayedCents(r.amountChange));
+        [r.periodEffect, r.dailyUseEffect, r.rateEffect].forEach((value, i) => {
+          assert.ok(Math.abs(value - [display.period, display.dailyUse, display.rate][i]) <= 0.010001);
+          if (value === 0) assert.equal([display.period, display.dailyUse, display.rate][i], 0);
+        });
+      }
+    }
+  }
+});
+
 test('printed billing days drive report normalization instead of inclusive dates', () => {
   const before = bill({ billing_period_end: '2026-08-27', period_days: 26, kwh: 260 });
   const after = bill({ id: 'after', billing_period_start: '2026-09-01', billing_period_end: '2026-09-30', period_days: 30, kwh: 300 });
