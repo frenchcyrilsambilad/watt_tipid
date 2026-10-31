@@ -197,10 +197,10 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
 
   return (
     <div className="space-y-5 print:space-y-3">
-      {/* WattTipid's shared green palette; print uses an outline to save ink. */}
+      {/* WattTipid's darker theme green keeps small text readable; print uses an outline to save ink. */}
       <section
         aria-labelledby="report-headline"
-        className="grid gap-y-5 rounded-3xl bg-linear-to-br from-primary to-chart-5 p-6 text-primary-foreground shadow-md sm:grid-cols-[1.35fr_1fr] sm:p-8 print:break-inside-avoid print:border-2 print:border-primary print:bg-none print:p-5 print:text-foreground print:shadow-none"
+        className="grid gap-y-5 rounded-3xl bg-chart-5 p-6 text-primary-foreground shadow-md sm:grid-cols-[1.35fr_1fr] sm:p-8 print:break-inside-avoid print:border-2 print:border-primary print:bg-transparent print:p-5 print:text-foreground print:shadow-none"
       >
         <div>
           <p className={eyebrow}>Bill difference</p>
@@ -208,7 +208,7 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
             <span className="sr-only">{billSame ? "Bill unchanged: " : `Bill ${billWord}d by `}</span>
             {billSame ? peso(0) : `${r.amountChange < 0 ? "−" : "+"}${peso(Math.abs(r.amountChange))}`}
           </h2>
-          <p className="mt-3 text-sm text-primary-foreground/90 tabular-nums print:text-foreground/80">
+          <p className="mt-3 text-sm text-primary-foreground tabular-nums print:text-foreground/80">
             {billSame || r.amountChangePercent === null
               ? `Your bill ${billSame ? "stayed the same" : `${billWord}d`}`
               : `Your bill ${billWord}d ${Math.abs(r.amountChangePercent).toFixed(1)}%`}
@@ -229,10 +229,10 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
                 : `${usedLessPerDay ? "−" : "+"}${Math.abs(dailyPercent).toFixed(1)}%`}
             <DirectionPill tone={dailySame ? "neutral" : usedLessPerDay ? "down" : "up"} />
           </p>
-          <p className="mt-1 text-sm text-primary-foreground/90 tabular-nums print:text-foreground/85">
+          <p className="mt-1 text-sm text-primary-foreground tabular-nums print:text-foreground/85">
             {r.before.kwhPerDay.toFixed(1)} → {perDay(r.after.kwhPerDay)}
           </p>
-          <p className="mt-1.5 text-xs text-primary-foreground/85 print:text-muted-foreground">
+          <p className="mt-1.5 text-xs text-primary-foreground print:text-muted-foreground">
             Average per day, so bills of different lengths compare more fairly.
           </p>
         </div>
@@ -341,7 +341,7 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
 const panel =
   "rounded-2xl border bg-card text-card-foreground shadow-sm print:break-inside-avoid print:shadow-none";
 
-const eyebrow = "text-xs font-semibold uppercase tracking-wider text-primary-foreground/85 print:text-primary";
+const eyebrow = "text-xs font-semibold uppercase tracking-wider text-primary-foreground print:text-primary";
 
 const cellClass = "px-4 sm:px-7 py-2.5 align-top print:px-0 print:pr-3 print:py-1";
 
@@ -380,9 +380,9 @@ const sharedDates = (a: Bill, b: Bill) => {
 
 function PeriodChip({ label, month, bill }: Readonly<{ label: string; month: string; bill: Bill }>) {
   return (
-    <div className="min-w-0 rounded-xl bg-primary-foreground/10 px-3 py-2 text-sm text-primary-foreground/90 print:bg-transparent print:px-0 print:py-0 print:text-foreground/80">
+    <div className="min-w-0 rounded-xl bg-primary-foreground/10 px-3 py-2 text-sm text-primary-foreground print:bg-transparent print:px-0 print:py-0 print:text-foreground/80">
       <dt className="inline">
-        <span className="mr-1.5 text-xs font-semibold uppercase tracking-wider text-primary-foreground/85 print:text-primary">{label}</span>
+        <span className="mr-1.5 text-xs font-semibold uppercase tracking-wider text-primary-foreground print:text-primary">{label}</span>
         <span className="mr-1.5 whitespace-nowrap font-semibold text-primary-foreground print:text-foreground">{month}</span>
       </dt>
       <dd className="block sm:inline print:block">
