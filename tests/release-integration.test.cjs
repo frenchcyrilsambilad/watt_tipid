@@ -43,6 +43,18 @@ test('report distinguishes shorter billing periods from reduced daily use', () =
   assert.equal(r.kwhPerDayChange, 0);
 });
 
+test('report splits a bill change into billing days, daily use and price', () => {
+  // 36 days at 10 kWh/day and ₱12/kWh vs 27 days at 9 kWh/day and ₱13/kWh
+  const before = bill({ billing_period_end: '2026-09-05', period_days: 36, kwh: 360, amount_due_php: 4320 });
+  const after = bill({ id: 'after', billing_period_start: '2026-09-06', billing_period_end: '2026-10-02', period_days: 27, kwh: 243, amount_due_php: 3159 });
+  const r = compareBills(before, after);
+  assert.ok(Math.abs(r.periodEffect - -1080) < 1e-8); // 9 fewer days × 10 kWh × ₱12
+  assert.ok(Math.abs(r.dailyUseEffect - -324) < 1e-8); // 27 days × −1 kWh × ₱12
+  assert.ok(Math.abs(r.rateEffect - 243) < 1e-8); // 243 kWh × +₱1
+  assert.ok(Math.abs(r.periodEffect + r.dailyUseEffect + r.rateEffect - r.amountChange) < 1e-8);
+  assert.ok(Math.abs(r.kwhPerDayChangePercent - -10) < 1e-8);
+});
+
 test('printed billing days drive report normalization instead of inclusive dates', () => {
   const before = bill({ billing_period_end: '2026-08-27', period_days: 26, kwh: 260 });
   const after = bill({ id: 'after', billing_period_start: '2026-09-01', billing_period_end: '2026-09-30', period_days: 30, kwh: 300 });

@@ -16,6 +16,15 @@ export interface BillComparisonResult {
   amountChange: number;
   amountChangePercent: number | null;
   kwhPerDayChange: number;
+  kwhPerDayChangePercent: number | null;
+  /**
+   * The peso change split in three (they add up to amountChange):
+   * - periodEffect: from the bill covering more/fewer days, at the earlier daily use and rate
+   * - dailyUseEffect: from using more/less kWh a day over the later period, at the earlier rate
+   * - rateEffect (below): from the price per kWh changing, on the later kWh
+   */
+  periodEffect: number;
+  dailyUseEffect: number;
   /**
    * The peso change split in two (they add up to amountChange):
    * - usageEffect: from using more/less kWh, priced at the earlier rate
@@ -46,6 +55,8 @@ export function compareBills(beforeBill: Bill, afterBill: Bill): BillComparisonR
   const kwhChange = after.bill.kwh - before.bill.kwh;
   const amountChange = after.bill.amount_due_php - before.bill.amount_due_php;
   const usageEffect = kwhChange * before.rate;
+  const kwhPerDayChange = after.kwhPerDay - before.kwhPerDay;
+  const periodEffect = (after.days - before.days) * before.kwhPerDay * before.rate;
 
   return {
     before,
@@ -54,7 +65,10 @@ export function compareBills(beforeBill: Bill, afterBill: Bill): BillComparisonR
     kwhChangePercent: percent(kwhChange, before.bill.kwh),
     amountChange,
     amountChangePercent: percent(amountChange, before.bill.amount_due_php),
-    kwhPerDayChange: after.kwhPerDay - before.kwhPerDay,
+    kwhPerDayChange,
+    kwhPerDayChangePercent: percent(kwhPerDayChange, before.kwhPerDay),
+    periodEffect,
+    dailyUseEffect: usageEffect - periodEffect,
     usageEffect,
     rateEffect: amountChange - usageEffect,
   };
