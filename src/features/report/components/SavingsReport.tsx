@@ -171,9 +171,10 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
     },
   ];
 
-  const rows: { label: string; before: string; after: string }[] = [
+  // Dates may wrap on phones; the other values stay on one line
+  const rows: { label: string; before: string; after: string; wrap?: boolean }[] = [
     { label: "Provider", before: before.provider, after: after.provider },
-    { label: "Billing period", before: shortPeriod(before), after: shortPeriod(after) },
+    { label: "Billing period", before: shortPeriod(before), after: shortPeriod(after), wrap: true },
     { label: "Days", before: `${r.before.days}`, after: `${r.after.days}` },
     { label: "Electricity used", before: kwh(before.kwh), after: kwh(after.kwh) },
     { label: "Daily use", before: perDay(r.before.kwhPerDay), after: perDay(r.after.kwhPerDay) },
@@ -223,7 +224,7 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
         </div>
 
         {notes.length > 0 && (
-          <ul className="space-y-1 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-sm text-amber-900 dark:text-amber-200 print:py-1.5 print:text-xs">
+          <ul className="list-disc space-y-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 py-2.5 pl-8 pr-4 text-sm text-amber-900 marker:text-amber-600 dark:text-amber-200 print:space-y-0.5 print:py-1.5 print:text-xs">
             {notes.map((note) => (
               <li key={note}>{note}</li>
             ))}
@@ -265,8 +266,8 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
               {rows.map((row) => (
                 <tr key={row.label}>
                   <th scope="row" className={cn(cellClass, "text-left font-semibold")}>{row.label}</th>
-                  <td className={cn(cellClass, "tabular-nums")}>{row.before}</td>
-                  <td className={cn(cellClass, "tabular-nums")}>{row.after}</td>
+                  <td className={cn(cellClass, "tabular-nums", !row.wrap && "whitespace-nowrap")}>{row.before}</td>
+                  <td className={cn(cellClass, "tabular-nums", !row.wrap && "whitespace-nowrap")}>{row.after}</td>
                 </tr>
               ))}
             </tbody>
