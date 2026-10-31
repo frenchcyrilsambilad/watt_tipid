@@ -15,10 +15,12 @@ import { ErrorScreen } from "@/shared/ui/ErrorScreen";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Calculator, Sparkles, Plus } from "lucide-react";
+import { dashboardFailure } from "@/features/energy/utils/dashboardFailure";
 
 export default function DashboardPage() {
-  const { user } = useAuth();
-  const { summary, isLoading, error } = useDashboardSummary();
+  const { user, logout, isLoggingOut } = useAuth();
+  const { summary, isLoading, error, refetch, isFetching } = useDashboardSummary();
+  const failure = dashboardFailure(error, typeof navigator === "undefined" ? undefined : navigator.onLine);
 
   const getGreeting = () => {
     const hour = new Date().getHours();
@@ -38,12 +40,24 @@ export default function DashboardPage() {
     return <DashboardSkeleton />;
   }
 
-  if (error || !summary) {
-    return <ErrorScreen title="Couldn't load your dashboard" />;
+  if (!summary || (error && failure.accessDenied)) {
+    return <ErrorScreen title={failure.title} description={failure.description}
+      reference={failure.reference}
+      retryLabel={failure.signIn ? "Sign in again" : "Try again"}
+      isRetrying={isFetching || isLoggingOut}
+      onRetry={failure.signIn ? () => logout() : () => { void refetch(); }} />;
   }
 
   return (
     <div className="space-y-8 max-w-7xl mx-auto pb-12">
+      {!!error && <div role="alert" className="space-y-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm">
+        <p className="font-semibold">Showing the last loaded overview</p>
+        <p>These figures may be out of date. {failure.description}</p>
+        {failure.reference && <p className="break-all text-xs font-mono">{failure.reference}</p>}
+        <Button type="button" variant="outline" disabled={isFetching} onClick={() => { void refetch(); }}>
+          {isFetching ? "Trying again…" : "Try again"}
+        </Button>
+      </div>}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border/40 pb-6">
         <div className="flex flex-col gap-1">
           <h1 className="text-3xl md:text-4xl font-black tracking-tight text-foreground">
