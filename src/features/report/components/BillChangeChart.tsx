@@ -14,10 +14,10 @@ export interface BillChangePart {
 }
 
 const BAR: Record<BarTone | "total", string> = {
-  neutral: "bg-[#a9b8b0] dark:bg-slate-500",
-  up: "bg-[#e5735f]",
-  down: "bg-[#1f9d6b]",
-  total: "bg-[#0f3b2c] dark:bg-emerald-200",
+  neutral: "bg-muted-foreground/45",
+  up: "bg-rose-500",
+  down: "bg-primary",
+  total: "bg-foreground/70",
 };
 
 // Phone: name and value, then before → after, then the bar.
@@ -102,9 +102,9 @@ function ChartRow({
       </p>
       <div
         aria-hidden
-        className="relative col-span-2 row-start-3 mt-1 h-4 rounded-full bg-[#f0f4f1] dark:bg-muted sm:col-span-1 sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:mt-0 sm:h-[18px] print:h-3 print:border print:bg-transparent"
+        className="relative col-span-2 row-start-3 mt-1 h-4 rounded-full bg-muted sm:col-span-1 sm:col-start-2 sm:row-span-2 sm:row-start-1 sm:mt-0 sm:h-[18px] print:h-3 print:border print:bg-transparent"
       >
-        <span className="absolute left-1/2 -top-1.5 -bottom-1.5 w-0.5 -translate-x-1/2 rounded bg-[#b8c4bd]" />
+        <span className="absolute left-1/2 -top-1.5 -bottom-1.5 w-0.5 -translate-x-1/2 rounded bg-border" />
         {Math.abs(value) >= 0.005 && (
           <span
             className={cn("absolute inset-y-0 rounded-full [print-color-adjust:exact]", BAR[isTotal ? "total" : tone])}
@@ -118,7 +118,7 @@ function ChartRow({
 
 function MonthTag({ children }: Readonly<{ children: string }>) {
   return (
-    <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{children}</span>
+    <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{children}</span>
   );
 }
 
