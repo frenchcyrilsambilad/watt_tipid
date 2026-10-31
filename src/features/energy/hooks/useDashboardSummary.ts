@@ -3,6 +3,7 @@ import {
   dashboardService,
   LogMonthlyTrendPayload,
 } from "../services/dashboard.service";
+import { retryDashboardRequest } from "../utils/dashboardFailure";
 
 export const useDashboardSummary = () => {
   const queryClient = useQueryClient();
@@ -10,6 +11,7 @@ export const useDashboardSummary = () => {
   const summaryQuery = useQuery({
     queryKey: ["dashboardSummary"],
     queryFn: () => dashboardService.getDashboardSummary(),
+    retry: retryDashboardRequest,
   });
 
   const logMonthlyTrendMutation = useMutation({
@@ -31,6 +33,8 @@ export const useDashboardSummary = () => {
     summary: summaryQuery.data,
     isLoading: summaryQuery.isLoading,
     error: summaryQuery.error,
+    refetch: summaryQuery.refetch,
+    isFetching: summaryQuery.isFetching,
     logMonthlyTrend: logMonthlyTrendMutation.mutateAsync,
     isLoggingTrend: logMonthlyTrendMutation.isPending,
     deleteMonthlyTrend: deleteMonthlyTrendMutation.mutateAsync,

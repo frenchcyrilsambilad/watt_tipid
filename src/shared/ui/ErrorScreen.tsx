@@ -7,6 +7,9 @@ interface ErrorScreenProps {
   title?: string;
   description?: string;
   onRetry?: () => void;
+  retryLabel?: string;
+  isRetrying?: boolean;
+  reference?: string;
   /** Adds a second button that leaves the broken page */
   homeHref?: string;
   homeLabel?: string;
@@ -14,8 +17,11 @@ interface ErrorScreenProps {
 
 export function ErrorScreen({
   title = "Something went wrong",
-  description = "We couldn't load this page. Check your internet connection, then try again.",
+  description = "We couldn't load this page. Try again in a moment.",
   onRetry = () => window.location.reload(),
+  retryLabel = "Try again",
+  isRetrying = false,
+  reference,
   homeHref,
   homeLabel = "Go to dashboard",
 }: Readonly<ErrorScreenProps>) {
@@ -35,15 +41,18 @@ export function ErrorScreen({
           <p className="text-sm text-muted-foreground leading-relaxed">
             {description}
           </p>
+          {reference && <p className="break-all text-xs font-mono text-muted-foreground">{reference}</p>}
         </div>
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
           <button
             type="button"
             onClick={onRetry}
+            disabled={isRetrying}
+            aria-busy={isRetrying}
             className="cursor-pointer inline-flex items-center justify-center gap-2 h-10 px-5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition-colors"
           >
             <RefreshCw className="size-4" />
-            Try again
+            {isRetrying ? "Trying again…" : retryLabel}
           </button>
           {homeHref && (
             <Link
