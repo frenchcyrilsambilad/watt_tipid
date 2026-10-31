@@ -4,15 +4,14 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
+  ChevronDown,
+  Minus,
   Printer,
   Receipt,
-  Scale,
   TrendingDown,
   TrendingUp,
-  Zap,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FormSelect } from "@/shared/ui/FormSelect";
 import { ErrorScreen } from "@/shared/ui/ErrorScreen";
@@ -68,8 +67,8 @@ export function SavingsReport() {
   }));
 
   return (
-    <div className="space-y-6 print:space-y-3">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-border/40 pb-6 print:pb-2">
+    <div className="space-y-5 print:space-y-3">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-border/40 pb-4 print:pb-2">
         <div className="space-y-1">
           <h1 className="text-3xl font-extrabold tracking-tight print:text-2xl">Savings Report</h1>
           <p className="text-sm text-muted-foreground print:hidden">
@@ -93,7 +92,7 @@ export function SavingsReport() {
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl print:hidden">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl print:hidden">
         <FormSelect
           id="report-before"
           label="Earlier bill"
@@ -122,34 +121,29 @@ export function SavingsReport() {
 }
 
 function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) {
+  const [showDetails, setShowDetails] = useState(false);
   const r = compareBills(before, after);
   const beforeMonth = shortMonth(before.billing_month);
   const afterMonth = shortMonth(after.billing_month);
-  const dayDiff = r.after.days - r.before.days;
   const dailyPercent = r.kwhPerDayChangePercent;
   const dailySame = dailyPercent === null || Math.abs(dailyPercent) < 0.05;
   const usedLessPerDay = !dailySame && r.kwhPerDayChange < 0;
+  const billSame = Math.abs(r.amountChange) < 0.005;
+  const billWord = r.amountChange < 0 ? "decrease" : "increase";
 
-  const headline =
-    Math.abs(r.amountChange) < 0.005
-      ? "Your bill stayed the same"
-      : `Your bill was ${peso(Math.abs(r.amountChange))} ${r.amountChange < 0 ? "lower" : "higher"}`;
-
-  // Only call out what makes the two bills harder to compare
+  // Only the warnings that make the two bills harder to compare
   const notes: string[] = [];
   if (r.amountChange < 0 && !usedLessPerDay) {
-    notes.push("Daily use didn't go down, so the lower total isn't from using less electricity.");
+    notes.push("Daily use didn't fall, so the lower bill isn't from using less.");
   } else if (r.amountChange > 0 && usedLessPerDay) {
-    notes.push("Daily use went down. The billing days or effective cost per kWh raised the total.");
+    notes.push("Daily use fell; billing days or cost per kWh raised the bill.");
   }
   if (before.provider.trim().toLowerCase() !== after.provider.trim().toLowerCase()) {
-    notes.push(
-      `The bills are from different providers (${before.provider} and ${after.provider}), so their charges may not compare directly.`,
-    );
+    notes.push(`Different providers (${before.provider} vs ${after.provider}): charges may not compare.`);
   }
   const overlap = sharedDates(before, after);
   if (overlap) {
-    notes.push(`The billing periods overlap (${overlap}), so some days are counted in both bills.`);
+    notes.push(`Periods overlap ${overlap}: those days are in both bills.`);
   }
 
   const parts: BillChangePart[] = [
@@ -160,12 +154,12 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
     },
     {
       label: "Daily use",
-      detail: `${perDay(r.before.kwhPerDay)} → ${perDay(r.after.kwhPerDay)}`,
+      detail: `${r.before.kwhPerDay.toFixed(1)} → ${perDay(r.after.kwhPerDay)}`,
       value: r.displayEffects.dailyUse,
       highlight: true,
     },
     {
-      label: "Effective billed cost per kWh",
+      label: "Effective cost per kWh",
       detail: `${peso(r.before.rate)} → ${peso(r.after.rate)}`,
       value: r.displayEffects.rate,
     },
@@ -183,48 +177,35 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
   ];
 
   return (
-    <div className="space-y-6 print:space-y-3">
-      <section
-        aria-labelledby="report-headline"
-        className="rounded-3xl border bg-card p-5 sm:p-7 space-y-5 print:p-4 print:space-y-3 print:break-inside-avoid"
-      >
-        <div className="space-y-2">
-          <h2 id="report-headline" className="text-2xl sm:text-3xl font-black tracking-tight print:text-2xl">
-            {headline}
-          </h2>
-          <dl className="grid gap-1 text-sm text-muted-foreground sm:grid-cols-2 sm:gap-4">
-            <PeriodLine label={`Earlier · ${beforeMonth}`} bill={before} />
-            <PeriodLine label={`Later · ${afterMonth}`} bill={after} />
-          </dl>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Tile
+    <div className="space-y-5 print:space-y-3">
+      <section aria-labelledby="report-headline" className="space-y-3 print:break-inside-avoid">
+        <h2 id="report-headline" className="sr-only">Result</h2>
+        <div className="grid gap-3 sm:grid-cols-2 sm:gap-6">
+          <Fact
             icon={Receipt}
-            label="Bill total"
-            value={peso(after.amount_due_php)}
-            was={peso(before.amount_due_php)}
-            change={r.amountChangePercent === null ? null : changeWords(r.amountChangePercent)}
             tone="neutral"
-            note={
-              dayDiff === 0
-                ? "Both bills cover the same number of days."
-                : `The later bill covers ${Math.abs(dayDiff)} ${dayDiff < 0 ? "fewer" : "more"} ${Math.abs(dayDiff) === 1 ? "day" : "days"}.`
-            }
+            title={billSame ? "Bill unchanged" : `Bill ${billWord}d ${peso(Math.abs(r.amountChange))}`}
+            detail={`${peso(before.amount_due_php)} → ${peso(after.amount_due_php)}${r.amountChangePercent === null || billSame ? "" : ` · ${changeWords(r.amountChangePercent)}`}`}
           />
-          <Tile
-            icon={usedLessPerDay ? TrendingDown : TrendingUp}
-            label="Daily electricity use"
-            value={perDay(r.after.kwhPerDay)}
-            was={perDay(r.before.kwhPerDay)}
-            change={dailyPercent === null ? null : dailySame ? "no change" : changeWords(dailyPercent)}
+          <Fact
+            icon={dailySame ? Minus : usedLessPerDay ? TrendingDown : TrendingUp}
             tone={dailySame ? "neutral" : usedLessPerDay ? "good" : "bad"}
-            note="Average kWh per day over each billing period."
+            title={
+              dailyPercent === null
+                ? `Daily use ${perDay(r.after.kwhPerDay)}`
+                : dailySame
+                  ? "Daily use unchanged"
+                  : `Daily use ${usedLessPerDay ? "decreased" : "increased"} ${Math.abs(dailyPercent).toFixed(1)}%`
+            }
+            detail={`${r.before.kwhPerDay.toFixed(1)} → ${perDay(r.after.kwhPerDay)}`}
           />
         </div>
-
+        <dl className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground">
+          <PeriodLine month={beforeMonth} bill={before} />
+          <PeriodLine month={afterMonth} bill={after} />
+        </dl>
         {notes.length > 0 && (
-          <ul className="list-disc space-y-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 py-2.5 pl-8 pr-4 text-sm text-amber-900 marker:text-amber-600 dark:text-amber-200 print:space-y-0.5 print:py-1.5 print:text-xs">
+          <ul className="list-disc space-y-1 rounded-xl border border-amber-500/30 bg-amber-500/10 py-2 pl-8 pr-4 text-sm text-amber-900 marker:text-amber-600 dark:text-amber-200 print:py-1.5 print:text-xs">
             {notes.map((note) => (
               <li key={note}>{note}</li>
             ))}
@@ -232,28 +213,33 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
         )}
       </section>
 
-      <Card className="rounded-2xl shadow-sm py-0 print:break-inside-avoid">
-        <CardContent className="p-5 sm:p-6 space-y-4 print:p-3 print:space-y-2">
-          <div className="space-y-1">
-            <h2 className="flex items-center gap-2 text-base font-bold">
-              <Scale className="size-4" />
-              Breakdown of the bill difference
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              Calculated from the two bills, not proof of what caused the change. Bars to the left lower the difference; bars to the right raise it. Daily use can also change with weather and household activity.
-            </p>
-          </div>
-          <BillChangeChart parts={parts} total={r.displayEffects.total} />
-        </CardContent>
-      </Card>
-
-      <Card className="rounded-2xl shadow-sm overflow-hidden py-0 gap-0 print:break-inside-avoid">
-        <CardContent className="p-0">
-          <h2 className="flex items-center gap-2 text-base font-bold px-5 sm:px-6 pt-5 print:px-3 print:pt-3">
-            <Zap className="size-4" />
-            The two bills
+      <section
+        aria-labelledby="report-breakdown"
+        className="rounded-2xl border bg-card p-4 sm:p-6 space-y-4 print:p-3 print:space-y-2 print:break-inside-avoid"
+      >
+        <div className="space-y-0.5">
+          <h2 id="report-breakdown" className="text-lg font-bold">
+            {billSame ? "How the bill breaks down" : `How the ${peso(Math.abs(r.amountChange))} ${billWord} breaks down`}
           </h2>
-          <table className="w-full text-sm mt-2">
+          <p className="text-sm text-muted-foreground">Calculated split, not proof of cause.</p>
+        </div>
+        <BillChangeChart parts={parts} total={r.displayEffects.total} />
+      </section>
+
+      <section className="rounded-2xl border print:border-0 print:break-inside-avoid">
+        <button
+          type="button"
+          aria-expanded={showDetails}
+          aria-controls="report-details"
+          onClick={() => setShowDetails((open) => !open)}
+          className="flex w-full items-center justify-between gap-2 rounded-2xl px-4 py-3 text-sm font-semibold hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-6 print:hidden"
+        >
+          {showDetails ? "Hide comparison details" : "View comparison details"}
+          <ChevronDown className={cn("size-4 transition-transform", showDetails && "rotate-180")} />
+        </button>
+        <div id="report-details" className={cn("border-t print:border-0", !showDetails && "hidden print:block")}>
+          <h2 className="hidden print:block text-base font-bold pb-1">Comparison details</h2>
+          <table className="w-full text-sm">
             <caption className="sr-only">Details of the earlier and later bill</caption>
             <thead>
               <tr className="border-b text-left text-muted-foreground">
@@ -272,17 +258,29 @@ function ReportBody({ before, after }: Readonly<{ before: Bill; after: Bill }>) 
               ))}
             </tbody>
           </table>
-          {/* Inside the card so print never leaves it alone on a page */}
-          <p className="border-t px-4 sm:px-6 py-3 text-xs text-muted-foreground print:px-3 print:py-1.5">
-            From the bills saved in My Bills. Effective billed cost per kWh is the amount due ÷ kWh, so it includes every recorded charge and adjustment. It may differ from the utility&apos;s tariff rate.
-          </p>
-        </CardContent>
-      </Card>
+          <div className="border-t px-4 sm:px-6 py-3 space-y-1 text-xs text-muted-foreground print:px-0 print:py-1.5">
+            <h3 className="font-semibold text-foreground">How this is calculated</h3>
+            <ul className="list-disc pl-4 space-y-0.5">
+              <li>Daily use is kWh ÷ billing days. Weather, household activity and appliances can also change it.</li>
+              <li>
+                Effective billed cost per kWh is the amount due ÷ kWh, so it includes every recorded charge and
+                adjustment. It may differ from the utility&apos;s tariff rate.
+              </li>
+              <li>
+                The breakdown prices the change in billing days at the earlier daily use and cost, then the change in
+                daily use at the earlier cost, then the cost change on the later kWh. The parts add up to the bill
+                change but don&apos;t prove what caused it.
+              </li>
+              <li>From the bills saved in My Bills.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
 
-const cellClass = "px-4 sm:px-6 py-2.5 align-top print:px-3 print:py-1";
+const cellClass = "px-4 sm:px-6 py-2.5 align-top print:px-0 print:pr-3 print:py-1";
 
 /** "Sep 2026" */
 const shortMonth = (month: string) =>
@@ -309,57 +307,39 @@ const sharedDates = (a: Bill, b: Bill) => {
   return shortPeriod({ ...a, billing_period_start: start, billing_period_end: end });
 };
 
-function PeriodLine({ label, bill }: Readonly<{ label: string; bill: Bill }>) {
+function PeriodLine({ month, bill }: Readonly<{ month: string; bill: Bill }>) {
   return (
-    <div>
-      <dt className="font-semibold text-foreground">{label}</dt>
+    <div className="flex gap-1.5">
+      <dt className="font-semibold text-foreground">{month}</dt>
       <dd>
-        {shortPeriod(bill)} ({billDays(bill)} days)
+        {shortPeriod(bill)} · {billDays(bill)} days
       </dd>
     </div>
   );
 }
 
-function Tile({
+function Fact({
   icon: Icon,
-  label,
-  value,
-  was,
-  change,
   tone,
-  note,
-}: Readonly<{
-  icon: typeof Zap;
-  label: string;
-  value: string;
-  was: string;
-  change: string | null;
-  tone: "good" | "bad" | "neutral";
-  note: string;
-}>) {
+  title,
+  detail,
+}: Readonly<{ icon: typeof Receipt; tone: "good" | "bad" | "neutral"; title: string; detail: string }>) {
   return (
-    <div className="rounded-2xl border bg-muted/30 p-4 space-y-1 print:p-2.5">
-      <p className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-        <Icon className="size-3.5" />
-        {label}
-      </p>
-      <p className="flex flex-wrap items-baseline gap-x-2">
-        <span className="text-2xl font-black tracking-tight tabular-nums">{value}</span>
-        {change && (
-          <span
-            className={cn(
-              "rounded-full px-2 py-0.5 text-xs font-bold [print-color-adjust:exact]",
-              tone === "good" && "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-              tone === "bad" && "bg-rose-500/15 text-rose-700 dark:text-rose-300",
-              tone === "neutral" && "bg-muted text-foreground",
-            )}
-          >
-            {change}
-          </span>
+    <div className="flex items-start gap-3">
+      <span
+        className={cn(
+          "mt-1 flex size-9 shrink-0 items-center justify-center rounded-xl [print-color-adjust:exact]",
+          tone === "good" && "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+          tone === "bad" && "bg-rose-500/15 text-rose-700 dark:text-rose-300",
+          tone === "neutral" && "bg-muted text-foreground",
         )}
-      </p>
-      <p className="text-xs text-muted-foreground">Was {was}</p>
-      <p className="text-xs text-muted-foreground">{note}</p>
+      >
+        <Icon className="size-5" />
+      </span>
+      <div>
+        <p className="text-2xl sm:text-[1.7rem] font-black leading-tight tracking-tight print:text-xl">{title}</p>
+        <p className="text-sm text-muted-foreground tabular-nums">{detail}</p>
+      </div>
     </div>
   );
 }
