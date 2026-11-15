@@ -42,7 +42,7 @@ export function PlanCard({ plan, isCurrent, blockedReason, onChoose }: Readonly<
       <ul className="space-y-2 text-sm" aria-label="Included in this plan">
         <li className="flex items-start gap-2">
           <Check className="h-4 w-4 mt-0.5 shrink-0 text-primary" aria-hidden="true" />
-          {plan.appliance_limit ? `Up to ${plan.appliance_limit} appliance records` : "No appliance limit"}
+          {plan.appliance_limit ? `Up to ${plan.appliance_limit} appliance entries` : "No appliance limit"}
         </li>
         {ALL_FEATURES.map((feature) => {
           const included = plan.included_features.includes(feature);

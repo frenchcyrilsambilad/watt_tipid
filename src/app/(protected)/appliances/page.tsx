@@ -11,6 +11,8 @@ import { ReplacementComparisonCard } from "@/features/energy/components/Replacem
 import { ApplianceSkeleton } from "@/features/energy/components/ApplianceSkeleton";
 import { ConfirmationDialog } from "@/shared/ui/ConfirmationDialog";
 import { ErrorScreen } from "@/shared/ui/ErrorScreen";
+import { PlanAccessNotice, PlanGate } from "@/features/subscriptions/components/PlanAccess";
+import { usePlanAccess } from "@/features/subscriptions/hooks/usePlanAccess";
 import {
   ApplianceCreate,
   ApplianceResponse,
@@ -29,6 +31,7 @@ export default function AppliancesPage() {
     error: appliancesError,
   } = useAppliances();
   const { settings, isLoading: settingsLoading } = useUserSettings();
+  const { state: plan } = usePlanAccess();
 
   const [isAdding, setIsAdding] = useState(false);
   const [editingAppliance, setEditingAppliance] =
@@ -47,6 +50,8 @@ export default function AppliancesPage() {
 
   // Calculate totals
   const activeAppliances = appliances.filter((app) => app.is_active);
+  const limit = plan?.access_enforced ? plan.current_plan.appliance_limit : null;
+  const atLimit = limit != null && activeAppliances.length >= limit;
   const totalKwh = activeAppliances.reduce(
     (acc, app) => acc + app.monthly_kwh,
     0,
@@ -95,9 +100,10 @@ export default function AppliancesPage() {
           <p className="text-sm text-muted-foreground">
             Track your appliances to estimate energy usage accurately.
           </p>
+          {limit != null && <p className="text-sm font-medium">{activeAppliances.length} of {limit} appliance entries used</p>}
         </div>
 
-        {!isAdding && !editingAppliance && (
+        {!atLimit && !isAdding && !editingAppliance && (
           <Button
             data-tour="appliances-add-btn"
             onClick={() => setIsAdding(true)}
@@ -109,7 +115,18 @@ export default function AppliancesPage() {
         )}
       </div>
 
-      {isAdding && (
+      {atLimit && (
+        <PlanAccessNotice
+          title="Appliance limit reached"
+          // After a downgrade a household can be over the limit: say how many to remove
+          description={`${plan?.current_plan.name} allows ${limit} appliance entries. You can still edit or remove the ones you saved${
+            activeAppliances.length > limit ? `; remove ${activeAppliances.length - limit + 1} to add a new one` : ""
+          }.`}
+          applianceLimit={limit}
+        />
+      )}
+
+      {isAdding && !atLimit && (
         <AddApplianceCard
           onSubmit={handleAddSubmit}
           onCancel={() => setIsAdding(false)}
@@ -140,7 +157,11 @@ export default function AppliancesPage() {
         electricityRate={settings.electricity_rate_php_kwh}
       />
 
-      <ReplacementComparisonCard appliances={appliances} />
+      {activeAppliances.length > 0 && (
+        <PlanGate feature="replacement_comparison">
+          {(enforced) => <ReplacementComparisonCard appliances={appliances} showRecommendations={enforced} />}
+        </PlanGate>
+      )}
 
       <ConfirmationDialog
         open={deleteTargetId !== null}

@@ -13,6 +13,7 @@ import {
   ReportRequest,
   ReportTable,
   ReportType,
+  SimulatedSalesSummary,
   toFormErrorText,
   useReport,
   useReportOptions,
@@ -190,6 +191,7 @@ export default function AdminReportsPage() {
                 Demo figures only — simulated prices and income, not real money received.
               </p>
             )}
+            {report.type === "subscription_income" && <SimulatedSalesSummary report={report} />}
             <div data-print-hidden><ReportChart report={report} /></div>
             <ReportTable report={report} />
             <p className="text-xs text-muted-foreground">

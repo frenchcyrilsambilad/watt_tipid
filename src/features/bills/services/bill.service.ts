@@ -13,8 +13,8 @@ export const billService = {
     return response.data;
   },
 
-  async getBills(): Promise<Bill[]> {
-    const response = await apiClient.get<Bill[]>("/bills");
+  async getBills(forReport = false): Promise<Bill[]> {
+    const response = await apiClient.get<Bill[]>(forReport ? "/bills/report-input" : "/bills");
     return response.data;
   },
 

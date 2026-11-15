@@ -27,7 +27,7 @@ function hooks() {
   const api = load('src/features/subscriptions/hooks/useSubscription.ts', {
     '@tanstack/react-query': {
       useQuery: () => ({ data: [], isLoading: false, error: null, refetch() {} }),
-      useQueryClient: () => ({ invalidateQueries: (value) => { invalidations.push(value.queryKey); } }),
+      useQueryClient: () => ({ setQueryData() {}, invalidateQueries: (value) => { invalidations.push(value.queryKey); } }),
       useMutation: (config) => { mutations.push(config); return { mutateAsync() {}, reset() {}, isPending: false, error: null }; },
     },
     'react-toastify': { toast: { success: (message) => messages.push(message) } },
