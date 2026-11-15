@@ -106,7 +106,7 @@ export function SavingsChallenge() {
               });
             }}
           /> : (
-            <PlanAccessNotice title="30-Day Savings Challenge" description="Start a new challenge with Premium. You can still review past challenges." />
+            <PlanAccessNotice title="Start a new challenge" description="Set a 30-day goal and compare your next bill with your last one. Past challenges stay readable." feature="challenge" />
           )}
         </>
       )}

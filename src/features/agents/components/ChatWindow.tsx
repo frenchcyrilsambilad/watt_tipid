@@ -159,7 +159,7 @@ export const ChatWindow: React.FC = () => {
             {access.error ? (
               <Button type="button" variant="outline" onClick={() => access.refetch()}>Retry checking plan access</Button>
             ) : !access.isLoading && !canSend ? (
-              <PlanAccessNotice title="AI Advisor" description="Send new messages on Standard or Premium. Your saved chats are available in Chats." />
+              <PlanAccessNotice title="Ask Gorlock new questions" description="Your saved chats stay readable in Chats on every plan." feature="saved_chats" />
             ) : null}
             {isAiOff && (
               <p className="mb-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-sm text-amber-900 dark:text-amber-100">

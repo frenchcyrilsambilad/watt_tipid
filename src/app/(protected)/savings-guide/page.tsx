@@ -26,7 +26,7 @@ function GuideSkeleton() {
 
 export default function SavingsGuidePage() {
   return (
-    <PlanGate feature="printable_guide" tier="Standard">
+    <PlanGate feature="printable_guide" pageTitle="Savings Guide">
       {(enforced) => <SavingsGuide protectedInput={enforced} />}
     </PlanGate>
   );

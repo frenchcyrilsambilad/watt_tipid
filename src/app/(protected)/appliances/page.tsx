@@ -115,7 +115,16 @@ export default function AppliancesPage() {
         )}
       </div>
 
-      {atLimit && <PlanAccessNotice title="Appliance limit reached" description="You can still edit or remove saved entries. Remove an entry or choose a plan with more room to add another." />}
+      {atLimit && (
+        <PlanAccessNotice
+          title="Appliance limit reached"
+          // After a downgrade a household can be over the limit: say how many to remove
+          description={`${plan?.current_plan.name} allows ${limit} appliance entries. You can still edit or remove the ones you saved${
+            activeAppliances.length > limit ? `; remove ${activeAppliances.length - limit + 1} to add a new one` : ""
+          }.`}
+          applianceLimit={limit}
+        />
+      )}
 
       {isAdding && !atLimit && (
         <AddApplianceCard
@@ -149,7 +158,7 @@ export default function AppliancesPage() {
       />
 
       {activeAppliances.length > 0 && (
-        <PlanGate feature="replacement_comparison" tier="Premium">
+        <PlanGate feature="replacement_comparison">
           {(enforced) => <ReplacementComparisonCard appliances={appliances} showRecommendations={enforced} />}
         </PlanGate>
       )}

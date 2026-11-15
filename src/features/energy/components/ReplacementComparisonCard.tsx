@@ -3,7 +3,8 @@
 import { FormEvent, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/shared/api";
-import { Button } from "@/components/ui/button";
+import { ExternalLink } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { FormInput } from "@/shared/ui/FormInput";
 import { FormSelect } from "@/shared/ui/FormSelect";
 import { FormError } from "@/shared/ui/FormError";
@@ -25,6 +26,9 @@ interface Recommendation extends Comparison {
 }
 const peso = (n: number) => n.toLocaleString("en-PH", { style: "currency", currency: "PHP" });
 const kwh = (n: number) => `${n.toLocaleString("en-PH", { maximumFractionDigits: 1 })} kWh`;
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+// Model suggestions currently cover these; start there so a suggestion shows without searching
+const SUGGESTED_KINDS = /\b(?:tv|television|bulb|lightbulb)\b/i;
 
 export function ReplacementComparisonCard({ appliances, showRecommendations }: Readonly<{
   appliances: ApplianceResponse[];
@@ -32,7 +36,9 @@ export function ReplacementComparisonCard({ appliances, showRecommendations }: R
 }>) {
   const active = appliances.filter((a) => a.is_active);
   const [selected, setSelected] = useState("");
-  const appliance = active.find((a) => a.id === selected) ?? active[0];
+  const appliance = active.find((a) => a.id === selected)
+    ?? (showRecommendations ? active.find((a) => SUGGESTED_KINDS.test(a.name)) : undefined)
+    ?? active[0];
   if (!appliance) return null;
   return (
     <section className="rounded-2xl border bg-card p-5 space-y-4" aria-labelledby="replacement-title">
@@ -66,20 +72,62 @@ function Recommendations({ appliance }: Readonly<{ appliance: ApplianceResponse 
         </div>
       )}
       {!error && data?.length === 0 && (
-        <p className="text-sm text-muted-foreground">The catalogue has no matching model with a lower estimated running cost. You can compare a model manually below.</p>
+        <p className="text-sm text-muted-foreground">
+          No suggested model uses less power than this {appliance.name.toLowerCase()}. Suggestions cover TVs and light
+          bulbs for now; you can compare any model below.
+        </p>
       )}
-      {!error && data?.map((item) => (
-        <article key={item.replacement_name} className="space-y-2 rounded-xl border border-primary/20 bg-primary/5 p-4">
-          <h4 className="font-semibold">{item.replacement_name}</h4>
-          <dl className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-            <div><dt className="text-muted-foreground">Estimated monthly savings</dt><dd className="font-bold tabular-nums">{peso(item.monthly_savings_php)}</dd></div>
-            <div><dt className="text-muted-foreground">Estimated yearly savings</dt><dd className="font-bold tabular-nums">{peso(item.yearly_savings_php)}</dd></div>
-          </dl>
-          <p className="text-sm">Based on {appliance.wattage_watts} W compared with {item.replacement_wattage_watts} W, {item.daily_usage_hours} hours/day, {item.quantity} unit(s) and {peso(item.electricity_rate_php_kwh)}/kWh.</p>
-          <p className="text-sm text-muted-foreground">Estimates use 30 days per month and cover electricity use. Purchase cost is separate.</p>
-          <ReferenceSourceDetails source={item.source} audience="household" />
-        </article>
-      ))}
+      {!error && data?.map((item) => {
+        const link = item.source.source_url && /^https?:\/\//i.test(item.source.source_url) ? item.source.source_url : null;
+        return (
+          <article key={item.replacement_name} className="space-y-4 rounded-xl border border-primary/20 bg-primary/5 p-4 sm:p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-wider text-primary">Suggested model</p>
+                <h4 className="font-semibold">{item.replacement_name}</h4>
+              </div>
+              {link && (
+                <a
+                  href={link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={buttonVariants({ variant: "outline", size: "sm", className: "gap-1.5 rounded-lg bg-card" })}
+                >
+                  See model details
+                  <ExternalLink aria-hidden className="size-3.5" />
+                  <span className="sr-only">(opens {item.source.source_name ?? "the manufacturer's page"})</span>
+                </a>
+              )}
+            </div>
+            <dl className="grid grid-cols-2 gap-3">
+              {[["Estimated monthly savings", item.monthly_savings_php], ["Estimated yearly savings", item.yearly_savings_php]].map(([label, value]) => (
+                <div key={label} className="rounded-lg bg-card p-3 ring-1 ring-border">
+                  <dt className="text-xs text-muted-foreground">{label}</dt>
+                  <dd className="text-xl font-extrabold tracking-tight tabular-nums sm:text-2xl">{peso(Number(value))}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="space-y-1">
+              <h5 className="text-sm font-semibold">How this is estimated</h5>
+              <ul className="list-disc space-y-0.5 pl-4 text-sm text-muted-foreground">
+                <li>{appliance.wattage_watts} W now compared with {item.replacement_wattage_watts} W for this model</li>
+                <li>
+                  {count(item.daily_usage_hours, "hour", "hours")} a day × {count(item.quantity, "unit", "units")} at your
+                  rate of {peso(item.electricity_rate_php_kwh)}/kWh
+                </li>
+                <li>30 days a month; electricity only, so the purchase price isn&apos;t included</li>
+                {item.source.assumptions && <li>{item.source.assumptions}</li>}
+                {item.source.source_name && (
+                  <li>
+                    Specs from {item.source.source_name}
+                    {item.source.source_checked_on ? `, reviewed ${item.source.source_checked_on}` : ""}
+                  </li>
+                )}
+              </ul>
+            </div>
+          </article>
+        );
+      })}
     </section>
   );
 }

@@ -38,3 +38,4 @@ export * from "./components/SystemSettingsForm";
 export * from "./components/SystemStatusPanel";
 export * from "./components/AuditLogList";
 export * from "./components/AdminAttentionPanel";
+export * from "./components/SimulatedSalesSummary";
