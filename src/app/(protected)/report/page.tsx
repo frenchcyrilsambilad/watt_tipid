@@ -1,11 +1,14 @@
 "use client";
 
 import { SavingsReport } from "@/features/report/components/SavingsReport";
+import { PlanGate } from "@/features/subscriptions/components/PlanAccess";
 
 export default function ReportPage() {
   return (
     <div className="max-w-5xl mx-auto">
-      <SavingsReport />
+      <PlanGate feature="savings_reports" tier="Standard">
+        {(enforced) => <SavingsReport protectedInput={enforced} />}
+      </PlanGate>
     </div>
   );
 }

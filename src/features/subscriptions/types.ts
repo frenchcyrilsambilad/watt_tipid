@@ -20,7 +20,7 @@ export interface DemoPlan {
   is_published: boolean;
   version: number;
   demo_only: true;
-  access_enforced: false;
+  access_enforced: boolean;
 }
 
 export interface PlanSnapshot {
@@ -43,7 +43,7 @@ export interface SubscriptionState {
   period_end: string | null;
   demo_only: true;
   real_payments_enabled: false;
-  access_enforced: false;
+  access_enforced: boolean;
   message: string;
 }
 

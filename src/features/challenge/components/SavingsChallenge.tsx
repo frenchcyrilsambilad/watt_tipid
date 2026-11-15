@@ -3,6 +3,9 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorScreen } from "@/shared/ui/ErrorScreen";
 import { useBills } from "@/features/bills";
+import { Button } from "@/components/ui/button";
+import { usePlanAccess } from "@/features/subscriptions/hooks/usePlanAccess";
+import { PlanAccessNotice } from "@/features/subscriptions/components/PlanAccess";
 import { useChallenges } from "../hooks/useChallenges";
 import { findBaselineBill, findFollowUpBills } from "../utils/challenge.utils";
 import {
@@ -29,6 +32,7 @@ export function SavingsChallenge() {
     isCancelling,
   } = useChallenges();
   const { bills, isLoading: billsLoading, error: billsError } = useBills();
+  const access = usePlanAccess();
 
   const header = (
     <div className="space-y-1 border-b border-border/40 pb-6">
@@ -81,7 +85,11 @@ export function SavingsChallenge() {
       {!openChallenge && (
         <>
           {latestClosed?.status === "completed" && <ResultCard challenge={latestClosed} />}
-          <StartCard
+          {access.error ? (
+            <Button type="button" variant="outline" onClick={() => access.refetch()}>Retry checking plan access</Button>
+          ) : access.isLoading ? (
+            <Skeleton className="h-24" role="status" aria-label="Checking plan access" />
+          ) : access.allows("challenge") ? <StartCard
             // A fresh form (and request ID) after each challenge ends
             key={latestClosed?.id ?? "first"}
             baseline={findBaselineBill(bills)}
@@ -97,7 +105,9 @@ export function SavingsChallenge() {
                 request_id: requestId,
               });
             }}
-          />
+          /> : (
+            <PlanAccessNotice title="30-Day Savings Challenge" description="Start a new challenge with Premium. You can still review past challenges." />
+          )}
         </>
       )}
 

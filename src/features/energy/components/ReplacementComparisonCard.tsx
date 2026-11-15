@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/shared/api";
 import { Button } from "@/components/ui/button";
 import { FormInput } from "@/shared/ui/FormInput";
@@ -19,10 +19,17 @@ interface Comparison {
   three_year_net_savings_php: number | null; simple_payback_months: number | null;
   assumptions: string[]; source: ReferenceSource;
 }
+
+interface Recommendation extends Comparison {
+  replacement_wattage_watts: number;
+}
 const peso = (n: number) => n.toLocaleString("en-PH", { style: "currency", currency: "PHP" });
 const kwh = (n: number) => `${n.toLocaleString("en-PH", { maximumFractionDigits: 1 })} kWh`;
 
-export function ReplacementComparisonCard({ appliances }: Readonly<{ appliances: ApplianceResponse[] }>) {
+export function ReplacementComparisonCard({ appliances, showRecommendations }: Readonly<{
+  appliances: ApplianceResponse[];
+  showRecommendations: boolean;
+}>) {
   const active = appliances.filter((a) => a.is_active);
   const [selected, setSelected] = useState("");
   const appliance = active.find((a) => a.id === selected) ?? active[0];
@@ -30,9 +37,49 @@ export function ReplacementComparisonCard({ appliances }: Readonly<{ appliances:
   return (
     <section className="rounded-2xl border bg-card p-5 space-y-4" aria-labelledby="replacement-title">
       <h2 id="replacement-title" className="text-xl font-bold">Compare a possible replacement</h2>
-      <p className="text-sm text-muted-foreground">Try a model you are considering. This calculation uses your saved appliance and rate; it does not recommend a shop or guarantee savings.</p>
+      <p className="text-sm text-muted-foreground">Compare running costs using the hours, quantity and electricity rate you saved.</p>
       <FormSelect id="replacement-appliance" label="Your current appliance" value={appliance.id} options={active.map((a) => ({ value: a.id, label: a.name }))} onChange={(e) => setSelected(e.target.value)} />
+      {showRecommendations && <Recommendations appliance={appliance} />}
       <ComparisonForm key={`${appliance.id}@${appliance.updated_at}`} appliance={appliance} />
+    </section>
+  );
+}
+
+function Recommendations({ appliance }: Readonly<{ appliance: ApplianceResponse }>) {
+  const { data, isLoading, error, refetch } = useQuery({
+    queryKey: ["replacementRecommendations", appliance.id, appliance.updated_at],
+    queryFn: async () => (await apiClient.get<Recommendation[]>(
+      `/energy/appliances/${appliance.id}/replacement-recommendations`,
+    )).data,
+    staleTime: 0,
+    refetchOnMount: "always",
+  });
+
+  return (
+    <section className="space-y-3" aria-labelledby="recommendations-title">
+      <h3 id="recommendations-title" className="font-semibold">Suggested models to compare</h3>
+      {isLoading && <p role="status" className="text-sm text-muted-foreground">Checking manufacturer models…</p>}
+      {error && (
+        <div className="space-y-2">
+          <FormError message={getAxiosErrorMessage(error) ?? "Couldn't load suggested models."} />
+          <Button type="button" variant="outline" size="sm" onClick={() => refetch()}>Try again</Button>
+        </div>
+      )}
+      {!error && data?.length === 0 && (
+        <p className="text-sm text-muted-foreground">The catalogue has no matching model with a lower estimated running cost. You can compare a model manually below.</p>
+      )}
+      {!error && data?.map((item) => (
+        <article key={item.replacement_name} className="space-y-2 rounded-xl border border-primary/20 bg-primary/5 p-4">
+          <h4 className="font-semibold">{item.replacement_name}</h4>
+          <dl className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+            <div><dt className="text-muted-foreground">Estimated monthly savings</dt><dd className="font-bold tabular-nums">{peso(item.monthly_savings_php)}</dd></div>
+            <div><dt className="text-muted-foreground">Estimated yearly savings</dt><dd className="font-bold tabular-nums">{peso(item.yearly_savings_php)}</dd></div>
+          </dl>
+          <p className="text-sm">Based on {appliance.wattage_watts} W compared with {item.replacement_wattage_watts} W, {item.daily_usage_hours} hours/day, {item.quantity} unit(s) and {peso(item.electricity_rate_php_kwh)}/kWh.</p>
+          <p className="text-sm text-muted-foreground">Estimates use 30 days per month and cover electricity use. Purchase cost is separate.</p>
+          <ReferenceSourceDetails source={item.source} audience="household" />
+        </article>
+      ))}
     </section>
   );
 }

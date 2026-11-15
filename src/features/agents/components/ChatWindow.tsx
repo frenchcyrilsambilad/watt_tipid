@@ -10,6 +10,8 @@ import { SuggestedPrompts } from "./SuggestedPrompts";
 import { ConversationList } from "./ConversationList";
 import { OfficialFaqList } from "@/features/content/components/OfficialFaqList";
 import { useSystemStatus } from "@/features/system";
+import { usePlanAccess } from "@/features/subscriptions/hooks/usePlanAccess";
+import { PlanAccessNotice } from "@/features/subscriptions/components/PlanAccess";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -25,6 +27,8 @@ export const ChatWindow: React.FC = () => {
   const [isHistoryOpen, setIsHistoryOpen] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { status } = useSystemStatus();
+  const access = usePlanAccess();
+  const canSend = access.allows("saved_chats") && !access.error;
   const isAiOff = status?.ai_features_enabled === false;
   // A reply still being written on the server (restored after a reload)
   const isWaitingOnServer = messages.some((m) => m.pending);
@@ -87,7 +91,7 @@ export const ChatWindow: React.FC = () => {
           </p>
 
           <div data-tour="chat-prompts" className="w-full">
-            <SuggestedPrompts onSelectPrompt={sendMessage} disabled={isSending || isAiOff} />
+            <SuggestedPrompts onSelectPrompt={sendMessage} disabled={isSending || isAiOff || !canSend} />
           </div>
 
           <OfficialFaqList />
@@ -106,7 +110,7 @@ export const ChatWindow: React.FC = () => {
           key={msg.id}
           message={msg}
           onRetry={
-            msg.failedQuestion && !isSending && !isAiOff ? () => retryMessage(msg.id) : undefined
+            msg.failedQuestion && !isSending && !isAiOff && canSend ? () => retryMessage(msg.id) : undefined
           }
         />
       );
@@ -152,6 +156,11 @@ export const ChatWindow: React.FC = () => {
 
         <footer data-tour="chat-input" className="w-full px-3 md:px-6 pt-2 pb-4 shrink-0">
           <div className="max-w-3xl md:max-w-4xl mx-auto w-full">
+            {access.error ? (
+              <Button type="button" variant="outline" onClick={() => access.refetch()}>Retry checking plan access</Button>
+            ) : !access.isLoading && !canSend ? (
+              <PlanAccessNotice title="AI Advisor" description="Send new messages on Standard or Premium. Your saved chats are available in Chats." />
+            ) : null}
             {isAiOff && (
               <p className="mb-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-sm text-amber-900 dark:text-amber-100">
                 Gorlock is turned off for now. You can still read your saved chats.
@@ -162,12 +171,12 @@ export const ChatWindow: React.FC = () => {
                 Wait for Gorlock to finish answering before asking another question.
               </p>
             )}
-            <ChatInput
+            {canSend && <ChatInput
               onSend={sendMessage}
               onCancel={cancelStream}
               isSending={isSending}
               disabled={isAiOff || isWaitingOnServer || Boolean(loadProblem) || isRestoring}
-            />
+            />}
           </div>
         </footer>
       </div>

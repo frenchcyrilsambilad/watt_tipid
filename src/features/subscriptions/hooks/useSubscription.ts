@@ -34,6 +34,7 @@ export const useMySubscription = () => {
   const activateMutation = useMutation({
     mutationFn: (data: DemoActivationInput) => subscriptionService.activate(data),
     onSuccess: (receipt) => {
+      queryClient.setQueryData(SUBSCRIPTION_KEYS.ME, receipt.state);
       refresh();
       toast.success(receipt.state.status === "active"
         ? `${receipt.state.current_plan.name} demo plan is active. No money was charged.`
@@ -45,6 +46,7 @@ export const useMySubscription = () => {
   const cancelMutation = useMutation({
     mutationFn: (data: DemoCancelInput) => subscriptionService.cancel(data),
     onSuccess: (receipt) => {
+      queryClient.setQueryData(SUBSCRIPTION_KEYS.ME, receipt.state);
       refresh();
       toast.success(receipt.state.status === "active"
         ? `That cancellation was already processed. Your current demo plan is ${receipt.state.current_plan.name}.`

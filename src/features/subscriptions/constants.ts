@@ -13,11 +13,11 @@ export const FREE_PLAN_CODE = "free";
 export const FEATURE_LABELS: Record<PlanFeature, string> = {
   estimates: "Appliance cost estimates",
   bill_scanning: "Bill scanning",
-  saved_chats: "Saved AI adviser chats",
+  saved_chats: "AI Advisor and saved chats",
   savings_tips: "Personal savings tips",
   savings_reports: "Savings reports",
   printable_guide: "Printable household guide",
-  replacement_comparison: "Replacement comparison",
+  replacement_comparison: "Appliance recommendations and comparisons",
   challenge: "30-Day Challenge",
 };
 

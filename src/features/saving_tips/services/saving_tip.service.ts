@@ -8,8 +8,8 @@ import {
 } from "../types/types";
 
 export const savingTipService = {
-  async getSavingTips(): Promise<SavingTipResponse[]> {
-    const response = await apiClient.get<SavingTipResponse[]>("/saving-tips");
+  async getSavingTips(forGuide = false): Promise<SavingTipResponse[]> {
+    const response = await apiClient.get<SavingTipResponse[]>(forGuide ? "/saving-tips/guide-input" : "/saving-tips");
     return response.data;
   },
 

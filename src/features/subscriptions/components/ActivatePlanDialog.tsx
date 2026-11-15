@@ -109,6 +109,12 @@ function ActivateForm({
         <dd>Doesn&apos;t renew by itself. Activate again after it ends.</dd>
         <dt className="text-muted-foreground">Cancelling</dt>
         <dd>Ends the plan right away. No refund is simulated.</dd>
+        {plan.access_enforced && (
+          <>
+            <dt className="text-muted-foreground">Plan access</dt>
+            <dd>Applies immediately. Switching replaces your current demo plan and starts a new month.</dd>
+          </>
+        )}
       </dl>
 
       <label className="flex items-start gap-3 rounded-md border border-primary/20 bg-muted px-3 py-2.5 text-sm cursor-pointer">
@@ -119,7 +125,7 @@ function ActivateForm({
           disabled={isActivating}
           onChange={(e) => setAcknowledged(e.target.checked)}
         />
-        I understand this is a demo. No money is charged and my features stay the same.
+        I understand this is a demo and no money is charged.
       </label>
 
       <FormError message={error} />

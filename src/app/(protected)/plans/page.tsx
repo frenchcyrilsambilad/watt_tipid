@@ -53,7 +53,7 @@ export default function PlansPage() {
   const paidPlans = plans.filter((plan) => plan.code !== FREE_PLAN_CODE);
   const cancelMessage = cancelError ? getAxiosErrorMessage(cancelError) : null;
   const blockedReason =
-    state.status === "active"
+    state.status === "active" && !state.access_enforced
       ? `Cancel your ${state.current_plan.name} demo plan first to try a different one.`
       : undefined;
 
@@ -64,7 +64,7 @@ export default function PlansPage() {
         <p className="text-sm text-muted-foreground">Compare WattTipid plans and try one as a demo.</p>
       </div>
 
-      <DemoNotice />
+      <DemoNotice enforced={state.access_enforced} />
 
       <CurrentPlanCard state={state} onCancel={cancel} isCancelling={isCancelling} />
       {cancelError && (
@@ -75,7 +75,7 @@ export default function PlansPage() {
         <h2 id="compare-heading" className="text-xl font-bold">Compare plans</h2>
         {paidPlans.length === 0 && (
           <p className="text-sm text-muted-foreground">
-            No demo plans are published yet. Your Free plan includes every feature.
+            No additional demo plans are available yet.
           </p>
         )}
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
