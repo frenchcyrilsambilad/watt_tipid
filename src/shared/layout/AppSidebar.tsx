@@ -46,7 +46,14 @@ export function AppSidebar({
   const menuItems =
     items ??
     (user?.role === "admin"
-      ? [ADMIN_PANEL_ITEM, ...HOUSEHOLD_MENU_ITEMS]
+      ? [
+          ADMIN_PANEL_ITEM,
+          ...HOUSEHOLD_MENU_ITEMS.map((item) =>
+            item.url === "/plans"
+              ? { ...item, title: "Demo Plans", url: "/admin/plans" }
+              : item,
+          ),
+        ]
       : HOUSEHOLD_MENU_ITEMS);
   const activeItem = findActiveNavItem(pathname, menuItems);
 

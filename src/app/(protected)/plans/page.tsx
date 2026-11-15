@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { redirect } from "next/navigation";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAuthStore } from "@/features/authentication/store/auth.store";
 import { ErrorScreen } from "@/shared/ui/ErrorScreen";
 import { FormError } from "@/shared/ui/FormError";
 import { getAxiosErrorMessage } from "@/shared/utils/error";
@@ -30,6 +32,13 @@ function PlansSkeleton() {
 }
 
 export default function PlansPage() {
+  const role = useAuthStore((store) => store.user?.role);
+  if (role === "admin") redirect("/admin/plans");
+
+  return <HouseholdPlans />;
+}
+
+function HouseholdPlans() {
   const {
     plans,
     state,
