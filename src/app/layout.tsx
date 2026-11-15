@@ -47,7 +47,9 @@ export default function RootLayout({
               <SpeedInsights />
               <Analytics />
               {children}
-              <ToastContainer position="bottom-right" autoClose={2000} />
+              <div data-print-hidden>
+                <ToastContainer position="bottom-right" autoClose={2000} />
+              </div>
             </AuthProvider>
           </QueryProvider>
         </GoogleOAuthProvider>
