@@ -9,7 +9,6 @@ import { getAxiosErrorMessage } from "@/shared/utils/error";
 import { adminUserService } from "../services/adminUser.service";
 import { ADMIN_KEYS } from "../constants/constants";
 import {
-  AdminUserCreate,
   AdminUserFilters,
   AdminUserUpdate,
 } from "../types/types";
@@ -44,14 +43,6 @@ export const useAdminUsers = (filters: AdminUserFilters) => {
   const showError = (fallback: string) => (error: unknown) => {
     toast.error(getAxiosErrorMessage(error) || fallback);
   };
-
-  const createMutation = useMutation({
-    mutationFn: (data: AdminUserCreate) => adminUserService.createUser(data),
-    onSuccess: (user) => {
-      invalidate();
-      toast.success(`Account created for ${user.email}`);
-    },
-  });
 
   const updateMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: AdminUserUpdate }) =>
@@ -91,11 +82,6 @@ export const useAdminUsers = (filters: AdminUserFilters) => {
     isLoading: usersQuery.isLoading,
     isFetching: usersQuery.isFetching,
     error: usersQuery.error,
-
-    createUser: createMutation.mutate,
-    isCreating: createMutation.isPending,
-    createError: createMutation.error,
-    resetCreate: createMutation.reset,
 
     updateUser: updateMutation.mutate,
     isUpdating: updateMutation.isPending,
