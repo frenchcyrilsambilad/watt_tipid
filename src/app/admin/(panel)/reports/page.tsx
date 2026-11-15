@@ -73,8 +73,7 @@ export default function AdminReportsPage() {
       <div className="flex flex-col gap-1 border-b border-border/40 pb-6" data-print-hidden>
         <h1 className="text-3xl font-extrabold tracking-tight">Reports</h1>
         <p className="text-sm text-muted-foreground">
-          Generate reports on households&apos; energy use, accounts, appliances and AI
-          saving tips. Admin accounts are never counted.
+          Generate household energy, account, appliance, saving tip and demo subscription reports.
         </p>
       </div>
 
@@ -169,7 +168,9 @@ export default function AdminReportsPage() {
                   {new Date(report.generated_at).toLocaleString("en-PH", {
                     dateStyle: "medium",
                     timeStyle: "short",
+                    timeZone: "Asia/Manila",
                   })}
+                  {" Manila time"}
                 </p>
               </div>
               <div data-print-hidden className="flex flex-wrap gap-2">
@@ -188,11 +189,12 @@ export default function AdminReportsPage() {
             <p className="text-sm">{report.description}</p>
             {(report.type === "subscriptions" || report.type === "subscription_income") && (
               <p className="rounded-lg border border-sky-500/25 bg-sky-500/10 px-3 py-2 text-sm font-semibold text-sky-900 dark:text-sky-100 print:border-black print:bg-transparent print:text-black">
-                Demo figures only — simulated prices and income, not real money received.
+                Capstone demonstration. All subscription sales figures are simulated.
               </p>
             )}
             {report.type === "subscription_income" && <SimulatedSalesSummary report={report} />}
             <div data-print-hidden><ReportChart report={report} /></div>
+            {report.type === "subscription_income" && <h3 className="text-base font-semibold">Monthly sales details</h3>}
             <ReportTable report={report} />
             <p className="text-xs text-muted-foreground">
               The CSV export has these exact columns, rows and totals.

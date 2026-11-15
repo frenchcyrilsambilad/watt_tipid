@@ -29,6 +29,11 @@ export function ReportChart({ report }: Readonly<{ report: Report }>) {
   const measure = report.columns.find((c) => c.key === CHART_MEASURE[report.type]);
   if (!measure || report.rows.length === 0) return null;
 
+  const isSales = report.type === "subscription_income";
+  if (isSales && report.totals.simulated_payments === 0) {
+    return <p className="rounded-xl border border-dashed p-5 text-sm text-muted-foreground">No paid demo activations match these filters.</p>;
+  }
+
   const data = report.rows.map((row) => ({
     label:
       xColumn.kind === "month" ? formatMonth(String(row[xColumn.key])) : String(row[xColumn.key]),
@@ -36,7 +41,7 @@ export function ReportChart({ report }: Readonly<{ report: Report }>) {
     ...Object.fromEntries(SALES_SERIES.map((s) => [s.key, Number(row[s.key]) || 0])),
   }));
   // Simulated sales stack each plan so Standard and Premium stay apart
-  const series = report.type === "subscription_income"
+  const series = isSales
     ? SALES_SERIES.filter((s) => s.key !== "other_sales_php" || report.rows.some((row) => Number(row[s.key]) > 0))
     : null;
 
