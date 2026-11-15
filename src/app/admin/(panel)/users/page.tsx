@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ChevronLeft, ChevronRight, Plus, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,7 +13,6 @@ import { useAuthStore } from "@/features/authentication/store/auth.store";
 import {
   ADMIN_USERS_PAGE_SIZE,
   AdminUser,
-  AdminUserCreate,
   AdminUserFilters,
   AdminUserFormDialog,
   AdminUserTable,
@@ -62,10 +61,6 @@ export default function AdminUsersPage() {
     isLoading,
     isFetching,
     error,
-    createUser,
-    isCreating,
-    createError,
-    resetCreate,
     updateUser,
     isUpdating,
     updateError,
@@ -74,7 +69,6 @@ export default function AdminUsersPage() {
     deleteUser,
   } = useAdminUsers(filters);
 
-  const [isAdding, setIsAdding] = useState(false);
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
   const [statusTarget, setStatusTarget] = useState<AdminUser | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AdminUser | null>(null);
@@ -89,14 +83,8 @@ export default function AdminUsersPage() {
   }
 
   const closeForm = () => {
-    setIsAdding(false);
     setEditingUser(null);
-    resetCreate();
     resetUpdate();
-  };
-
-  const handleCreate = (data: AdminUserCreate) => {
-    createUser(data, { onSuccess: closeForm });
   };
 
   const handleUpdate = (id: string, data: AdminUserUpdate) => {
@@ -123,17 +111,10 @@ export default function AdminUsersPage() {
         <div className="flex flex-col gap-1">
           <h1 className="text-3xl font-extrabold tracking-tight">User Accounts</h1>
           <p className="text-sm text-muted-foreground">
-            Manage who can use WattTipid and who has admin access.
+            Manage registered accounts and assign admin access. New users sign up through WattTipid.
           </p>
         </div>
 
-        <Button
-          onClick={() => setIsAdding(true)}
-          className="shrink-0 self-start sm:self-auto font-semibold gap-2 rounded-xl"
-        >
-          <Plus className="h-4 w-4" />
-          <span>Add Account</span>
-        </Button>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)] gap-4 items-end">
@@ -228,16 +209,17 @@ export default function AdminUsersPage() {
         </div>
       )}
 
-      <AdminUserFormDialog
-        open={isAdding || editingUser !== null}
-        onOpenChange={(open) => !open && closeForm()}
-        user={editingUser}
-        isSelf={editingUser?.id === currentUser?.id}
-        isSubmitting={isCreating || isUpdating}
-        submitError={editingUser ? updateError : createError}
-        onCreate={handleCreate}
-        onUpdate={handleUpdate}
-      />
+      {editingUser && (
+        <AdminUserFormDialog
+          key={editingUser.id}
+          onOpenChange={(open) => !open && closeForm()}
+          user={editingUser}
+          isSelf={editingUser.id === currentUser?.id}
+          isSubmitting={isUpdating}
+          submitError={updateError}
+          onUpdate={handleUpdate}
+        />
+      )}
 
       <ConfirmationDialog
         open={statusTarget !== null}
