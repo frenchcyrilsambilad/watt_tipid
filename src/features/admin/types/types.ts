@@ -38,15 +38,6 @@ export interface AdminUserFilters {
   page: number;
 }
 
-export interface AdminUserCreate {
-  email: string;
-  password: string;
-  first_name: string;
-  last_name: string;
-  barangay_city: string;
-  role: UserRole;
-}
-
 export interface AdminUserUpdate {
   email?: string;
   first_name?: string;

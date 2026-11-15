@@ -4,12 +4,13 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Legend,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
-import { formatMonth } from "@/shared/utils/date";
+import { formatMonth, formatMonthWithYear } from "@/shared/utils/date";
 import { Report, ReportType } from "../types/report.types";
 import { formatReportValue } from "./ReportTable";
 
@@ -23,21 +24,36 @@ const CHART_MEASURE: Record<ReportType, string> = {
   subscription_income: "simulated_income_php",
 };
 
+const SALES_SERIES = [
+  { key: "standard_sales_php", label: "Standard", fill: "var(--chart-4)" },
+  { key: "premium_sales_php", label: "Premium", fill: "var(--chart-2)" },
+  { key: "other_sales_php", label: "Earlier demo plans", fill: "var(--muted-foreground)" },
+] as const;
+
 export function ReportChart({ report }: Readonly<{ report: Report }>) {
   const xColumn = report.columns[0];
   const measure = report.columns.find((c) => c.key === CHART_MEASURE[report.type]);
   if (!measure || report.rows.length === 0) return null;
 
+  const isSales = report.type === "subscription_income";
+  if (isSales && report.totals.simulated_payments === 0) {
+    return <p className="rounded-xl border border-dashed p-5 text-sm text-muted-foreground">No paid demo activations match these filters.</p>;
+  }
+  const plans = isSales ? SALES_SERIES.filter(({ key }) =>
+    report.columns.some((column) => column.key === key) && (key !== "other_sales_php" || Number(report.totals[key]) > 0),
+  ) : [];
+  const series = plans.length > 0 ? plans : [{ key: measure.key, label: measure.label, fill: "var(--primary)" }];
+  const formatPeriod = isSales ? formatMonthWithYear : formatMonth;
   const data = report.rows.map((row) => ({
     label:
-      xColumn.kind === "month" ? formatMonth(String(row[xColumn.key])) : String(row[xColumn.key]),
-    value: Number(row[measure.key]) || 0,
+      xColumn.kind === "month" ? formatPeriod(String(row[xColumn.key])) : String(row[xColumn.key]),
+    ...Object.fromEntries(series.map(({ key }) => [key, Number(row[key]) || 0])),
   }));
 
   return (
     <figure className="rounded-2xl border border-border bg-card p-5 shadow-xs">
       <figcaption className="mb-4 text-xs font-bold uppercase tracking-wider text-muted-foreground">
-        {measure.label}
+        {isSales ? "Simulated sales by month" : measure.label}
       </figcaption>
       <div className="h-64 w-full">
         <ResponsiveContainer width="100%" height="100%">
@@ -58,7 +74,7 @@ export function ReportChart({ report }: Readonly<{ report: Report }>) {
             />
             <Tooltip
               cursor={{ fill: "var(--muted)", opacity: 0.5 }}
-              formatter={(value) => [formatReportValue(measure, Number(value)), measure.label]}
+              formatter={(value, name) => [formatReportValue(measure, Number(value)), name]}
               contentStyle={{
                 background: "var(--popover)",
                 border: "1px solid var(--border)",
@@ -66,7 +82,10 @@ export function ReportChart({ report }: Readonly<{ report: Report }>) {
                 fontSize: 12,
               }}
             />
-            <Bar dataKey="value" fill="var(--primary)" radius={[6, 6, 0, 0]} maxBarSize={48} />
+            {plans.length > 0 && <Legend />}
+            {series.map(({ key, label, fill }) => (
+              <Bar key={key} dataKey={key} name={label} fill={fill} radius={[6, 6, 0, 0]} maxBarSize={48} />
+            ))}
           </BarChart>
         </ResponsiveContainer>
       </div>

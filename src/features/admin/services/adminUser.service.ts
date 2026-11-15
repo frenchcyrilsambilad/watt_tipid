@@ -2,7 +2,6 @@ import { apiClient } from "@/shared/api";
 import { ADMIN_USERS_PAGE_SIZE } from "../constants/constants";
 import {
   AdminUser,
-  AdminUserCreate,
   AdminUserFilters,
   AdminUserList,
   AdminUserSummary,
@@ -27,11 +26,6 @@ export const adminUserService = {
         page_size: ADMIN_USERS_PAGE_SIZE,
       },
     });
-    return response.data;
-  },
-
-  async createUser(data: AdminUserCreate): Promise<AdminUser> {
-    const response = await apiClient.post<AdminUser>("/admin/users", data);
     return response.data;
   },
 
