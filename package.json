@@ -17,6 +17,7 @@
     "@shadcn/helpers": "^0.1.0",
     "@tanstack/react-query": "^5.101.2",
     "@vercel/analytics": "^2.0.1",
+    "@vercel/oidc": "4.0.9",
     "@vercel/speed-insights": "^2.0.0",
     "add": "^2.0.9",
     "axios": "^1.18.1",
