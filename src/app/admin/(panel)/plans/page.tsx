@@ -21,6 +21,7 @@ export default function AdminPlansPage() {
     useAdminPlans();
   const [editing, setEditing] = useState<DemoPlan | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const fixedCatalogue = plans.some((plan) => plan.access_enforced);
 
   const openDialog = (plan: DemoPlan | null) => {
     resetSave();
@@ -45,13 +46,13 @@ export default function AdminPlansPage() {
         </p>
       </div>
 
-      <DemoNotice />
+      <DemoNotice enforced={fixedCatalogue} />
 
-      <div className="flex justify-end">
+      {!fixedCatalogue && !isLoading && <div className="flex justify-end">
         <Button className="gap-2 rounded-xl" onClick={() => openDialog(null)}>
           <Plus className="h-4 w-4" /> Add demo plan
         </Button>
-      </div>
+      </div>}
 
       {isLoading ? (
         <div className="space-y-2" role="status" aria-label="Loading demo plans">
@@ -86,8 +87,8 @@ export default function AdminPlansPage() {
                       : "No features listed"}
                   </p>
                 </div>
-                {isFree ? (
-                  <p className="text-xs text-muted-foreground sm:text-right sm:max-w-48">Built in. Keeps current access; can&apos;t be edited.</p>
+                {isFree || fixedCatalogue ? (
+                  <p className="text-xs text-muted-foreground sm:text-right sm:max-w-48">{fixedCatalogue ? "Approved capstone plan" : "Built-in Free plan"}</p>
                 ) : (
                   <Button variant="outline" size="sm" className="gap-2 self-start sm:self-center" onClick={() => openDialog(plan)}>
                     <Pencil className="h-4 w-4" /> Edit

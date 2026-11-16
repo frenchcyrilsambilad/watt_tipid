@@ -32,8 +32,8 @@ import { BillWaterfall, WaterfallStep } from "./BillWaterfall";
 const kwh = (value: number) =>
   `${value.toLocaleString("en-PH", { maximumFractionDigits: 1 })} kWh`;
 
-export function SavingsReport() {
-  const { bills, isLoading, error } = useBills();
+export function SavingsReport({ protectedInput = false }: Readonly<{ protectedInput?: boolean }>) {
+  const { bills, isLoading, error } = useBills(protectedInput);
   const { user } = useAuth();
   const sorted = useMemo(() => sortByMonth(bills), [bills]);
   const [beforeId, setBeforeId] = useState("");

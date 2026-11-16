@@ -4,7 +4,9 @@ import Link from "next/link";
 import { Lightbulb, Printer } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useSavingTips } from "@/features/saving_tips";
+import { useQuery } from "@tanstack/react-query";
+import { savingTipService } from "@/features/saving_tips/services/saving_tip.service";
+import { PlanGate } from "@/features/subscriptions/components/PlanAccess";
 import { GeneralTipsSection } from "@/features/content";
 import { ErrorScreen } from "@/shared/ui/ErrorScreen";
 
@@ -23,12 +25,23 @@ function GuideSkeleton() {
 }
 
 export default function SavingsGuidePage() {
-  const { tips, isLoadingTips, tipsError } = useSavingTips();
+  return (
+    <PlanGate feature="printable_guide" pageTitle="Savings Guide">
+      {(enforced) => <SavingsGuide protectedInput={enforced} />}
+    </PlanGate>
+  );
+}
+
+function SavingsGuide({ protectedInput }: Readonly<{ protectedInput: boolean }>) {
+  const { data: tips = [], isLoading, error } = useQuery({
+    queryKey: protectedInput ? ["savingTips", "guide"] : ["savingTips"],
+    queryFn: () => savingTipService.getSavingTips(protectedInput),
+  });
   const current = tips.filter((tip) =>
     (tip.status === "active" || tip.status === "completed") && !tip.review_reasons?.length,
   );
-  if (isLoadingTips) return <GuideSkeleton />;
-  if (tipsError) return <ErrorScreen title="Couldn't load your guide" homeHref="/savings-tips" />;
+  if (isLoading) return <GuideSkeleton />;
+  if (error) return <ErrorScreen title="Couldn't load your guide" homeHref="/savings-tips" />;
   return (
     <div className="mx-auto max-w-3xl space-y-6 print:text-black">
       <div className="flex flex-wrap items-center justify-between gap-3" data-print-hidden>

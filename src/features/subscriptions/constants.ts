@@ -13,15 +13,27 @@ export const FREE_PLAN_CODE = "free";
 export const FEATURE_LABELS: Record<PlanFeature, string> = {
   estimates: "Appliance cost estimates",
   bill_scanning: "Bill scanning",
-  saved_chats: "Saved AI adviser chats",
+  saved_chats: "AI Advisor and saved chats",
   savings_tips: "Personal savings tips",
   savings_reports: "Savings reports",
   printable_guide: "Printable household guide",
-  replacement_comparison: "Replacement comparison",
+  replacement_comparison: "Appliance recommendations and comparisons",
   challenge: "30-Day Challenge",
 };
 
 export const ALL_FEATURES = Object.keys(FEATURE_LABELS) as PlanFeature[];
+
+/** One line on what a locked feature does, shown where it's locked */
+export const FEATURE_PITCH: Record<PlanFeature, string> = {
+  estimates: "See what each appliance costs to run.",
+  bill_scanning: "Scan a bill and let WattTipid read it for you.",
+  saved_chats: "Ask Gorlock about your bills and appliances.",
+  savings_tips: "Get tips that fit your household.",
+  savings_reports: "Compare two saved bills and see how billing days, daily use and cost changed the total.",
+  printable_guide: "Print your current savings tips as a household guide.",
+  replacement_comparison: "See lower-energy models for your appliances, with estimated monthly and yearly savings.",
+  challenge: "Set a 30-day goal and compare your next bill with your last one.",
+};
 
 export const STATUS_LABELS: Record<SubscriptionStatus, string> = {
   free: "Free",

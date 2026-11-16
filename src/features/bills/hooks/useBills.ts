@@ -5,12 +5,12 @@ import { BillInput } from "../types";
 
 export const BILL_KEYS = { BILLS: ["bills"] } as const;
 
-export const useBills = () => {
+export const useBills = (forReport = false) => {
   const queryClient = useQueryClient();
 
   const billsQuery = useQuery({
-    queryKey: BILL_KEYS.BILLS,
-    queryFn: () => billService.getBills(),
+    queryKey: forReport ? [...BILL_KEYS.BILLS, "report"] : BILL_KEYS.BILLS,
+    queryFn: () => billService.getBills(forReport),
   });
 
   const refresh = () => {

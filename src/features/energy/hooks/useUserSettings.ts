@@ -20,6 +20,7 @@ export const useUserSettings = () => {
       queryClient.invalidateQueries({ queryKey: ["savingTips"] });
       queryClient.invalidateQueries({ queryKey: ["savingTipsSummary"] });
       queryClient.invalidateQueries({ queryKey: ["savingTipsAnalysisStatus"] });
+      queryClient.invalidateQueries({ queryKey: ["replacementRecommendations"] });
     },
   });
 

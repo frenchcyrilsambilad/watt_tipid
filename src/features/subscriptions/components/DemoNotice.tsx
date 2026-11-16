@@ -2,7 +2,7 @@ import { Info } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /** Shown wherever plans or prices appear: nothing here is a real payment */
-export function DemoNotice({ className }: Readonly<{ className?: string }>) {
+export function DemoNotice({ className, enforced = false }: Readonly<{ className?: string; enforced?: boolean }>) {
   return (
     <aside
       className={cn(
@@ -14,9 +14,9 @@ export function DemoNotice({ className }: Readonly<{ className?: string }>) {
       <div className="space-y-0.5">
         <p className="font-semibold">Demo only — no real payment</p>
         <p className="opacity-90">
-          Prices and limits are samples for the capstone demonstration. Plan limits are not
-          enabled yet, so every feature stays available. WattTipid never asks for card, GCash or
-          bank details.
+          {enforced
+            ? "Each demo plan applies its listed features and appliance limit. Your saved records stay available when you change plans."
+            : "Prices and features are shown for the capstone demonstration. All features are currently available."}
         </p>
       </div>
     </aside>

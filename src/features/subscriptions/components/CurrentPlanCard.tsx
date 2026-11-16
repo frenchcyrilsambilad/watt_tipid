@@ -70,7 +70,8 @@ export function CurrentPlanCard({ state, onCancel, isCancelling }: Readonly<Curr
             ? state.period_end
               ? `Your last demo plan ended on ${formatManilaDate(state.period_end)}. You're on Free.`
               : "Your last demo plan has expired. You're on Free."
-            : "You're on Free. Every feature is still available."}
+            : state.access_enforced ? "You're on Free. Compare plans to see what you can unlock."
+              : "You're on Free. Every feature is currently available."}
         </p>
       )}
 
@@ -84,7 +85,7 @@ export function CurrentPlanCard({ state, onCancel, isCancelling }: Readonly<Curr
         open={confirming}
         onOpenChange={setConfirming}
         title="Cancel your demo plan?"
-        description="It ends right away and you return to Free. This is a demo: no refund is simulated and no money moves."
+        description="You return to Free immediately. Your saved records remain available. This demo cancellation does not issue a refund."
         confirmText="Cancel demo plan"
         cancelText="Keep it"
         onConfirm={confirmCancellation}
