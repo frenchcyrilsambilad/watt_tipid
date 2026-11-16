@@ -12,7 +12,9 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/api/:path*",
-        destination: `${backendUrl}/:path*`,
+        destination: process.env.VERCEL_ENV === "preview" && process.env.PREVIEW_BACKEND_OIDC === "true"
+          ? "/preview-api/:path*"
+          : `${backendUrl}/:path*`,
       },
     ];
   },
