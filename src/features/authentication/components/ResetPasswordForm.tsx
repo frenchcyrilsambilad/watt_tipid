@@ -96,11 +96,9 @@ export const ResetPasswordForm: FC = (): ReactElement => {
       >
         <MailCheck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
         {/* The same words for every address, so the screen never reveals whether an account exists */}
+        {/* A resend answers 202 even when the cooldown or hourly limit stops delivery, so stay conditional */}
         {resent ? (
-          <p>
-            If <span className="font-semibold break-words">{resetEmail}</span> can be used, we&apos;ve
-            sent it a new code. Only the newest code works.
-          </p>
+          <p>If a new code can be sent, it will arrive by email.</p>
         ) : (
           <p>
             If <span className="font-semibold break-words">{resetEmail}</span> can be used to reset a
