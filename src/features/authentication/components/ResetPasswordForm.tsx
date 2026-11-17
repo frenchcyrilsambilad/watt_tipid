@@ -100,7 +100,8 @@ export const ResetPasswordForm: FC = (): ReactElement => {
         {resent ? (
           <p>If a new code can be sent, it will arrive by email.</p>
         ) : (
-          <p>
+          // min-w-0 lets this flex item shrink below the address's width, so a long address wraps
+          <p className="min-w-0">
             If <span className="font-semibold break-words">{resetEmail}</span> can be used to reset a
             password, we&apos;ve sent it a 6-digit code. Check your inbox and spam folder. The code
             expires after a few minutes.
