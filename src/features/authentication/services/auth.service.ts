@@ -1,6 +1,10 @@
 import { apiClient } from "@/shared/api";
 import { AUTH_ENDPOINTS } from "../constants";
-import { LoginInput, RegisterInput } from "../schemas/auth.schema";
+import {
+  LoginInput,
+  RegisterInput,
+  ResetPasswordInput,
+} from "../schemas/auth.schema";
 import {
   LoginResponse,
   RegisterResponse,
@@ -64,6 +68,31 @@ export const authService = {
       {
         email,
         code,
+      },
+    );
+    return response.data;
+  },
+
+  /** Always answers 202 with the same message, whether or not the address has an account */
+  async requestPasswordReset(email: string): Promise<{ message: string }> {
+    const response = await apiClient.post<{ message: string }>(
+      AUTH_ENDPOINTS.PASSWORD_RESET_REQUEST,
+      { email },
+    );
+    return response.data;
+  },
+
+  async confirmPasswordReset(
+    email: string,
+    data: ResetPasswordInput,
+  ): Promise<{ message: string }> {
+    const response = await apiClient.post<{ message: string }>(
+      AUTH_ENDPOINTS.PASSWORD_RESET_CONFIRM,
+      {
+        email,
+        code: data.code,
+        new_password: data.newPassword,
+        confirm_password: data.confirmPassword,
       },
     );
     return response.data;

@@ -1,4 +1,4 @@
-import { FC, ReactElement } from "react";
+import { FC, ReactElement, useEffect } from "react";
 import { AppLogo } from "@/shared/ui/AppLogo";
 import {
   Leaf,
@@ -10,17 +10,30 @@ import {
 import { LoginForm } from "./LoginForm";
 import { RegisterForm } from "./RegisterForm";
 import { RegisterVerifyForm } from "./RegisterVerifyForm";
+import { ForgotPasswordForm } from "./ForgotPasswordForm";
+import { ResetPasswordForm } from "./ResetPasswordForm";
+import type { AuthView } from "../store/auth.store";
 import { AuthDecorCircles } from "./AuthDecorCircles";
 import { AuthFeatureItem } from "./AuthFeatureItem";
 import { AuthStatItem } from "./AuthStatItem";
 import { AuthTabToggle } from "./AuthTabToggle";
 import { AuthSwitchFooter } from "./AuthSwitchFooter";
 
+type FormView = Exclude<AuthView, "landing">;
+
 interface AuthSplitLayoutProps {
-  view: "login" | "register" | "verify_register";
-  onViewChange: (view: "login" | "register" | "verify_register") => void;
+  view: FormView;
+  onViewChange: (view: FormView) => void;
   onBack: () => void;
 }
+
+const HEADINGS: Record<FormView, [title: string, subtitle: string]> = {
+  login: ["Welcome back!", "Sign in to your WattTipid account"],
+  register: ["Create your account", "Start your energy-saving journey today"],
+  verify_register: ["Verify your email", "Verify registration code"],
+  forgot_password: ["Forgot your password?", "We'll email you a code to reset it"],
+  reset_password: ["Reset your password", "Enter the code and choose a new password"],
+};
 
 const FEATURES = [
   { icon: TrendingDown, text: "Estimate monthly appliance consumption and costs" },
@@ -43,7 +56,10 @@ export const AuthSplitLayout: FC<AuthSplitLayoutProps> = ({
   onViewChange,
   onBack,
 }): ReactElement => {
-  const isLogin = view === "login";
+  // On phones the page itself scrolls, so start each step at its heading
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [view]);
 
   return (
     <div className="flex min-h-screen md:h-screen flex-col md:flex-row md:overflow-hidden">
@@ -109,23 +125,11 @@ export const AuthSplitLayout: FC<AuthSplitLayoutProps> = ({
           </div>
 
           <div className="mb-6">
-            <h1 className="text-2xl font-semibold text-primary">
-              {view === "verify_register"
-                ? "Verify your email"
-                : isLogin
-                  ? "Welcome back!"
-                  : "Create your account"}
-            </h1>
-            <p className="text-muted-foreground text-sm mt-1">
-              {view === "verify_register"
-                ? "Verify registration code"
-                : isLogin
-                  ? "Sign in to your WattTipid account"
-                  : "Start your energy-saving journey today"}
-            </p>
+            <h1 className="text-2xl font-semibold text-primary">{HEADINGS[view][0]}</h1>
+            <p className="text-muted-foreground text-sm mt-1">{HEADINGS[view][1]}</p>
           </div>
 
-          {view !== "verify_register" && (
+          {(view === "login" || view === "register") && (
             <AuthTabToggle activeView={view} onViewChange={onViewChange} />
           )}
 
@@ -156,6 +160,10 @@ export const AuthSplitLayout: FC<AuthSplitLayoutProps> = ({
               <RegisterVerifyForm />
             </div>
           )}
+
+          {view === "forgot_password" && <ForgotPasswordForm />}
+
+          {view === "reset_password" && <ResetPasswordForm />}
         </div>
       </div>
     </div>
