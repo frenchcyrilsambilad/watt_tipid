@@ -47,7 +47,7 @@ export const AuthSplitLayout: FC<AuthSplitLayoutProps> = ({
 
   return (
     <div className="flex min-h-screen md:h-screen flex-col md:flex-row md:overflow-hidden">
-      <div className="relative flex flex-col justify-between w-full md:w-5/12 md:h-full bg-primary p-8 md:p-12 text-white overflow-hidden flex-shrink-0">
+      <div className="relative hidden md:flex flex-col justify-between w-full md:w-5/12 md:h-full bg-primary p-8 md:p-12 text-white overflow-hidden flex-shrink-0">
         <AuthDecorCircles className="top-0 right-0 translate-x-1/4 -translate-y-1/4" />
         <AuthDecorCircles className="bottom-0 left-0 -translate-x-1/4 translate-y-1/4" />
 
@@ -91,15 +91,22 @@ export const AuthSplitLayout: FC<AuthSplitLayoutProps> = ({
         </div>
       </div>
 
-      <div className="flex flex-col w-full md:w-7/12 md:h-full md:overflow-y-auto p-6 md:p-12">
-        <div className="w-full max-w-lg p-6 mx-auto my-auto">
-          <button
-            onClick={onBack}
-            className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors mb-6 cursor-pointer"
-          >
-            <MoveLeft className="h-3 w-3" />
-            Back to website
-          </button>
+      <div className="flex flex-col w-full md:w-7/12 md:h-full md:overflow-y-auto p-5 sm:p-6 md:p-12">
+        <div className="w-full max-w-lg sm:p-6 mx-auto my-auto">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={onBack}
+              className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+            >
+              <MoveLeft className="h-3 w-3" />
+              Back to website
+            </button>
+            <div className="flex items-center gap-2 font-bold text-primary md:hidden">
+              <AppLogo size={28} />
+              <span>WattTipid</span>
+            </div>
+          </div>
 
           <div className="mb-6">
             <h1 className="text-2xl font-semibold text-primary">
