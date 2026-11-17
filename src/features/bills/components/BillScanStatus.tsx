@@ -106,18 +106,20 @@ export function BillScanError({
     <div role="alert" className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-5 space-y-3">
       <p className="flex items-center gap-2 font-semibold text-amber-900 dark:text-amber-100">
         <TriangleAlert className="size-5 shrink-0" />
-        We couldn&apos;t use that file
+        {onRetrySame ? "The scan didn’t finish" : "We couldn’t read that file"}
       </p>
       <p className="text-sm text-amber-900 dark:text-amber-100">{message}</p>
-      <ul className="text-sm text-amber-900/90 dark:text-amber-100/90 list-disc pl-5 space-y-0.5">
-        <li>Lay the bill flat in good light, without shadows or glare.</li>
-        <li>Fit the whole bill in the photo, including the amount and dates.</li>
-        <li>Or upload the PDF of your e-bill instead of a photo.</li>
-      </ul>
+      {!onRetrySame && (
+        <ul className="text-sm text-amber-900/90 dark:text-amber-100/90 list-disc pl-5 space-y-0.5">
+          <li>Lay the bill flat in good light, without shadows or glare.</li>
+          <li>Fit the whole bill in the photo, including the amount and dates.</li>
+          <li>Or upload the PDF of your e-bill instead of a photo.</li>
+        </ul>
+      )}
       <div className="flex flex-col sm:flex-row gap-2 pt-1">
         {onRetrySame && (
           <Button type="button" onClick={onRetrySame} className="rounded-xl">
-            Try the same photo again
+            Retry scan
           </Button>
         )}
         <Button
@@ -126,7 +128,7 @@ export function BillScanError({
           onClick={() => document.getElementById("bill-file")?.click()}
           className="rounded-xl"
         >
-          Try another photo
+          Choose another file
         </Button>
         <Button type="button" variant="outline" onClick={onEnterManually} className="rounded-xl">
           Enter the details yourself
