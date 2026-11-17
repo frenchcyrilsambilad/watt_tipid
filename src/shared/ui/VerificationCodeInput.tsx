@@ -8,6 +8,13 @@ import {
   InputOTPSlot,
 } from "@/components/ui/input-otp";
 
+const CODE_SLOTS = [0, 1, 2, 3, 4, 5];
+
+// Six 48px boxes need 328px, wider than the form on phones under 375px, so they shrink to 40px there.
+// The first:/last: overrides keep the end boxes from taking the group's pill-shaped corners.
+const SLOT_CLASS =
+  "size-10 min-[375px]:size-12 rounded-md first:rounded-md last:rounded-md border border-input text-lg font-semibold bg-background";
+
 interface VerificationCodeInputProps<
   TFieldValues extends FieldValues = FieldValues,
 > {
@@ -33,31 +40,10 @@ export const VerificationCodeInput = <
           name={name}
           render={({ field }) => (
             <InputOTP maxLength={6} disabled={disabled} {...field}>
-              <InputOTPGroup className="gap-2">
-                <InputOTPSlot
-                  index={0}
-                  className="rounded-md border border-input size-12 text-lg font-semibold bg-background"
-                />
-                <InputOTPSlot
-                  index={1}
-                  className="rounded-md border border-input size-12 text-lg font-semibold bg-background"
-                />
-                <InputOTPSlot
-                  index={2}
-                  className="rounded-md border border-input size-12 text-lg font-semibold bg-background"
-                />
-                <InputOTPSlot
-                  index={3}
-                  className="rounded-md border border-input size-12 text-lg font-semibold bg-background"
-                />
-                <InputOTPSlot
-                  index={4}
-                  className="rounded-md border border-input size-12 text-lg font-semibold bg-background"
-                />
-                <InputOTPSlot
-                  index={5}
-                  className="rounded-md border border-input size-12 text-lg font-semibold bg-background"
-                />
+              <InputOTPGroup className="gap-1.5 min-[375px]:gap-2">
+                {CODE_SLOTS.map((index) => (
+                  <InputOTPSlot key={index} index={index} className={SLOT_CLASS} />
+                ))}
               </InputOTPGroup>
             </InputOTP>
           )}
