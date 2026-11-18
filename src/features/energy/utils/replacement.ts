@@ -1,0 +1,66 @@
+/** Which energy-label comparison an appliance can get, matching the backend's name patterns */
+export type CapacityKind = "ac" | "fridge";
+export type CurrentCapacity = "ac_1hp" | "fridge_210l";
+
+const AC_PATTERN = /\b(?:air\s*con(?:ditioner)?|a\/c|ac)\b/i;
+const FRIDGE_PATTERN = /\b(?:refrigerator|fridge|ref)\b/i;
+/** Suggestions without extra inputs */
+const DIRECT_PATTERN = /\b(?:tv|television|bulb|lightbulb)\b/i;
+
+export const capacityKindFor = (name: string): CapacityKind | null =>
+  AC_PATTERN.test(name) ? "ac" : FRIDGE_PATTERN.test(name) ? "fridge" : null;
+
+export const hasSuggestions = (name: string) => DIRECT_PATTERN.test(name) || capacityKindFor(name) !== null;
+
+/** The one size each suggestion is comparable with; anything else uses the manual comparison */
+export const CAPACITY_CHOICES: Record<CapacityKind, { value: CurrentCapacity; label: string; other: string }> = {
+  ac: { value: "ac_1hp", label: "1.0 HP", other: "Another capacity" },
+  fridge: { value: "fridge_210l", label: "Frost-free, about 210 L", other: "Another size or type" },
+};
+
+export interface RecommendationInputs {
+  capacity: CurrentCapacity;
+  /** Per unit, over 30 days at the saved hours */
+  currentMonthlyKwh: number;
+  /** Total for all replacement units */
+  purchaseCostPhp: number | null;
+}
+
+/** Query parameters for GET /energy/appliances/{id}/replacement-recommendations */
+export const recommendationParams = (inputs: RecommendationInputs | null) =>
+  inputs
+    ? {
+      current_capacity: inputs.capacity,
+      current_monthly_kwh: inputs.currentMonthlyKwh,
+      ...(inputs.purchaseCostPhp != null ? { purchase_cost_php: inputs.purchaseCostPhp } : {}),
+    }
+    : undefined;
+
+/** Only https links without credentials are opened */
+export const safeHttpsUrl = (value: string | null | undefined): string | null => {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && url.hostname && !url.username && !url.password ? url.toString() : null;
+  } catch {
+    return null;
+  }
+};
+
+export const peso = (n: number) => n.toLocaleString("en-PH", { style: "currency", currency: "PHP" });
+export const kwh = (n: number) => `${n.toLocaleString("en-PH", { maximumFractionDigits: 1 })} kWh`;
+
+/** Payback wording: only when a price was entered, never invented */
+export function paybackText(item: {
+  simple_payback_months: number | null;
+  purchase_cost_php: number | null;
+  monthly_savings_php: number;
+}): string | null {
+  if (item.purchase_cost_php == null) return null;
+  if (item.simple_payback_months == null) {
+    return `Payback can't be estimated: the ${peso(item.purchase_cost_php)} price isn't recovered by these savings.`;
+  }
+  const months = item.simple_payback_months;
+  const years = months >= 24 ? ` (about ${(months / 12).toLocaleString("en-PH", { maximumFractionDigits: 1 })} years)` : "";
+  return `About ${months.toLocaleString("en-PH", { maximumFractionDigits: 1 })} months${years} to recover ${peso(item.purchase_cost_php)} from the savings.`;
+}
