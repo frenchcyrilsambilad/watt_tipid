@@ -155,4 +155,28 @@
     padding: 0 1px !important;
     overflow: visible !important;
   }
+  /* Admin report tables: repeat the column headings on every page, print the
+     totals once at the end, and keep each row on one page where it fits */
+  [data-report-table] thead {
+    display: table-header-group;
+  }
+  [data-report-table] tfoot {
+    display: table-row-group;
+  }
+  [data-report-table] tr {
+    break-inside: avoid;
+  }
+  [data-report-table] thead tr {
+    background: color-mix(in oklch, var(--primary) 14%, white) !important;
+    border-bottom: 1.5pt solid var(--primary) !important;
+  }
+  [data-report-table] tfoot tr {
+    background: color-mix(in oklch, var(--primary) 10%, white) !important;
+    border-top: 1.5pt solid var(--primary) !important;
+  }
+  [data-report-table] thead tr,
+  [data-report-table] tfoot tr {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
 }

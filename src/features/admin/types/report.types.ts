@@ -52,3 +52,52 @@ export interface ReportRequest {
   toMonth: string;
   location: string;
 }
+
+/** Confirmed PayMongo payments per subscriber (GET /admin/reports/subscribers). Money is integer centavos. */
+export type PaidPlanCode = "standard" | "premium";
+export type SubscriberPaymentMode = "test" | "live";
+export type SubscriberStatus = "active" | "expired" | "changed_plan" | "suspended" | "closed";
+
+export interface SubscriberPayment {
+  checkout_id: string;
+  provider_payment_id: string;
+  plan_code: PaidPlanCode;
+  amount_centavos: number;
+  paid_at: string;
+}
+
+export interface SubscriberRow {
+  user_id: string;
+  subscriber_name: string;
+  plan_code: PaidPlanCode;
+  plan_name: string;
+  status: SubscriberStatus;
+  amount_paid_centavos: number;
+  months_paid: number;
+  payments: SubscriberPayment[];
+}
+
+export interface SubscriberReport {
+  title: string;
+  generated_at: string;
+  /** Inclusive Philippine dates, YYYY-MM-DD */
+  from_date: string;
+  to_date: string;
+  mode: SubscriberPaymentMode;
+  plan: PaidPlanCode | null;
+  subscriber_count: number;
+  counts_by_plan: Record<PaidPlanCode, number>;
+  /** Confirmed live receipts only */
+  revenue_centavos: number;
+  /** Confirmed test-mode amounts, never revenue */
+  test_volume_centavos: number;
+  rows: SubscriberRow[];
+}
+
+export interface SubscriberReportRequest {
+  fromDate: string;
+  toDate: string;
+  /** Empty for both paid plans */
+  plan: "" | PaidPlanCode;
+  mode: SubscriberPaymentMode;
+}
