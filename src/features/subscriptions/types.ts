@@ -1,4 +1,4 @@
-// Demo-only subscriptions. Money is integer PHP centavos (12345 = ₱123.45).
+// Plans, demo receipts and PayMongo checkout. Money is integer PHP centavos (12345 = ₱123.45).
 
 export type PlanFeature =
   | "estimates"
@@ -19,7 +19,8 @@ export interface DemoPlan {
   included_features: PlanFeature[];
   is_published: boolean;
   version: number;
-  demo_only: true;
+  /** False once PayMongo checkout sells the plan */
+  demo_only: boolean;
   access_enforced: boolean;
 }
 
@@ -41,10 +42,36 @@ export interface SubscriptionState {
   subscription_id: string | null;
   period_start: string | null;
   period_end: string | null;
-  demo_only: true;
-  real_payments_enabled: false;
+  demo_only: boolean;
+  real_payments_enabled: boolean;
+  /** "demo" uses the simulated buttons; "test" and "live" sell one month through PayMongo */
+  payment_mode?: PaymentMode;
   access_enforced: boolean;
   message: string;
+}
+
+export type PaymentMode = "demo" | "test" | "live";
+
+export type CheckoutStatus = "pending" | "succeeded" | "failed" | "cancelled";
+
+export interface CheckoutSession {
+  id: string;
+  plan: PlanSnapshot;
+  mode: Exclude<PaymentMode, "demo">;
+  status: CheckoutStatus;
+  amount_centavos: number;
+  currency: "PHP";
+  /** PayMongo's hosted page; absent once the checkout closes or before setup finishes */
+  checkout_url: string | null;
+  paid_at: string | null;
+  period_end: string | null;
+}
+
+export interface CheckoutInput {
+  plan_code: string;
+  expected_plan_version: number;
+  /** Generated once per Buy action and reused for its retries */
+  request_id: string;
 }
 
 export interface DemoEvent {

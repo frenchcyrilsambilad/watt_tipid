@@ -1,9 +1,11 @@
+import type { ReactNode } from "react";
 import { Check, Minus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ALL_FEATURES, FEATURE_LABELS, FREE_PLAN_CODE } from "../constants";
 import { DemoPlan } from "../types";
 import { formatCentavos } from "../utils/format";
+import { TestModeBadge } from "./PaymentModeNotice";
 
 interface PlanCardProps {
   plan: DemoPlan;
@@ -11,10 +13,29 @@ interface PlanCardProps {
   /** Why this plan can't be chosen right now, shown instead of the button */
   blockedReason?: string;
   onChoose: (plan: DemoPlan) => void;
+  /** Button text; defaults to the demo wording */
+  actionLabel?: string | null;
+  /** Shown after "/ month"; defaults to "demo price" for paid demo plans */
+  priceNote?: string;
+  /** PayMongo test mode label beside the price */
+  testMode?: boolean;
+  /** Shown just above the button, e.g. Premium's sample comparison */
+  children?: ReactNode;
 }
 
-export function PlanCard({ plan, isCurrent, blockedReason, onChoose }: Readonly<PlanCardProps>) {
+export function PlanCard({
+  plan,
+  isCurrent,
+  blockedReason,
+  onChoose,
+  actionLabel,
+  priceNote,
+  testMode = false,
+  children,
+}: Readonly<PlanCardProps>) {
   const isFree = plan.code === FREE_PLAN_CODE;
+  const note = priceNote ?? (isFree ? "" : " · demo price");
+  const label = actionLabel === undefined ? `Try ${plan.name} (demo)` : actionLabel;
   return (
     <article
       className={cn(
@@ -32,9 +53,10 @@ export function PlanCard({ plan, isCurrent, blockedReason, onChoose }: Readonly<
             </span>
           )}
         </div>
-        <p>
+        <p className="flex flex-wrap items-baseline gap-x-1 gap-y-1">
           <span className="text-2xl font-extrabold tabular-nums">{formatCentavos(plan.monthly_price_centavos)}</span>
-          <span className="text-sm text-muted-foreground"> / month{isFree ? "" : " · demo price"}</span>
+          <span className="text-sm text-muted-foreground">/ month{note}</span>
+          {testMode && !isFree && <TestModeBadge className="self-center" />}
         </p>
         {plan.description && <p className="text-sm text-muted-foreground">{plan.description}</p>}
       </div>
@@ -62,14 +84,17 @@ export function PlanCard({ plan, isCurrent, blockedReason, onChoose }: Readonly<
         })}
       </ul>
 
-      <div className="mt-auto pt-2">
-        {isCurrent || isFree ? null : blockedReason ? (
-          <p className="text-xs text-muted-foreground">{blockedReason}</p>
-        ) : (
+      <div className="mt-auto space-y-3 pt-2">
+        {children}
+        {blockedReason ? (
+          !isFree && (!isCurrent || actionLabel !== undefined) && (
+            <p className="text-xs text-muted-foreground">{blockedReason}</p>
+          )
+        ) : label && !isFree && (!isCurrent || actionLabel !== undefined) ? (
           <Button className="w-full rounded-xl" onClick={() => onChoose(plan)}>
-            Try {plan.name} (demo)
+            {label}
           </Button>
-        )}
+        ) : null}
       </div>
     </article>
   );

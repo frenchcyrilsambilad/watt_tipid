@@ -9,6 +9,7 @@ import { STATUS_LABELS } from "../constants";
 import { DemoCancelInput, SubscriptionState } from "../types";
 import { formatCentavos, formatManilaDate } from "../utils/format";
 import { DemoAttempt, getDemoAttempt, shouldRetainDemoRequest } from "../utils/demoAction";
+import { paymentModeOf, sellsThroughPayMongo } from "../utils/checkout";
 
 const STATUS_STYLES: Record<SubscriptionState["status"], string> = {
   free: "bg-muted text-muted-foreground",
@@ -27,6 +28,7 @@ export function CurrentPlanCard({ state, onCancel, isCancelling }: Readonly<Curr
   const [confirming, setConfirming] = useState(false);
   const [attempt, setAttempt] = useState<DemoAttempt<DemoCancelInput> | null>(null);
   const isActive = state.status === "active";
+  const paid = sellsThroughPayMongo(paymentModeOf(state));
 
   const confirmCancellation = async () => {
     const confirmed = getDemoAttempt(attempt, state.subscription_id ?? "none", () => ({
@@ -59,7 +61,20 @@ export function CurrentPlanCard({ state, onCancel, isCancelling }: Readonly<Curr
         </span>
       </div>
 
-      {isActive ? (
+      {paid ? (
+        <p className="text-sm text-muted-foreground">
+          {isActive ? (
+            <>
+              Paid through <strong className="text-foreground">{formatManilaDate(state.period_end, true)}</strong>.
+              It doesn&apos;t renew by itself; buy another month to extend it.
+            </>
+          ) : state.status === "expired" ? (
+            "Your paid month has ended. You're on Free until you buy another month."
+          ) : (
+            "You're on Free. Compare plans to see what a paid month unlocks."
+          )}
+        </p>
+      ) : isActive ? (
         <p className="text-sm">
           Demo price {formatCentavos(state.current_plan.monthly_price_centavos)} / month · Ends{" "}
           <strong>{formatManilaDate(state.period_end, true)}</strong>. It won&apos;t renew by itself.
@@ -75,7 +90,7 @@ export function CurrentPlanCard({ state, onCancel, isCancelling }: Readonly<Curr
         </p>
       )}
 
-      {isActive && (
+      {isActive && !paid && (
         <Button variant="outline" className="rounded-xl" disabled={isCancelling} onClick={() => setConfirming(true)}>
           {isCancelling ? "Cancelling…" : "Cancel demo plan"}
         </Button>
