@@ -136,7 +136,7 @@ export function ElectricityRateDialog({
               type="number"
               step="0.0001"
               label="Rate (PHP/kWh)"
-              placeholder="12.50"
+              placeholder="14.89"
               disabled={isSubmitting || isLocked}
               error={errors.rate_php_per_kwh?.message}
               {...register("rate_php_per_kwh", { valueAsNumber: true })}

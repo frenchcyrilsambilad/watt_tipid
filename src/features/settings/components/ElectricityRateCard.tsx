@@ -134,7 +134,7 @@ export const ElectricityRateCard: FC = (): ReactElement => {
               type="number"
               step="0.01"
               label="Rate (PHP/kWh)"
-              placeholder="e.g. 12.50"
+              placeholder="e.g. 14.89"
               disabled={isUpdating}
               error={errors.electricityRatePhpKwh?.message}
               {...register("electricityRatePhpKwh", { valueAsNumber: true })}
