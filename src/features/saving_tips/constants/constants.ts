@@ -11,7 +11,7 @@ import {
 import { SavingTipPriority, SavingTipEffort, FilterTab } from "../types/types";
 
 export const MINIMUM_APPLIANCES_FOR_TIPS = 5;
-export const DEFAULT_ELECTRICITY_RATE = "12.50";
+export const DEFAULT_ELECTRICITY_RATE = "14.89"; // VECO published rate, effective Oct 23, 2026
 export const DEFAULT_REDUCTION_HOURS = 1.0;
 export const AI_ASSISTANT_NAME = "Gorlock";
 
