@@ -3,7 +3,7 @@ import { toast } from "react-toastify";
 import { getAxiosErrorMessage } from "@/shared/utils/error";
 import { adminReportService } from "../services/adminReport.service";
 import { ADMIN_KEYS } from "../constants/constants";
-import { ReportRequest } from "../types/report.types";
+import { ReportRequest, SubscriberReportRequest } from "../types/report.types";
 
 export const useReportOptions = () => {
   const optionsQuery = useQuery({
@@ -45,5 +45,21 @@ export const useReport = (request: ReportRequest | null) => {
 
     exportCsv: exportMutation.mutate,
     isExporting: exportMutation.isPending,
+  };
+};
+
+/** The subscriber payments report for the last submitted filters (null until one is generated) */
+export const useSubscriberReport = (request: SubscriberReportRequest | null) => {
+  const reportQuery = useQuery({
+    queryKey: [...ADMIN_KEYS.SUBSCRIBER_REPORT, request],
+    queryFn: () => adminReportService.getSubscriberReport(request as SubscriberReportRequest),
+    enabled: request !== null,
+    retry: false,
+  });
+
+  return {
+    report: reportQuery.data,
+    isLoading: reportQuery.isFetching,
+    error: reportQuery.error,
   };
 };

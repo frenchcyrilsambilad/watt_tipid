@@ -39,3 +39,5 @@ export * from "./components/SystemStatusPanel";
 export * from "./components/AuditLogList";
 export * from "./components/AdminAttentionPanel";
 export * from "./components/SimulatedSalesSummary";
+export * from "./components/ReportPrintHeader";
+export * from "./components/SubscriberReportView";

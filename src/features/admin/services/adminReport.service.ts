@@ -1,5 +1,11 @@
 import { apiClient } from "@/shared/api";
-import { Report, ReportOptions, ReportRequest } from "../types/report.types";
+import {
+  Report,
+  ReportOptions,
+  ReportRequest,
+  SubscriberReport,
+  SubscriberReportRequest,
+} from "../types/report.types";
 
 const toParams = (request: ReportRequest) => ({
   from_month: request.fromMonth,
@@ -20,6 +26,19 @@ export const adminReportService = {
   async getReport(request: ReportRequest): Promise<Report> {
     const response = await apiClient.get<Report>(`/admin/reports/${request.type}`, {
       params: toParams(request),
+    });
+    return response.data;
+  },
+
+  /** Confirmed PayMongo payments per subscriber over an inclusive Philippine date range */
+  async getSubscriberReport(request: SubscriberReportRequest): Promise<SubscriberReport> {
+    const response = await apiClient.get<SubscriberReport>("/admin/reports/subscribers", {
+      params: {
+        from_date: request.fromDate,
+        to_date: request.toDate,
+        plan: request.plan || undefined,
+        mode: request.mode,
+      },
     });
     return response.data;
   },
