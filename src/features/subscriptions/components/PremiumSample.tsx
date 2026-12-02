@@ -1,5 +1,6 @@
 import { formatCentavos } from "../utils/format";
 import { sampleSavings } from "../utils/checkout";
+import { DEFAULT_ELECTRICITY_RATE } from "@/features/saving_tips/constants/constants";
 
 /**
  * Example inputs for the sample beside the Premium button. They are illustrative, not a quote:
@@ -10,7 +11,7 @@ export const PREMIUM_SAMPLE = {
   currentMonthlyKwh: 180,
   replacementMonthlyKwh: 75.6,
   hoursPerDay: 9,
-  ratePhpPerKwh: 12.5,
+  ratePhpPerKwh: Number(DEFAULT_ELECTRICITY_RATE),
   purchasePricePhp: 30000,
 } as const;
 
