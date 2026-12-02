@@ -1,0 +1,53 @@
+/* eslint-disable @typescript-eslint/no-require-imports -- Node test runner. */
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const ts = require('typescript');
+
+function load(relative) {
+  const filename = path.join(__dirname, '..', relative);
+  const { outputText } = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 }, fileName: filename,
+  });
+  const target = { exports: {} };
+  new Function('require', 'module', 'exports', outputText)(require, target, target.exports);
+  return target.exports;
+}
+
+const r = load('src/features/energy/utils/replacement.ts');
+
+test('air conditioners and refrigerators ask for size and kWh, like the backend patterns', () => {
+  for (const name of ['Bedroom aircon', 'Air conditioner', 'Window AC', 'A/C unit']) assert.equal(r.capacityKindFor(name), 'ac', name);
+  for (const name of ['Kitchen refrigerator', 'Fridge', 'Old ref']) assert.equal(r.capacityKindFor(name), 'fridge', name);
+  for (const name of ['TV', 'Electric fan', 'Rice cooker', 'Acer laptop', 'Refill pump']) assert.equal(r.capacityKindFor(name), null, name);
+  assert.equal(r.hasSuggestions('Living room TV'), true);
+  assert.equal(r.hasSuggestions('LED bulb'), true);
+  assert.equal(r.hasSuggestions('Fridge'), true);
+  assert.equal(r.hasSuggestions('Electric fan'), false);
+});
+
+test('recommendation parameters send per-unit kWh and the price only when entered', () => {
+  assert.equal(r.recommendationParams(null), undefined);
+  assert.deepEqual(r.recommendationParams({ capacity: 'ac_1hp', currentMonthlyKwh: 160, purchaseCostPhp: null }),
+    { current_capacity: 'ac_1hp', current_monthly_kwh: 160 });
+  assert.deepEqual(r.recommendationParams({ capacity: 'fridge_210l', currentMonthlyKwh: 40, purchaseCostPhp: 0 }),
+    { current_capacity: 'fridge_210l', current_monthly_kwh: 40, purchase_cost_php: 0 });
+});
+
+test('only plain https links open as product or source pages', () => {
+  assert.equal(r.safeHttpsUrl('https://shop.example.com/p?aff=wt'), 'https://shop.example.com/p?aff=wt');
+  assert.equal(r.safeHttpsUrl('http://shop.example.com/p'), null);
+  assert.equal(r.safeHttpsUrl('https://user:pass@shop.example.com/p'), null);
+  assert.equal(r.safeHttpsUrl('javascript:alert(1)'), null);
+  assert.equal(r.safeHttpsUrl(''), null);
+  assert.equal(r.safeHttpsUrl(null), null);
+});
+
+test('payback appears only for an entered price and never invents one', () => {
+  assert.equal(r.paybackText({ purchase_cost_php: null, simple_payback_months: null, monthly_savings_php: 500 }), null);
+  assert.match(r.paybackText({ purchase_cost_php: 30000, simple_payback_months: 31.5, monthly_savings_php: 952 }),
+    /^About 31\.5 months \(about 2\.6 years\) to recover ₱30,000\.00 from the savings\.$/);
+  assert.match(r.paybackText({ purchase_cost_php: 1200, simple_payback_months: 6, monthly_savings_php: 200 }), /^About 6 months to recover/);
+  assert.match(r.paybackText({ purchase_cost_php: 30000, simple_payback_months: null, monthly_savings_php: 0 }), /can't be estimated/);
+});

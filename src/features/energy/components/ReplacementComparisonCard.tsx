@@ -1,16 +1,17 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { apiClient } from "@/shared/api";
-import { ExternalLink } from "lucide-react";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { FormInput } from "@/shared/ui/FormInput";
 import { FormSelect } from "@/shared/ui/FormSelect";
 import { FormError } from "@/shared/ui/FormError";
 import { getAxiosErrorMessage } from "@/shared/utils/error";
 import { ApplianceResponse, ReferenceSource } from "../types/types";
 import { ReferenceSourceDetails } from "./ReferenceSourceDetails";
+import { ReplacementRecommendations } from "./ReplacementRecommendations";
+import { hasSuggestions } from "../utils/replacement";
 
 interface Comparison {
   current_name: string; replacement_name: string; quantity: number; daily_usage_hours: number;
@@ -21,14 +22,8 @@ interface Comparison {
   assumptions: string[]; source: ReferenceSource;
 }
 
-interface Recommendation extends Comparison {
-  replacement_wattage_watts: number;
-}
 const peso = (n: number) => n.toLocaleString("en-PH", { style: "currency", currency: "PHP" });
 const kwh = (n: number) => `${n.toLocaleString("en-PH", { maximumFractionDigits: 1 })} kWh`;
-const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
-// Model suggestions currently cover these; start there so a suggestion shows without searching
-const SUGGESTED_KINDS = /\b(?:tv|television|bulb|lightbulb)\b/i;
 
 export function ReplacementComparisonCard({ appliances, showRecommendations }: Readonly<{
   appliances: ApplianceResponse[];
@@ -37,7 +32,7 @@ export function ReplacementComparisonCard({ appliances, showRecommendations }: R
   const active = appliances.filter((a) => a.is_active);
   const [selected, setSelected] = useState("");
   const appliance = active.find((a) => a.id === selected)
-    ?? (showRecommendations ? active.find((a) => SUGGESTED_KINDS.test(a.name)) : undefined)
+    ?? (showRecommendations ? active.find((a) => hasSuggestions(a.name)) : undefined)
     ?? active[0];
   if (!appliance) return null;
   return (
@@ -45,89 +40,8 @@ export function ReplacementComparisonCard({ appliances, showRecommendations }: R
       <h2 id="replacement-title" className="text-xl font-bold">Compare a possible replacement</h2>
       <p className="text-sm text-muted-foreground">Compare running costs using the hours, quantity and electricity rate you saved.</p>
       <FormSelect id="replacement-appliance" label="Your current appliance" value={appliance.id} options={active.map((a) => ({ value: a.id, label: a.name }))} onChange={(e) => setSelected(e.target.value)} />
-      {showRecommendations && <Recommendations appliance={appliance} />}
+      {showRecommendations && <ReplacementRecommendations key={appliance.id} appliance={appliance} />}
       <ComparisonForm key={`${appliance.id}@${appliance.updated_at}`} appliance={appliance} />
-    </section>
-  );
-}
-
-function Recommendations({ appliance }: Readonly<{ appliance: ApplianceResponse }>) {
-  const { data, isLoading, error, refetch } = useQuery({
-    queryKey: ["replacementRecommendations", appliance.id, appliance.updated_at],
-    queryFn: async () => (await apiClient.get<Recommendation[]>(
-      `/energy/appliances/${appliance.id}/replacement-recommendations`,
-    )).data,
-    staleTime: 0,
-    refetchOnMount: "always",
-  });
-
-  return (
-    <section className="space-y-3" aria-labelledby="recommendations-title">
-      <h3 id="recommendations-title" className="font-semibold">Suggested models to compare</h3>
-      {isLoading && <p role="status" className="text-sm text-muted-foreground">Checking manufacturer models…</p>}
-      {error && (
-        <div className="space-y-2">
-          <FormError message={getAxiosErrorMessage(error) ?? "Couldn't load suggested models."} />
-          <Button type="button" variant="outline" size="sm" onClick={() => refetch()}>Try again</Button>
-        </div>
-      )}
-      {!error && data?.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          No suggested model uses less power than this {appliance.name.toLowerCase()}. Suggestions cover TVs and light
-          bulbs for now; you can compare any model below.
-        </p>
-      )}
-      {!error && data?.map((item) => {
-        const link = item.source.source_url && /^https?:\/\//i.test(item.source.source_url) ? item.source.source_url : null;
-        return (
-          <article key={item.replacement_name} className="space-y-4 rounded-xl border border-primary/20 bg-primary/5 p-4 sm:p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-wider text-primary">Suggested model</p>
-                <h4 className="font-semibold">{item.replacement_name}</h4>
-              </div>
-              {link && (
-                <a
-                  href={link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={buttonVariants({ variant: "outline", size: "sm", className: "gap-1.5 rounded-lg bg-card" })}
-                >
-                  See model details
-                  <ExternalLink aria-hidden className="size-3.5" />
-                  <span className="sr-only">(opens {item.source.source_name ?? "the manufacturer's page"})</span>
-                </a>
-              )}
-            </div>
-            <dl className="grid grid-cols-2 gap-3">
-              {[["Estimated monthly savings", item.monthly_savings_php], ["Estimated yearly savings", item.yearly_savings_php]].map(([label, value]) => (
-                <div key={label} className="rounded-lg bg-card p-3 ring-1 ring-border">
-                  <dt className="text-xs text-muted-foreground">{label}</dt>
-                  <dd className="text-xl font-extrabold tracking-tight tabular-nums sm:text-2xl">{peso(Number(value))}</dd>
-                </div>
-              ))}
-            </dl>
-            <div className="space-y-1">
-              <h5 className="text-sm font-semibold">How this is estimated</h5>
-              <ul className="list-disc space-y-0.5 pl-4 text-sm text-muted-foreground">
-                <li>{appliance.wattage_watts} W now compared with {item.replacement_wattage_watts} W for this model</li>
-                <li>
-                  {count(item.daily_usage_hours, "hour", "hours")} a day × {count(item.quantity, "unit", "units")} at your
-                  rate of {peso(item.electricity_rate_php_kwh)}/kWh
-                </li>
-                <li>30 days a month; electricity only, so the purchase price isn&apos;t included</li>
-                {item.source.assumptions && <li>{item.source.assumptions}</li>}
-                {item.source.source_name && (
-                  <li>
-                    Specs from {item.source.source_name}
-                    {item.source.source_checked_on ? `, reviewed ${item.source.source_checked_on}` : ""}
-                  </li>
-                )}
-              </ul>
-            </div>
-          </article>
-        );
-      })}
     </section>
   );
 }
