@@ -65,6 +65,15 @@ export const checkoutService = {
     );
     return response.data;
   },
+
+  /** Test mode simulator only: pay with one of the listed test cards */
+  async simulatePayment(id: string, cardNumber: string): Promise<CheckoutSession> {
+    const response = await apiClient.post<CheckoutSession>(
+      `/subscriptions/checkout/${encodeURIComponent(id)}/simulate-payment`,
+      { card_number: cardNumber },
+    );
+    return response.data;
+  },
 };
 
 export const adminSubscriptionService = {

@@ -46,6 +46,8 @@ export interface SubscriptionState {
   real_payments_enabled: boolean;
   /** "demo" uses the simulated buttons; "test" and "live" sell one month through PayMongo */
   payment_mode?: PaymentMode;
+  /** Test mode runs on WattTipid's PayMongo checkout simulator */
+  payment_simulator?: boolean;
   access_enforced: boolean;
   message: string;
 }

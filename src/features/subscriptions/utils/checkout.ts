@@ -18,12 +18,22 @@ export const paymentModeOf = (state: Pick<SubscriptionState, "payment_mode"> | u
 
 export const sellsThroughPayMongo = (mode: PaymentMode): mode is "test" | "live" => mode !== "demo";
 
-/** Only PayMongo's own hosted page is opened */
-export const isPayMongoCheckoutUrl = (url: string | null | undefined): url is string => {
+/** WattTipid's simulated hosted checkout, used in test mode while PayMongo reviews the merchant account */
+export const SIMULATED_CHECKOUT_PATH = "/plans/test-checkout";
+
+/** Only PayMongo's own hosted page, or this site's simulated checkout page, is opened */
+export const isPayMongoCheckoutUrl = (
+  url: string | null | undefined,
+  currentOrigin: string | null = typeof window === "undefined" ? null : window.location.origin,
+): url is string => {
   if (!url) return false;
   try {
     const parsed = new URL(url);
-    return parsed.protocol === "https:" && parsed.hostname === "checkout.paymongo.com";
+    if (parsed.protocol === "https:" && parsed.hostname === "checkout.paymongo.com") return true;
+    return Boolean(currentOrigin)
+      && parsed.origin === currentOrigin
+      && parsed.pathname === SIMULATED_CHECKOUT_PATH
+      && CHECKOUT_ID_PATTERN.test(parsed.searchParams.get("checkout") ?? "");
   } catch {
     return false;
   }

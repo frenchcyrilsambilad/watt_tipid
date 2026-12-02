@@ -21,7 +21,7 @@ import {
   isPayMongoCheckoutUrl,
   shouldRetainCheckoutRequest,
 } from "../utils/checkout";
-import { TestModeBadge } from "./PaymentModeNotice";
+import { TestModeBadge, usePaymentSimulator } from "./PaymentModeNotice";
 
 interface CheckoutDialogProps {
   plan: DemoPlan | null;
@@ -96,19 +96,27 @@ function CheckoutForm({
   };
 
   const busy = isStarting || leaving;
+  const simulated = usePaymentSimulator();
+  const gateway = simulated ? "the test checkout" : "PayMongo";
   useEffect(() => onBusyChange(busy), [busy, onBusyChange]);
 
   return (
     <>
       <DialogHeader>
         <DialogTitle>{renewing ? `Add 1 month of ${plan.name}` : `Buy 1 month of ${plan.name}`}</DialogTitle>
-        <DialogDescription>You&apos;ll pay on PayMongo&apos;s secure checkout page.</DialogDescription>
+        <DialogDescription>
+          {simulated
+            ? "You'll pay on WattTipid's simulated PayMongo checkout page."
+            : "You'll pay on PayMongo's secure checkout page."}
+        </DialogDescription>
       </DialogHeader>
 
       {mode === "test" && (
         <p className="flex flex-wrap items-center gap-2 text-sm">
           <TestModeBadge />
-          <span className="text-muted-foreground">Use a PayMongo test card. No real money is charged.</span>
+          <span className="text-muted-foreground">
+            {simulated ? "Use one of the listed test cards." : "Use a PayMongo test card."} No real money is charged.
+          </span>
         </p>
       )}
 
@@ -120,8 +128,8 @@ function CheckoutForm({
           {renewing
             ? "Adds one month after your current period ends."
             : plan.code === "premium"
-              ? "As soon as PayMongo confirms the payment. Any time left is kept."
-              : "As soon as PayMongo confirms the payment."}
+              ? "As soon as the server confirms the payment. Any time left is kept."
+              : "As soon as the server confirms the payment."}
         </dd>
         <dt className="text-muted-foreground">Renewal</dt>
         <dd>Doesn&apos;t renew by itself. Buy another month when you need it.</dd>
@@ -134,7 +142,7 @@ function CheckoutForm({
           Not now
         </Button>
         <Button onClick={submit} disabled={busy} className="gap-2">
-          {leaving ? "Opening PayMongo…" : isStarting ? "Starting checkout…" : "Continue to PayMongo"}
+          {leaving ? `Opening ${gateway}…` : isStarting ? "Starting checkout…" : simulated ? "Continue to test checkout" : "Continue to PayMongo"}
           {!busy && <ExternalLink className="size-4" aria-hidden />}
         </Button>
       </div>

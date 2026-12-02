@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { SubscriberReport, SubscriberStatus } from "../types/report.types";
 import { ReportPrintHeader, formatManilaDateTime } from "./ReportPrintHeader";
+import { ResendWebhookButton } from "./ResendWebhookButton";
 
 export const formatCentavosPhp = (centavos: number) =>
   `₱${(centavos / 100).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -209,6 +210,9 @@ export function SubscriberReportView({ report }: Readonly<{ report: SubscriberRe
                             <span className="text-muted-foreground print:text-neutral-700 whitespace-nowrap">
                               {paidOn(payment.paid_at)} · {formatCentavosPhp(payment.amount_centavos)}
                             </span>
+                            {isTest && payment.provider_payment_id.startsWith("pay_sim") && (
+                              <ResendWebhookButton checkoutId={payment.checkout_id} />
+                            )}
                           </li>
                         ))}
                       </ul>

@@ -102,3 +102,13 @@ test('the Premium sample shows its savings and payback arithmetic', () => {
   assert.equal(checkout.sampleSavings({ currentMonthlyKwh: 50, replacementMonthlyKwh: 75.6, ratePhpPerKwh: 12.5, purchasePricePhp: 30000 }).paybackMonths, null);
   assert.equal(checkout.sampleSavings({ currentMonthlyKwh: 180, replacementMonthlyKwh: 75.6, ratePhpPerKwh: 12.5, purchasePricePhp: null }).paybackMonths, null);
 });
+
+test('the simulated checkout page is opened only on this site with a valid order', () => {
+  const id = 'WT-' + 'a'.repeat(32);
+  const origin = 'https://preview.example.com';
+  assert.equal(checkout.isPayMongoCheckoutUrl(`${origin}/plans/test-checkout?checkout=${id}`, origin), true);
+  assert.equal(checkout.isPayMongoCheckoutUrl(`https://evil.example.com/plans/test-checkout?checkout=${id}`, origin), false);
+  assert.equal(checkout.isPayMongoCheckoutUrl(`${origin}/plans/test-checkout?checkout=WT-x`, origin), false);
+  assert.equal(checkout.isPayMongoCheckoutUrl(`${origin}/admin?checkout=${id}`, origin), false);
+  assert.equal(checkout.isPayMongoCheckoutUrl(`${origin}/plans/test-checkout?checkout=${id}`, null), false);
+});
