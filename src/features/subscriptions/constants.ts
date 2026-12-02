@@ -5,9 +5,12 @@ export const SUBSCRIPTION_KEYS = {
   ME: ["mySubscription"],
   HISTORY: ["mySubscriptionHistory"],
   ADMIN_PLANS: ["adminSubscriptionPlans"],
+  OPEN_CHECKOUT: ["openCheckout"],
+  CHECKOUT: ["checkout"],
 } as const;
 
 export const FREE_PLAN_CODE = "free";
+export const PREMIUM_PLAN_CODE = "premium";
 
 /** Household-facing names for the backend's feature keys, in display order */
 export const FEATURE_LABELS: Record<PlanFeature, string> = {

@@ -1,5 +1,7 @@
 import { apiClient } from "@/shared/api";
 import {
+  CheckoutInput,
+  CheckoutSession,
   DemoActivationInput,
   DemoCancelInput,
   DemoHistory,
@@ -35,6 +37,41 @@ export const subscriptionService = {
 
   async cancel(data: DemoCancelInput): Promise<DemoReceipt> {
     const response = await apiClient.post<DemoReceipt>("/subscriptions/demo/cancel", data);
+    return response.data;
+  },
+};
+
+/** PayMongo Hosted Checkout. Access changes only after the backend verifies the payment. */
+export const checkoutService = {
+  async start(data: CheckoutInput): Promise<CheckoutSession> {
+    const response = await apiClient.post<CheckoutSession>("/subscriptions/checkout", data);
+    return response.data;
+  },
+
+  /** The household's open checkout in this payment mode, or null */
+  async getOpen(): Promise<CheckoutSession | null> {
+    const response = await apiClient.get<CheckoutSession | null>("/subscriptions/checkout");
+    return response.data ?? null;
+  },
+
+  async get(id: string): Promise<CheckoutSession> {
+    const response = await apiClient.get<CheckoutSession>(`/subscriptions/checkout/${encodeURIComponent(id)}`);
+    return response.data;
+  },
+
+  async cancel(id: string): Promise<CheckoutSession> {
+    const response = await apiClient.post<CheckoutSession>(
+      `/subscriptions/checkout/${encodeURIComponent(id)}/cancel`,
+    );
+    return response.data;
+  },
+
+  /** Test mode simulator only: pay with one of the listed test cards */
+  async simulatePayment(id: string, cardNumber: string): Promise<CheckoutSession> {
+    const response = await apiClient.post<CheckoutSession>(
+      `/subscriptions/checkout/${encodeURIComponent(id)}/simulate-payment`,
+      { card_number: cardNumber },
+    );
     return response.data;
   },
 };

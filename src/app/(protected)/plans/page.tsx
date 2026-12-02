@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { redirect } from "next/navigation";
+import { Suspense, useState } from "react";
+import { redirect, useRouter, useSearchParams } from "next/navigation";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuthStore } from "@/features/authentication/store/auth.store";
 import { ErrorScreen } from "@/shared/ui/ErrorScreen";
@@ -13,10 +13,22 @@ import {
   DemoNotice,
   DemoPlan,
   FREE_PLAN_CODE,
+  PREMIUM_PLAN_CODE,
   PlanCard,
   ReceiptHistory,
   useMySubscription,
 } from "@/features/subscriptions";
+import { CheckoutDialog } from "@/features/subscriptions/components/CheckoutDialog";
+import { CheckoutStatusPanel } from "@/features/subscriptions/components/CheckoutStatusPanel";
+import { PaymentModeNotice } from "@/features/subscriptions/components/PaymentModeNotice";
+import { PremiumSample } from "@/features/subscriptions/components/PremiumSample";
+import { useOpenCheckout } from "@/features/subscriptions/hooks/useCheckout";
+import {
+  CHECKOUT_ID_PATTERN,
+  paidPlanAction,
+  paymentModeOf,
+  sellsThroughPayMongo,
+} from "@/features/subscriptions/utils/checkout";
 
 function PlansSkeleton() {
   return (
@@ -35,7 +47,12 @@ export default function PlansPage() {
   const role = useAuthStore((store) => store.user?.role);
   if (role === "admin") redirect("/admin/plans");
 
-  return <HouseholdPlans />;
+  // useSearchParams needs a Suspense boundary so the page can still be prerendered
+  return (
+    <Suspense fallback={<PlansSkeleton />}>
+      <HouseholdPlans />
+    </Suspense>
+  );
 }
 
 function HouseholdPlans() {
@@ -53,6 +70,12 @@ function HouseholdPlans() {
     cancelError,
   } = useMySubscription();
   const [choosing, setChoosing] = useState<DemoPlan | null>(null);
+  const [buying, setBuying] = useState<DemoPlan | null>(null);
+  const router = useRouter();
+  const params = useSearchParams();
+  const mode = paymentModeOf(state);
+  const paid = sellsThroughPayMongo(mode);
+  const openCheckout = useOpenCheckout(paid);
 
   if (isLoading) return <PlansSkeleton />;
   if (error || !state) {
@@ -60,6 +83,15 @@ function HouseholdPlans() {
   }
 
   const paidPlans = plans.filter((plan) => plan.code !== FREE_PLAN_CODE);
+  // PayMongo returns to /plans?checkout=<id>; the cancel link adds &returned=cancel
+  const returnedId = params.get("checkout");
+  const returnedCheckout = returnedId && CHECKOUT_ID_PATTERN.test(returnedId) ? returnedId : null;
+  const open = openCheckout.data ?? null;
+  const shownCheckout = paid ? returnedCheckout ?? (open?.status === "pending" ? open.id : null) : null;
+  const dismissCheckout = () => {
+    router.replace("/plans");
+    openCheckout.refetch();
+  };
   const cancelMessage = cancelError ? getAxiosErrorMessage(cancelError) : null;
   const blockedReason =
     state.status === "active" && !state.access_enforced
@@ -70,10 +102,24 @@ function HouseholdPlans() {
     <div className="space-y-8 max-w-6xl mx-auto">
       <div className="flex flex-col gap-1 border-b border-border/40 pb-6">
         <h1 className="text-3xl font-extrabold tracking-tight">Plans</h1>
-        <p className="text-sm text-muted-foreground">Compare WattTipid plans and try one as a demo.</p>
+        <p className="text-sm text-muted-foreground">
+          {paid
+            ? "Compare Free, Standard and Premium. Each payment adds one month."
+            : "Compare WattTipid plans and try one as a demo."}
+        </p>
       </div>
 
-      <DemoNotice enforced={state.access_enforced} />
+      {paid ? <PaymentModeNotice mode={mode} /> : <DemoNotice enforced={state.access_enforced} />}
+
+      {shownCheckout && (
+        <CheckoutStatusPanel
+          key={shownCheckout}
+          checkoutId={shownCheckout}
+          returned={shownCheckout === returnedCheckout}
+          leftWithoutPaying={shownCheckout === returnedCheckout && params.get("returned") === "cancel"}
+          onDismiss={dismissCheckout}
+        />
+      )}
 
       <CurrentPlanCard state={state} onCancel={cancel} isCancelling={isCancelling} />
       {cancelError && (
@@ -88,22 +134,53 @@ function HouseholdPlans() {
           </p>
         )}
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {plans.map((plan) => (
-            <PlanCard
-              key={plan.code}
-              plan={plan}
-              isCurrent={plan.code === state.current_plan.code}
-              blockedReason={blockedReason}
-              onChoose={(selected) => {
-                resetActivate();
-                setChoosing(selected);
-              }}
-            />
-          ))}
+          {plans.map((plan) => {
+            const isCurrent = plan.code === state.current_plan.code;
+            if (!paid) {
+              return (
+                <PlanCard
+                  key={plan.code}
+                  plan={plan}
+                  isCurrent={isCurrent}
+                  blockedReason={blockedReason}
+                  onChoose={(selected) => {
+                    resetActivate();
+                    setChoosing(selected);
+                  }}
+                >
+                  {plan.code === PREMIUM_PLAN_CODE && <PremiumSample />}
+                </PlanCard>
+              );
+            }
+            const action = paidPlanAction(plan, state, open?.status === "pending" ? open : null);
+            return (
+              <PlanCard
+                key={plan.code}
+                plan={plan}
+                isCurrent={isCurrent}
+                priceNote=""
+                testMode={mode === "test"}
+                actionLabel={action.label}
+                blockedReason={action.blockedReason}
+                onChoose={setBuying}
+              >
+                {plan.code === PREMIUM_PLAN_CODE && <PremiumSample />}
+              </PlanCard>
+            );
+          })}
         </div>
       </section>
 
-      <ReceiptHistory />
+      {!paid && <ReceiptHistory />}
+
+      {paid && (
+        <CheckoutDialog
+          plan={buying}
+          mode={mode}
+          renewing={buying !== null && state.status === "active" && buying.code === state.current_plan.code}
+          onOpenChange={(isOpen) => !isOpen && setBuying(null)}
+        />
+      )}
 
       <ActivatePlanDialog
         plan={choosing}

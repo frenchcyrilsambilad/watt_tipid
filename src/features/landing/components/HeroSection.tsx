@@ -4,6 +4,7 @@ import { DashboardMockup } from "./DashboardMockup";
 import { SectionBadge } from "./SectionBadge";
 import { Button } from "@/components/ui/button";
 import DotField from "@/components/DotField";
+import { DEFAULT_ELECTRICITY_RATE } from "@/features/saving_tips/constants/constants";
 
 interface HeroSectionProps {
   onRegisterClick: () => void;
@@ -13,7 +14,7 @@ export const HeroSection: FC<HeroSectionProps> = ({
   onRegisterClick,
 }): ReactElement => {
   const handleScrollDown = (): void => {
-    const nextSection = document.getElementById("features");
+    const nextSection = document.getElementById("calculator");
     if (nextSection) {
       nextSection.scrollIntoView({ behavior: "smooth" });
     }
@@ -66,26 +67,26 @@ export const HeroSection: FC<HeroSectionProps> = ({
               onClick={handleScrollDown}
               className="w-full sm:w-auto font-semibold text-md px-8 py-8 rounded-2xl gap-2 shadow-lg"
             >
-              See How It Works
+              Try the bill calculator
             </Button>
           </div>
 
           <div className="grid grid-cols-3 gap-3 pt-10 border-t border-muted-foreground/20 mt-12">
             <div>
-              <p className="text-xl sm:text-2xl font-bold text-primary">Track</p>
+              <p className="text-xl sm:text-2xl font-bold text-primary tabular-nums">₱{DEFAULT_ELECTRICITY_RATE}</p>
               <p className="text-xs text-muted-foreground/80">
-                appliance usage
+                per kWh, VECO default rate
               </p>
             </div>
             <div>
-              <p className="text-xl sm:text-2xl font-bold text-primary">Estimate</p>
+              <p className="text-xl sm:text-2xl font-bold text-primary">10 free</p>
               <p className="text-xs text-muted-foreground/80">
-                monthly costs
+                appliances to track
               </p>
             </div>
             <div>
-              <p className="text-xl sm:text-2xl font-bold text-primary">Explore</p>
-              <p className="text-xs text-muted-foreground/80">AI suggestions</p>
+              <p className="text-xl sm:text-2xl font-bold text-primary">AI advice</p>
+              <p className="text-xs text-muted-foreground/80">in English or Filipino</p>
             </div>
           </div>
         </div>

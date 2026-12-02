@@ -39,7 +39,7 @@ export function ReportTable({ report }: Readonly<{ report: Report }>) {
   return (
     <div className="overflow-hidden rounded-2xl border border-border shadow-xs bg-card print:overflow-visible print:rounded-none print:text-black">
       <div className="overflow-x-auto print:overflow-visible">
-        <table className="w-full text-left border-collapse text-sm print:text-[9pt] [&_th]:print:min-w-0 [&_th]:print:p-1 [&_td]:print:p-1 [&_td]:print:whitespace-normal [&_tr]:print:break-inside-avoid">
+        <table data-report-table className="w-full text-left border-collapse text-sm print:text-[9pt] [&_th]:print:min-w-0 [&_th]:print:p-1 [&_td]:print:p-1 [&_td]:print:whitespace-normal [&_tr]:print:break-inside-avoid">
           <thead>
             <tr className="border-b text-xs uppercase tracking-wider text-muted-foreground/70 bg-muted/30 print:text-black print:tracking-normal">
               {report.columns.map((column) => (
@@ -76,7 +76,7 @@ export function ReportTable({ report }: Readonly<{ report: Report }>) {
             ))}
           </tbody>
           <tfoot>
-            <tr className="border-t-2 border-border bg-muted/30 font-bold">
+            <tr className="border-t-2 border-primary bg-primary/10 font-bold">
               {report.columns.map((column) => (
                 <td
                   key={column.key}

@@ -24,6 +24,7 @@ import {
   SidebarNavItem,
   findActiveNavItem,
 } from "./navigation";
+import { useHouseholdMenuItems } from "./useHouseholdMenuItems";
 
 export type { SidebarNavItem } from "./navigation";
 
@@ -41,6 +42,7 @@ export function AppSidebar({
   const { logout, user } = useAuth();
   const { state, isMobile, setOpenMobile, toggleSidebar } = useSidebar();
   const isCollapsed = state === "collapsed" && !isMobile;
+  const householdItems = useHouseholdMenuItems();
 
   // Admins see their panel first so it's easy to get back to
   const menuItems =
@@ -54,7 +56,7 @@ export function AppSidebar({
               : item,
           ),
         ]
-      : HOUSEHOLD_MENU_ITEMS);
+      : householdItems);
   const activeItem = findActiveNavItem(pathname, menuItems);
 
   return (

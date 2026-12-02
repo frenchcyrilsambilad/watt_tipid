@@ -9,7 +9,8 @@ import { Separator } from "@/components/ui/separator";
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { Button } from "@/components/ui/button";
 import { ADMIN_MENU_ITEMS } from "@/features/admin/constants/navigation";
-import { findActiveNavItem, HOUSEHOLD_MENU_ITEMS } from "./navigation";
+import { findActiveNavItem } from "./navigation";
+import { useHouseholdMenuItems } from "./useHouseholdMenuItems";
 
 export function AppHeader() {
   const { user } = useAuth();
@@ -17,9 +18,10 @@ export function AppHeader() {
   const startNewChat = useStartNewChat();
   const isChatRoute = pathname === "/chat";
   const isAdminRoute = pathname.startsWith("/admin");
+  const householdItems = useHouseholdMenuItems();
   const pageTitle = findActiveNavItem(
     pathname,
-    isAdminRoute ? ADMIN_MENU_ITEMS : HOUSEHOLD_MENU_ITEMS,
+    isAdminRoute ? ADMIN_MENU_ITEMS : householdItems,
   )?.title;
 
   const getInitials = (firstName?: string, lastName?: string) => {

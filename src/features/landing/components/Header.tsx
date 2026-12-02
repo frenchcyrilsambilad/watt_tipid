@@ -52,6 +52,13 @@ export const Header: FC<HeaderProps> = ({
         <nav className="hidden md:flex items-center gap-8">
           <button
             type="button"
+            onClick={() => scrollToSection("calculator")}
+            className="text-sm font-medium text-foreground/70 hover:text-foreground transition-colors cursor-pointer"
+          >
+            Calculator
+          </button>
+          <button
+            type="button"
             onClick={() => scrollToSection("features")}
             className="text-sm font-medium text-foreground/70 hover:text-foreground transition-colors cursor-pointer"
           >
@@ -63,6 +70,13 @@ export const Header: FC<HeaderProps> = ({
             className="text-sm font-medium text-foreground/70 hover:text-foreground transition-colors cursor-pointer"
           >
             How It Works
+          </button>
+          <button
+            type="button"
+            onClick={() => scrollToSection("plans")}
+            className="text-sm font-medium text-foreground/70 hover:text-foreground transition-colors cursor-pointer"
+          >
+            Plans
           </button>
           <button
             type="button"
