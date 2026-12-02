@@ -1,6 +1,6 @@
 "use client";
 
-import { FlaskConical, Printer } from "lucide-react";
+import { Download, FlaskConical, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { SubscriberReport, SubscriberStatus } from "../types/report.types";
@@ -38,6 +38,54 @@ export const describeSubscriberFilters = (report: Pick<SubscriberReport, "from_d
     report.plan ? `${report.plan === "premium" ? "Premium" : "Standard"} only` : "Standard and Premium",
     report.mode === "test" ? "Test payments" : "Live payments",
   ].join(" · ");
+
+const csvCell = (value: string | number) => {
+  const text = String(value);
+  // Quote everything and neutralise spreadsheet formulas in names
+  const safe = /^[=+\-@]/.test(text) ? `'${text}` : text;
+  return `"${safe.replace(/"/g, '""')}"`;
+};
+
+/** CSV of the same rows and totals shown on screen and in the PDF */
+export const subscriberReportCsv = (report: SubscriberReport) => {
+  const peso = (centavos: number) => (centavos / 100).toFixed(2);
+  const lines: (string | number)[][] = [
+    ["WattTipid", report.title],
+    ["Period", describeSubscriberFilters(report)],
+    ["Generated (Manila time)", formatManilaDateTime(report.generated_at)],
+    [],
+    ["Subscriber", "Plan", "Status", "Days left", "Access ends", "Months paid", "Amount paid (PHP)", "PayMongo payment IDs"],
+    ...report.rows.map((row) => [
+      row.subscriber_name || "Unnamed household",
+      row.plan_name,
+      SUBSCRIBER_STATUS_LABELS[row.status],
+      row.access_ends_at ? row.days_remaining ?? 0 : 0,
+      row.access_ends_at ? paidOn(row.access_ends_at) : "Ended",
+      row.months_paid,
+      peso(row.amount_paid_centavos),
+      row.payments.map((payment) => payment.provider_payment_id).join(" "),
+    ]),
+    [],
+    ["Subscribers", report.subscriber_count],
+    ["Standard", report.counts_by_plan.standard ?? 0],
+    ["Premium", report.counts_by_plan.premium ?? 0],
+    ...(report.mode === "test" ? [["Test payments (PHP, not revenue)", peso(report.test_volume_centavos)]] : []),
+    ["Live revenue (PHP)", peso(report.revenue_centavos)],
+  ];
+  return lines.map((line) => line.map(csvCell).join(",")).join("\r\n");
+};
+
+const downloadSubscriberCsv = (report: SubscriberReport) => {
+  const blob = new Blob(["﻿", subscriberReportCsv(report)], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `watttipid-subscribers-${report.mode}-${report.from_date}_${report.to_date}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
 
 /** Confirmed subscribers, their PayMongo payment references and the period's totals */
 export function SubscriberReportView({ report }: Readonly<{ report: SubscriberReport }>) {
@@ -77,10 +125,16 @@ export function SubscriberReportView({ report }: Readonly<{ report: SubscriberRe
           <p className="text-sm text-muted-foreground">{period}</p>
           <p className="text-xs text-muted-foreground">Generated {formatManilaDateTime(report.generated_at)} Manila time</p>
         </div>
-        <Button variant="outline" onClick={() => window.print()} className="gap-2 rounded-xl self-start sm:self-auto">
-          <Printer className="h-4 w-4" />
-          Print or save as PDF
-        </Button>
+        <div className="flex flex-wrap gap-2 self-start sm:self-auto">
+          <Button variant="outline" onClick={() => downloadSubscriberCsv(report)} className="gap-2 rounded-xl">
+            <Download className="h-4 w-4" />
+            Download CSV
+          </Button>
+          <Button variant="outline" onClick={() => window.print()} className="gap-2 rounded-xl">
+            <Printer className="h-4 w-4" />
+            Print or save as PDF
+          </Button>
+        </div>
       </div>
 
       {isTest && (
@@ -111,13 +165,13 @@ export function SubscriberReportView({ report }: Readonly<{ report: SubscriberRe
               <caption className="sr-only">Subscribers with confirmed payments, {period}</caption>
               <thead>
                 <tr className="border-b text-xs uppercase tracking-wider text-muted-foreground/80 bg-muted/30 print:text-black print:tracking-normal">
-                  {["Subscriber", "Plan", "Status", "Months paid", "Amount paid", "PayMongo payments"].map((label, index) => (
+                  {["Subscriber", "Plan", "Status", "Access left", "Months paid", "Amount paid", "PayMongo payments"].map((label, index) => (
                     <th
                       key={label}
                       scope="col"
                       className={cn(
                         "px-4 py-3 font-semibold align-bottom print:px-1.5 print:py-1",
-                        (index === 3 || index === 4) && "text-right",
+                        index >= 3 && index <= 5 && "text-right",
                       )}
                     >
                       {label}
@@ -133,6 +187,16 @@ export function SubscriberReportView({ report }: Readonly<{ report: SubscriberRe
                     </th>
                     <td className="px-4 py-3 whitespace-nowrap print:px-1.5 print:py-1">{row.plan_name}</td>
                     <td className="px-4 py-3 whitespace-nowrap print:px-1.5 print:py-1">{SUBSCRIBER_STATUS_LABELS[row.status]}</td>
+                    <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap print:px-1.5 print:py-1">
+                      {row.access_ends_at ? (
+                        <span className="flex flex-col items-end">
+                          <span>{row.days_remaining ?? 0} {row.days_remaining === 1 ? "day" : "days"}</span>
+                          <span className="text-xs text-muted-foreground print:text-neutral-700">until {paidOn(row.access_ends_at)}</span>
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground print:text-neutral-700">Ended</span>
+                      )}
+                    </td>
                     <td className="px-4 py-3 text-right tabular-nums print:px-1.5 print:py-1">{row.months_paid}</td>
                     <td className="px-4 py-3 text-right tabular-nums whitespace-nowrap print:px-1.5 print:py-1">
                       {formatCentavosPhp(row.amount_paid_centavos)}
@@ -155,7 +219,7 @@ export function SubscriberReportView({ report }: Readonly<{ report: SubscriberRe
               <tfoot>
                 <tr className="border-t-2 border-primary bg-primary/10 font-bold">
                   <th scope="row" className="px-4 py-3 print:px-1.5 print:py-1">Total</th>
-                  <td className="px-4 py-3 print:px-1.5 print:py-1" colSpan={2}>
+                  <td className="px-4 py-3 print:px-1.5 print:py-1" colSpan={3}>
                     {report.subscriber_count.toLocaleString("en-PH")} {report.subscriber_count === 1 ? "subscriber" : "subscribers"}
                   </td>
                   <td className="px-4 py-3 text-right tabular-nums print:px-1.5 print:py-1">{months}</td>

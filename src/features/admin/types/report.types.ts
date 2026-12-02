@@ -74,6 +74,10 @@ export interface SubscriberRow {
   status: SubscriberStatus;
   amount_paid_centavos: number;
   months_paid: number;
+  /** End of the subscriber's current paid access; null when it has ended */
+  access_ends_at?: string | null;
+  /** Whole days of paid access left, 0 when expired */
+  days_remaining?: number;
   payments: SubscriberPayment[];
 }
 
