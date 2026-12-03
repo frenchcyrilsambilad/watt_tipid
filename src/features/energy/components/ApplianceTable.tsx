@@ -1,6 +1,7 @@
 "use client";
 
 import { Pencil, Trash2, Plug } from "lucide-react";
+import { formatUsage } from "../utils/usage";
 import { Button } from "@/components/ui/button";
 import { ApplianceResponse } from "../types/types";
 import { CATEGORY_COLORS } from "../constants/constants";
@@ -119,7 +120,7 @@ export function ApplianceTable({
                       </td>
 
                       <td className="px-6 py-4 text-right text-muted-foreground">
-                        {app.daily_usage_hours} hrs
+                        {formatUsage(app.daily_usage_hours)}
                       </td>
 
                       <td className="px-6 py-4 text-right text-muted-foreground">
@@ -226,7 +227,7 @@ export function ApplianceTable({
                         Usage
                       </span>
                       <span className="font-medium text-foreground">
-                        {app.daily_usage_hours} h/day
+                        {formatUsage(app.daily_usage_hours)}/day
                       </span>
                     </div>
 

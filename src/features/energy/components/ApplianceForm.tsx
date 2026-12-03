@@ -13,6 +13,7 @@ import {
   estimateMonthlyKwh,
   formatPeso,
 } from "../utils/estimates";
+import { formatUsage, MAX_DAILY_HOURS, QUICK_USAGE, splitHours, toHours } from "../utils/usage";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -72,6 +73,11 @@ export function ApplianceForm({
   const safeQuantity = Number(quantity) || 0;
   const liveKwh = estimateMonthlyKwh(safeWattage, safeHours, safeQuantity);
   const hasEstimate = liveKwh > 0;
+
+  const usage = splitHours(safeHours);
+  const setHours = (value: number) =>
+    setValue("daily_usage_hours", value, { shouldValidate: true, shouldDirty: true });
+  const setUsage = (h: number, m: number) => setHours(toHours(h, m));
 
   const stepQuantity = (delta: number) => {
     const next = Math.min(
@@ -147,6 +153,8 @@ export function ApplianceForm({
             id="wattage"
             type="number"
             placeholder="e.g. 1500"
+            // Select the starting 0 so typing replaces it instead of giving "0500"
+            onFocus={(e) => e.currentTarget.select()}
             {...register("wattage_watts", { valueAsNumber: true })}
             className="rounded-lg"
           />
@@ -162,16 +170,67 @@ export function ApplianceForm({
             htmlFor="hours"
             className="text-xs font-medium text-muted-foreground tracking-wider"
           >
-            Daily Usage (hrs/day)
+            Daily Usage (per day)
           </Label>
-          <Input
-            id="hours"
-            type="number"
-            step="any"
-            placeholder="e.g. 8"
-            {...register("daily_usage_hours", { valueAsNumber: true })}
-            className="rounded-lg"
-          />
+          <input type="hidden" {...register("daily_usage_hours", { valueAsNumber: true })} />
+          <div className="grid grid-cols-2 gap-2">
+            <div className="relative">
+              <Input
+                id="hours"
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={MAX_DAILY_HOURS}
+                step={1}
+                value={usage.hours || ""}
+                placeholder="0"
+                onChange={(e) => setUsage(Number(e.target.value), usage.minutes)}
+                className="rounded-lg pr-14"
+                aria-describedby="usage-total"
+              />
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
+                hours
+              </span>
+            </div>
+            <div className="relative">
+              <Input
+                id="minutes"
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={59}
+                step={1}
+                value={usage.minutes || ""}
+                placeholder="0"
+                onChange={(e) => setUsage(usage.hours, Math.min(59, Number(e.target.value)))}
+                className="rounded-lg pr-16"
+                aria-label="Minutes"
+                aria-describedby="usage-total"
+              />
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
+                minutes
+              </span>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5 pt-1">
+            {QUICK_USAGE.map((choice) => (
+              <button
+                key={choice.label}
+                type="button"
+                onClick={() => setHours(choice.hours)}
+                className={`rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors cursor-pointer ${
+                  Math.abs(safeHours - choice.hours) < 1e-6
+                    ? "border-primary bg-primary/10 text-primary"
+                    : "border-border text-muted-foreground hover:bg-muted"
+                }`}
+              >
+                {choice.label}
+              </button>
+            ))}
+            <span id="usage-total" className="ml-auto text-xs text-muted-foreground">
+              {safeHours > 0 ? `${formatUsage(safeHours)} a day` : "Time it actually runs"}
+            </span>
+          </div>
           {errors.daily_usage_hours && (
             <p className="text-xs text-destructive font-medium">
               {errors.daily_usage_hours.message}
@@ -250,7 +309,7 @@ export function ApplianceForm({
             </p>
             <p className="text-xs opacity-80">
               {safeWattage} W × {safeQuantity}{" "}
-              {safeQuantity === 1 ? "unit" : "units"} × {safeHours} hrs a day ×{" "}
+              {safeQuantity === 1 ? "unit" : "units"} × {formatUsage(safeHours)} a day ×{" "}
               {DAYS_PER_MONTH} days
               {electricityRate !== undefined &&
                 ` × ₱${electricityRate.toFixed(2)} per kWh`}

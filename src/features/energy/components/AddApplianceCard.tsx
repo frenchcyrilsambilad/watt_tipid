@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { formatUsage } from "../utils/usage";
 import {
   Card,
   CardContent,
@@ -62,7 +63,7 @@ export function AddApplianceCard({
               placeholder="Choose an appliance to fill in typical values"
               options={presets.map((p) => ({
                 value: p.id,
-                label: `${p.name} · ${p.wattage_watts} W · ${p.daily_usage_hours} hrs/day`,
+                label: `${p.name} · ${p.wattage_watts} W · ${formatUsage(p.daily_usage_hours)}/day`,
               }))}
               value={presetId}
               onChange={(e) => setPresetId(e.target.value)}
