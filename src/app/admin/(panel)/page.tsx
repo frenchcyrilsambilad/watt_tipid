@@ -12,6 +12,7 @@ import { usePublishedContent } from "@/features/content";
 import { CONTENT_KEYS } from "@/features/content/constants/constants";
 import { ADMIN_KEYS } from "@/features/admin/constants/constants";
 import { useAuthStore } from "@/features/authentication/store/auth.store";
+import { SubscriptionOverviewPanel } from "@/features/admin/components/SubscriptionOverviewPanel";
 import {
   AdminAttentionPanel,
   AuditLogList,
@@ -106,6 +107,7 @@ export default function AdminOverviewPage() {
     ADMIN_KEYS.SYSTEM_SETTINGS,
     ADMIN_KEYS.SYSTEM_OVERVIEW,
     ADMIN_KEYS.AUDIT_LOG,
+    ADMIN_KEYS.SUBSCRIPTION_OVERVIEW,
     CONTENT_KEYS.PUBLISHED("announcement"),
     REFERENCE_KEYS.CURRENT_RATES,
   ].map((queryKey) => queryClient.invalidateQueries({ queryKey })));
@@ -140,6 +142,8 @@ export default function AdminOverviewPage() {
         isLoading={settingsLoading || overviewLoading || supportLoading}
         isIncomplete={Boolean(settingsError || overviewError || supportError) || !settings || !overview || !support}
       />
+
+      <SubscriptionOverviewPanel />
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {users && support && !usersError && !supportError ? (

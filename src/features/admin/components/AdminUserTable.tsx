@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { ROLE_LABELS } from "../constants/constants";
 import { AdminUser } from "../types/types";
+import type { CurrentPlan } from "../hooks/useAdminSubscriptions";
 
 interface AdminUserTableProps {
   users: AdminUser[];
@@ -14,6 +15,8 @@ interface AdminUserTableProps {
   onEdit: (user: AdminUser) => void;
   onToggleActive: (user: AdminUser) => void;
   onDelete: (user: AdminUser) => void;
+  /** Current plan per household, keyed by user id */
+  plans?: Record<string, CurrentPlan>;
 }
 
 const formatJoined = (value: string) =>
@@ -34,6 +37,34 @@ function RoleBadge({ role }: Readonly<{ role: AdminUser["role"] }>) {
       )}
     >
       {ROLE_LABELS[role]}
+    </span>
+  );
+}
+
+const PLAN_STYLES: Record<string, string> = {
+  premium: "bg-primary/15 text-primary",
+  standard: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
+  free: "bg-muted text-muted-foreground",
+};
+
+function PlanBadge({ user, plan }: Readonly<{ user: AdminUser; plan?: CurrentPlan }>) {
+  if (user.role !== "user") return <span className="text-xs text-muted-foreground">—</span>;
+  if (!plan) return <span className="text-xs text-muted-foreground">…</span>;
+  return (
+    <span className="inline-flex flex-col gap-0.5">
+      <span
+        className={cn(
+          "inline-flex w-fit items-center rounded-full px-2.5 py-0.5 text-xs font-semibold",
+          PLAN_STYLES[plan.plan_code] ?? PLAN_STYLES.free,
+        )}
+      >
+        {plan.plan_name}
+      </span>
+      {plan.period_end && (
+        <span className="text-xs text-muted-foreground whitespace-nowrap">
+          {plan.days_remaining} {plan.days_remaining === 1 ? "day" : "days"} left
+        </span>
+      )}
     </span>
   );
 }
@@ -121,6 +152,7 @@ export function AdminUserTable({
   onEdit,
   onToggleActive,
   onDelete,
+  plans = {},
 }: Readonly<AdminUserTableProps>) {
   if (users.length === 0) {
     return (
@@ -150,6 +182,7 @@ export function AdminUserTable({
               <th className="px-5 py-3.5 font-semibold">Email</th>
               <th className="hidden xl:table-cell px-5 py-3.5 font-semibold">Location</th>
               <th className="px-5 py-3.5 font-semibold">Role</th>
+              <th className="px-5 py-3.5 font-semibold">Plan</th>
               <th className="px-5 py-3.5 font-semibold">Status</th>
               <th className="hidden xl:table-cell px-5 py-3.5 font-semibold">Joined</th>
               <th className="px-5 py-3.5 text-center font-semibold">Actions</th>
@@ -186,6 +219,9 @@ export function AdminUserTable({
                 </td>
                 <td className="px-5 py-4">
                   <RoleBadge role={user.role} />
+                </td>
+                <td className="px-5 py-4">
+                  <PlanBadge user={user} plan={plans[user.id]} />
                 </td>
                 <td className="px-5 py-4 whitespace-nowrap">
                   <StatusBadge isActive={user.is_active} />
@@ -237,6 +273,7 @@ export function AdminUserTable({
             </div>
             <div className="flex items-center justify-between gap-3">
               <div className="flex flex-col gap-1">
+                {user.role === "user" && <PlanBadge user={user} plan={plans[user.id]} />}
                 <StatusBadge isActive={user.is_active} />
                 <span className="text-xs text-muted-foreground">
                   Joined {formatJoined(user.created_at)}

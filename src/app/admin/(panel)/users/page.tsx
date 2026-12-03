@@ -19,6 +19,7 @@ import {
   AdminUserUpdate,
   useAdminUsers,
 } from "@/features/admin";
+import { useCurrentPlans } from "@/features/admin/hooks/useAdminSubscriptions";
 
 const ROLE_FILTER_OPTIONS = [
   { value: "all", label: "All roles" },
@@ -68,6 +69,7 @@ export default function AdminUsersPage() {
     setUserActive,
     deleteUser,
   } = useAdminUsers(filters);
+  const { plans } = useCurrentPlans(users.filter((u) => u.role === "user").map((u) => u.id));
 
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
   const [statusTarget, setStatusTarget] = useState<AdminUser | null>(null);
@@ -167,6 +169,7 @@ export default function AdminUsersPage() {
         <div className={isFetching ? "opacity-70 transition-opacity" : undefined}>
           <AdminUserTable
             users={users}
+            plans={plans}
             currentUserId={currentUser?.id}
             isFiltered={isFiltered}
             onEdit={setEditingUser}

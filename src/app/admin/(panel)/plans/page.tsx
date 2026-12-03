@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BadgeCheck, Pencil, Plus } from "lucide-react";
+import { BadgeCheck, FlaskConical, Pencil, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorScreen } from "@/shared/ui/ErrorScreen";
@@ -22,6 +22,8 @@ export default function AdminPlansPage() {
   const [editing, setEditing] = useState<DemoPlan | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const fixedCatalogue = plans.some((plan) => plan.access_enforced);
+  // The backend marks plans demo_only: false once they are sold through checkout
+  const sold = plans.length > 0 && plans.every((plan) => !plan.demo_only);
 
   const openDialog = (plan: DemoPlan | null) => {
     resetSave();
@@ -39,14 +41,28 @@ export default function AdminPlansPage() {
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
       <div className="flex flex-col gap-1 border-b border-border/40 pb-6">
-        <h1 className="text-3xl font-extrabold tracking-tight">Demo Plans</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight">{sold ? "Plans" : "Demo Plans"}</h1>
         <p className="text-sm text-muted-foreground">
-          Plans households can compare and try as a demo. Subscriber counts and simulated income
-          are in Reports.
+          {sold
+            ? "The plans households can buy. Subscribers per plan and income are on the Overview and in Reports → Subscriber payments."
+            : "Plans households can compare and try as a demo. Subscriber counts and simulated income are in Reports."}
         </p>
       </div>
 
-      <DemoNotice enforced={fixedCatalogue} />
+      {sold ? (
+        <aside className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-950 dark:text-amber-50">
+          <FlaskConical className="h-5 w-5 shrink-0 mt-0.5" aria-hidden="true" />
+          <div className="space-y-0.5">
+            <p className="font-semibold">Sold with test payments</p>
+            <p className="opacity-90">
+              Each plan applies its listed features and appliance limit. Households pay one month at a time with test
+              cards; no real money is charged and test payments are never counted as revenue.
+            </p>
+          </div>
+        </aside>
+      ) : (
+        <DemoNotice enforced={fixedCatalogue} />
+      )}
 
       {!fixedCatalogue && !isLoading && <div className="flex justify-end">
         <Button className="gap-2 rounded-xl" onClick={() => openDialog(null)}>

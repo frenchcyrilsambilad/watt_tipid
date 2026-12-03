@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { Download, FileBarChart, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -42,6 +42,12 @@ const DEFAULT_REQUEST: ReportRequest = {
 const SUBSCRIBERS = "subscribers";
 type ReportChoice = ReportType | typeof SUBSCRIBERS;
 
+/**
+ * Demo-plan reports from before checkout. Their figures are simulated, so they are hidden
+ * to keep them from being mistaken for the confirmed payments in Subscriber payments.
+ */
+const RETIRED_REPORTS: string[] = ["subscriptions", "subscription_income"];
+
 /** Today's date in the Philippines as YYYY-MM-DD */
 const manilaToday = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Manila" });
 const daysBetween = (from: string, to: string) =>
@@ -67,6 +73,14 @@ export default function AdminReportsPage() {
   // Runs only once an admin generates it
   const [subscriberSubmitted, setSubscriberSubmitted] = useState<SubscriberReportRequest | null>(null);
   const showingSubscribers = choice === SUBSCRIBERS;
+
+  // /admin/reports?report=subscribers (the dashboard link) opens this month's subscriber report
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("report") !== SUBSCRIBERS) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of the URL after hydration
+    setChoice(SUBSCRIBERS);
+    setSubscriberSubmitted(defaultSubscriberRequest());
+  }, []);
   const { report, isLoading, error, exportCsv, isExporting } = useReport(showingSubscribers ? null : submitted);
   const subscribers = useSubscriberReport(showingSubscribers ? subscriberSubmitted : null);
 
@@ -136,7 +150,9 @@ export default function AdminReportsPage() {
             id="report-type"
             label="Report"
             options={[
-              ...(options?.reports ?? []).map((r) => ({ value: r.type, label: r.title })),
+              ...(options?.reports ?? [])
+                .filter((r) => !RETIRED_REPORTS.includes(r.type))
+                .map((r) => ({ value: r.type, label: r.title })),
               { value: SUBSCRIBERS, label: "Subscriber payments" },
             ]}
             value={choice}

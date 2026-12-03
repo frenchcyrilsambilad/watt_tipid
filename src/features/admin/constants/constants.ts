@@ -11,6 +11,8 @@ export const ADMIN_KEYS = {
   REPORT: ["adminReport"],
   REPORT_OPTIONS: ["adminReportOptions"],
   SUBSCRIBER_REPORT: ["adminSubscriberReport"],
+  SUBSCRIPTION_OVERVIEW: ["adminSubscriptionOverview"],
+  CURRENT_PLANS: ["adminCurrentPlans"],
   SYSTEM_SETTINGS: ["adminSystemSettings"],
   SYSTEM_OVERVIEW: ["adminSystemOverview"],
   AUDIT_LOG: ["adminAuditLog"],

@@ -33,7 +33,7 @@ export const ADMIN_MENU_ITEMS: SidebarNavItem[] = [
     icon: Zap,
   },
   {
-    title: "Demo Plans",
+    title: "Plans",
     url: "/admin/plans",
     icon: BadgeCheck,
   },
