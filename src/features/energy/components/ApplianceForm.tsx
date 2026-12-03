@@ -13,7 +13,7 @@ import {
   estimateMonthlyKwh,
   formatPeso,
 } from "../utils/estimates";
-import { formatUsage, MAX_DAILY_HOURS, quickUsageFor, splitHours, toHours } from "../utils/usage";
+import { formatUsage, MAX_DAILY_HOURS, splitHours, toHours } from "../utils/usage";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -24,7 +24,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Check, Clock, Loader2, Minus, Plus, Zap } from "lucide-react";
+import { Loader2, Minus, Plus, Zap } from "lucide-react";
 
 interface ApplianceFormProps {
   onSubmit: (data: ApplianceInput) => void;
@@ -173,67 +173,41 @@ export function ApplianceForm({
             Daily Usage (per day)
           </Label>
           <input type="hidden" {...register("daily_usage_hours", { valueAsNumber: true })} />
-          <div className="flex items-center gap-2 rounded-lg border border-input bg-muted/30 px-2 py-1 focus-within:ring-2 focus-within:ring-ring/40">
-            <Clock className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-            <Input
-              id="hours"
-              type="number"
-              inputMode="numeric"
-              min={0}
-              max={MAX_DAILY_HOURS}
-              step={1}
-              value={usage.hours || ""}
-              placeholder="0"
-              onFocus={(e) => e.currentTarget.select()}
-              onChange={(e) => setUsage(Number(e.target.value), usage.minutes)}
-              className="h-8 w-14 border-0 bg-transparent px-1 text-center text-base font-semibold shadow-none focus-visible:ring-0 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-              aria-describedby="usage-total"
-            />
-            <span className="text-sm text-muted-foreground">h</span>
-            <Input
-              id="minutes"
-              type="number"
-              inputMode="numeric"
-              min={0}
-              max={59}
-              step={5}
-              value={usage.minutes || ""}
-              placeholder="0"
-              onFocus={(e) => e.currentTarget.select()}
-              onChange={(e) => setUsage(usage.hours, Math.min(59, Number(e.target.value)))}
-              className="h-8 w-14 border-0 bg-transparent px-1 text-center text-base font-semibold shadow-none focus-visible:ring-0 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-              aria-label="Minutes"
-              aria-describedby="usage-total"
-            />
-            <span className="text-sm text-muted-foreground">min</span>
-            <span id="usage-total" className="ml-auto text-xs font-medium text-muted-foreground text-right">
-              {safeHours > 0 ? `${formatUsage(safeHours)} a day` : "How long it runs"}
-            </span>
-          </div>
-          <div className="space-y-1 pt-1">
-            <p className="text-[11px] text-muted-foreground">
-              Typical for {selectedCategory || "this appliance"} · tap to use
-            </p>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Typical daily use">
-              {quickUsageFor(selectedCategory).map((choice) => {
-                const selected = Math.abs(safeHours - choice.hours) < 0.001;
-                return (
-                  <button
-                    key={choice.label}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => setHours(Math.round(choice.hours * 10000) / 10000)}
-                    className={`inline-flex items-center gap-1 rounded-lg border px-3 py-1 text-xs font-semibold transition-all cursor-pointer ${
-                      selected
-                        ? "border-primary bg-primary text-primary-foreground shadow-sm"
-                        : "border-border bg-background text-foreground/80 hover:border-primary/50 hover:bg-primary/5"
-                    }`}
-                  >
-                    {selected && <Check className="size-3" aria-hidden />}
-                    {choice.label}
-                  </button>
-                );
-              })}
+          <div className="grid grid-cols-2 gap-2">
+            <div className="relative">
+              <Input
+                id="hours"
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={MAX_DAILY_HOURS}
+                step={1}
+                value={usage.hours || ""}
+                placeholder="0"
+                onChange={(e) => setUsage(Number(e.target.value), usage.minutes)}
+                className="rounded-lg pr-14"
+              />
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
+                hours
+              </span>
+            </div>
+            <div className="relative">
+              <Input
+                id="minutes"
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={59}
+                step={1}
+                value={usage.minutes || ""}
+                placeholder="0"
+                onChange={(e) => setUsage(usage.hours, Math.min(59, Number(e.target.value)))}
+                className="rounded-lg pr-16"
+                aria-label="Minutes"
+              />
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
+                minutes
+              </span>
             </div>
           </div>
           {errors.daily_usage_hours && (
@@ -248,7 +222,7 @@ export function ApplianceForm({
             htmlFor="quantity"
             className="text-xs font-medium text-muted-foreground tracking-wider"
           >
-            How many do you have?
+            How many of this same model?
           </Label>
           <div className="flex items-center gap-2">
             <Button
@@ -287,7 +261,8 @@ export function ApplianceForm({
             </p>
           ) : (
             <p className="text-xs text-muted-foreground">
-              For example, 3 if you have 3 electric fans of the same kind.
+              Count only units with the same brand, model and wattage, used about the same hours.
+              A different brand or size? Add it as a separate appliance.
             </p>
           )}
         </div>
