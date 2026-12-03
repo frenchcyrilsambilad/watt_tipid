@@ -35,3 +35,11 @@ test('usage reads as hours and minutes', () => {
   assert.equal(formatUsage(1.5), '1 h 30 min');
   assert.equal(formatUsage(0), '0 min');
 });
+
+test('quick picks follow the appliance category', () => {
+  const labels = (category) => usage.exports.quickUsageFor(category).map((choice) => choice.label);
+  assert.deepEqual(labels('Kitchen').slice(0, 2), ['10 min', '15 min']);
+  assert.ok(labels('Cooling').includes('8 h'));
+  assert.deepEqual(labels('Unknown'), labels('Other'));
+  assert.deepEqual(labels(undefined), labels('Other'));
+});

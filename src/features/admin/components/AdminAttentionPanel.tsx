@@ -61,7 +61,7 @@ export function buildAttentionItems(
       id: "gemini",
       tone: "critical",
       title: "AI has no Gemini key",
-      detail: "Gorlock and AI saving tips can't work until a key is set on the server.",
+      detail: "WattBot and AI saving tips can't work until a key is set on the server.",
       href: "/admin/system?tab=status",
       action: "Check status",
     });
@@ -83,7 +83,7 @@ export function buildAttentionItems(
       id: "ai-off",
       tone: "warning",
       title: "AI features are turned off",
-      detail: "Households can't chat with Gorlock or generate saving tips.",
+      detail: "Households can't chat with WattBot or generate saving tips.",
       href: "/admin/system",
       action: "Open settings",
     });

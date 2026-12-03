@@ -1,4 +1,4 @@
-export const ASSISTANT_NAME = "Gorlock";
+export const ASSISTANT_NAME = "WattBot";
 
 export const SUGGESTED_PROMPTS = [
   {
@@ -11,7 +11,7 @@ export const SUGGESTED_PROMPTS = [
   {
     icon: "plus",
     title: "Add an Appliance",
-    desc: "Tell Gorlock about an appliance to track it",
+    desc: "Tell WattBot about an appliance to track it",
     prompt:
       "I want to add my air conditioner. It's 1000 watts and I use it about 8 hours a day.",
   },

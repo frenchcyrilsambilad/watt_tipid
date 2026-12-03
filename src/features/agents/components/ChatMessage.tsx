@@ -138,7 +138,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({ message, onRetry }) =>
                 <span>
                   Your question wasn&apos;t answered.
                   {message.failedQuestion &&
-                    " If you asked Gorlock to change an appliance, check your Appliances list before trying again."}
+                    " If you asked WattBot to change an appliance, check your Appliances list before trying again."}
                 </span>
                 {onRetry && (
                   <button

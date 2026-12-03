@@ -24,11 +24,26 @@ export const formatUsage = (value: number): string => {
   return `${hours} h ${minutes} min`;
 };
 
-/** One-tap usage choices in the appliance form, in hours */
-export const QUICK_USAGE = [
-  { label: "15 min", hours: 0.25 },
-  { label: "30 min", hours: 0.5 },
-  { label: "1 h", hours: 1 },
-  { label: "8 h", hours: 8 },
-  { label: "24 h", hours: 24 },
-] as const;
+export interface QuickUsage {
+  label: string;
+  hours: number;
+}
+
+const q = (label: string, hours: number): QuickUsage => ({ label, hours });
+
+/** Typical daily run times for each appliance category, used as one-tap suggestions */
+export const QUICK_USAGE_BY_CATEGORY: Record<string, QuickUsage[]> = {
+  Kitchen: [q("10 min", 1 / 6), q("15 min", 0.25), q("30 min", 0.5), q("1 h", 1), q("2 h", 2)],
+  Cooling: [q("4 h", 4), q("6 h", 6), q("8 h", 8), q("10 h", 10), q("12 h", 12)],
+  Entertainment: [q("1 h", 1), q("2 h", 2), q("4 h", 4), q("6 h", 6), q("8 h", 8)],
+  Laundry: [q("15 min", 0.25), q("30 min", 0.5), q("1 h", 1), q("2 h", 2)],
+  Lighting: [q("2 h", 2), q("4 h", 4), q("6 h", 6), q("8 h", 8), q("12 h", 12)],
+  Devices: [q("1 h", 1), q("2 h", 2), q("4 h", 4), q("8 h", 8), q("24 h", 24)],
+  Other: [q("15 min", 0.25), q("30 min", 0.5), q("1 h", 1), q("4 h", 4), q("24 h", 24)],
+};
+
+export const quickUsageFor = (category: string | undefined): QuickUsage[] =>
+  QUICK_USAGE_BY_CATEGORY[category ?? ""] ?? QUICK_USAGE_BY_CATEGORY.Other;
+
+/** Kept for callers that want a general set */
+export const QUICK_USAGE = QUICK_USAGE_BY_CATEGORY.Other;

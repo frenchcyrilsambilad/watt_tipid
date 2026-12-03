@@ -77,7 +77,7 @@ export default function DashboardPage() {
               className="gap-2 rounded-2xl font-semibold text-xs shadow-sm"
             >
               <Sparkles className="size-4 text-primary" />
-              <span>Ask Gorlock</span>
+              <span>Ask WattBot</span>
             </Button>
           </Link>
           <Link href="/appliances">

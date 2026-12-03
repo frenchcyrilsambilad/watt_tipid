@@ -30,7 +30,7 @@ export const ALL_FEATURES = Object.keys(FEATURE_LABELS) as PlanFeature[];
 export const FEATURE_PITCH: Record<PlanFeature, string> = {
   estimates: "See what each appliance costs to run.",
   bill_scanning: "Scan a bill and let WattTipid read it for you.",
-  saved_chats: "Ask Gorlock about your bills and appliances.",
+  saved_chats: "Ask WattBot about your bills and appliances.",
   savings_tips: "Get tips that fit your household.",
   savings_reports: "Compare two saved bills and see how billing days, daily use and cost changed the total.",
   printable_guide: "Print your current savings tips as a household guide.",

@@ -60,7 +60,7 @@ export function ConversationList({ activeId, onNavigate }: Readonly<Conversation
           </div>
         ) : conversations.length === 0 ? (
           <p className="px-1 text-sm text-muted-foreground">
-            No saved chats yet. Your questions to Gorlock will be kept here.
+            No saved chats yet. Your questions to WattBot will be kept here.
           </p>
         ) : (
           <ul className="space-y-1">

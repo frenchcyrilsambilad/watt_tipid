@@ -45,7 +45,7 @@ export function AiInsightsBanner({ summary }: Readonly<AiInsightsBannerProps>) {
             {topCategory.category}
           </span>{" "}
           appliances account for {topCategory.percentage.toFixed(0)}% of your
-          estimated monthly energy consumption. Chat with Gorlock to optimize
+          estimated monthly energy consumption. Chat with WattBot to optimize
           run hours!
         </span>
       );
@@ -54,7 +54,7 @@ export function AiInsightsBanner({ summary }: Readonly<AiInsightsBannerProps>) {
     return (
       <span>
         Your energy saving score is {summary.energy_saving_score}/100 (
-        {summary.score_status}). Ask Gorlock for custom tips to lower your
+        {summary.score_status}). Ask WattBot for custom tips to lower your
         monthly ₱{summary.estimated_monthly_cost.toLocaleString("en-PH", { maximumFractionDigits: 0 })} bill!
       </span>
     );
@@ -85,7 +85,7 @@ export function AiInsightsBanner({ summary }: Readonly<AiInsightsBannerProps>) {
         ) : (
           <Link href="/chat" className="shrink-0 w-full md:w-auto">
             <Button className="w-full md:w-auto gap-2 rounded-2xl px-6 py-6 font-bold shadow-md hover:shadow-lg transition-all text-sm">
-              <span>Chat with Gorlock</span>
+              <span>Chat with WattBot</span>
               <ArrowRight className="size-4" />
             </Button>
           </Link>

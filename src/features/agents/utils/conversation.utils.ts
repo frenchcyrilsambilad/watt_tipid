@@ -3,7 +3,7 @@ import { ConversationDetail } from "../types/conversation.types";
 
 const TITLE_MAX = 60;
 
-export const PENDING_REPLY_TEXT = "Gorlock is still answering this question…";
+export const PENDING_REPLY_TEXT = "WattBot is still answering this question…";
 export const FAILED_REPLY_TEXT =
   "Sorry, I couldn't answer that just now. This can happen when the AI is busy or your connection drops.";
 

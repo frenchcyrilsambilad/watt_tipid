@@ -79,7 +79,7 @@ export const ChatWindow: React.FC = () => {
           <h1 className="text-2xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-foreground leading-[1.15] max-w-2xl">
             What can{" "}
             <span className="bg-linear-to-r from-chart-5 via-chart-3 to-chart-4 bg-clip-text text-transparent">
-              Gorlock
+              WattBot
             </span>{" "}
             help you save today?
           </h1>
@@ -159,16 +159,16 @@ export const ChatWindow: React.FC = () => {
             {access.error ? (
               <Button type="button" variant="outline" onClick={() => access.refetch()}>Retry checking plan access</Button>
             ) : !access.isLoading && !canSend ? (
-              <PlanAccessNotice title="Ask Gorlock new questions" description="Your saved chats stay readable in Chats on every plan." feature="saved_chats" />
+              <PlanAccessNotice title="Ask WattBot new questions" description="Your saved chats stay readable in Chats on every plan." feature="saved_chats" />
             ) : null}
             {isAiOff && (
               <p className="mb-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-sm text-amber-900 dark:text-amber-100">
-                Gorlock is turned off for now. You can still read your saved chats.
+                WattBot is turned off for now. You can still read your saved chats.
               </p>
             )}
             {isWaitingOnServer && (
               <p className="mb-2 text-sm text-muted-foreground">
-                Wait for Gorlock to finish answering before asking another question.
+                Wait for WattBot to finish answering before asking another question.
               </p>
             )}
             {canSend && <ChatInput

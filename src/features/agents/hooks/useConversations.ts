@@ -24,7 +24,7 @@ export const useConversations = () => {
       const busy = (error as AxiosError)?.response?.status === 409;
       toast.error(
         busy
-          ? "Gorlock is still answering in that chat. Try deleting it in a moment."
+          ? "WattBot is still answering in that chat. Try deleting it in a moment."
           : "Couldn't delete the chat. Please try again.",
       );
     },

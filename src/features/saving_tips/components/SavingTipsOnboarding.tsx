@@ -29,7 +29,7 @@ export function SavingTipsOnboarding({
           <span className="font-semibold text-foreground">
             {MINIMUM_APPLIANCES_FOR_TIPS} active appliances
           </span>{" "}
-          so Gorlock AI can evaluate your household ecosystem as a whole and
+          so WattBot can evaluate your household ecosystem as a whole and
           generate custom energy-saving recommendations.
         </p>
       </div>

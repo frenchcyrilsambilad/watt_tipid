@@ -9,7 +9,7 @@ interface OfficialFaqListProps {
 
 /**
  * Fixed answers written by WattTipid admins, labelled so they are never
- * confused with Gorlock's AI-generated replies.
+ * confused with WattBot's AI-generated replies.
  */
 export function OfficialFaqList({ limit = 5 }: Readonly<OfficialFaqListProps>) {
   const { items } = usePublishedContent("faq");

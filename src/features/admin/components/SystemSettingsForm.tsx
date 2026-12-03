@@ -85,7 +85,7 @@ export function SystemSettingsForm({
             <SettingToggle
               id="setting-ai"
               label="AI features"
-              description="Gorlock chat and AI saving-tip analysis. Turn off if the Gemini quota runs out or the AI misbehaves."
+              description="WattBot chat and AI saving-tip analysis. Turn off if the Gemini quota runs out or the AI misbehaves."
               checked={draft.ai_features_enabled}
               disabled={isSaving}
               onChange={(v) => set("ai_features_enabled", v)}

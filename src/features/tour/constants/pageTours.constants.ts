@@ -82,7 +82,7 @@ export const SAVINGS_TIPS_TOUR: TourConfig = {
       target: '[data-tour="savings-onboarding"]',
       title: "Unlock Personalized AI Tips",
       content:
-        "Add at least 5 active appliances so Gorlock AI can evaluate your household and generate custom energy saving recommendations.",
+        "Add at least 5 active appliances so WattBot can evaluate your household and generate custom energy saving recommendations.",
       side: "bottom",
       visibleWhen: () =>
         typeof document !== "undefined" &&
