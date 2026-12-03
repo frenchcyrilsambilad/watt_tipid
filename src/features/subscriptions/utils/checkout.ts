@@ -88,7 +88,7 @@ export function checkoutCopy(
       return {
         tone: "success",
         title: "Payment confirmed",
-        body: `PayMongo confirmed your payment for ${what}. ${session.plan.name} is active${
+        body: `The server confirmed your payment for ${what}. ${session.plan.name} is active${
           session.period_end ? ` until ${formatManilaDate(session.period_end, true)}` : ""}.`,
       };
     case "failed":
