@@ -64,6 +64,8 @@ export interface SubscriberPayment {
   plan_code: PaidPlanCode;
   amount_centavos: number;
   paid_at: string;
+  /** card, gcash or paymaya; absent for payments made before methods were recorded */
+  payment_method?: string | null;
 }
 
 export interface SubscriberRow {

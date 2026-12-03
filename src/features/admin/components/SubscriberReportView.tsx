@@ -23,6 +23,9 @@ const paidOn = (iso: string) =>
     month: "short", day: "numeric", year: "numeric", timeZone: "Asia/Manila",
   });
 
+const METHOD_LABELS: Record<string, string> = { card: "Card", gcash: "GCash", paymaya: "Maya" };
+export const paymentMethodLabel = (method?: string | null) => (method ? METHOD_LABELS[method] ?? method : "Card");
+
 export const SUBSCRIBER_STATUS_LABELS: Record<SubscriberStatus, string> = {
   active: "Active",
   expired: "Expired",
@@ -55,7 +58,7 @@ export const subscriberReportCsv = (report: SubscriberReport) => {
     ["Period", describeSubscriberFilters(report)],
     ["Generated (Manila time)", formatManilaDateTime(report.generated_at)],
     [],
-    ["Subscriber", "Plan", "Status", "Days left", "Access ends", "Months paid", "Amount paid (PHP)", "PayMongo payment IDs"],
+    ["Subscriber", "Plan", "Status", "Days left", "Access ends", "Months paid", "Amount paid (PHP)", "Payment methods", "PayMongo payment IDs"],
     ...report.rows.map((row) => [
       row.subscriber_name || "Unnamed household",
       row.plan_name,
@@ -64,6 +67,7 @@ export const subscriberReportCsv = (report: SubscriberReport) => {
       row.access_ends_at ? paidOn(row.access_ends_at) : "Ended",
       row.months_paid,
       peso(row.amount_paid_centavos),
+      [...new Set(row.payments.map((payment) => paymentMethodLabel(payment.payment_method)))].join(", "),
       row.payments.map((payment) => payment.provider_payment_id).join(" "),
     ]),
     [],
@@ -208,7 +212,7 @@ export function SubscriberReportView({ report }: Readonly<{ report: SubscriberRe
                           <li key={payment.provider_payment_id} className="flex flex-col">
                             <span className="font-mono break-all">{payment.provider_payment_id}</span>
                             <span className="text-muted-foreground print:text-neutral-700 whitespace-nowrap">
-                              {paidOn(payment.paid_at)} · {formatCentavosPhp(payment.amount_centavos)}
+                              {paymentMethodLabel(payment.payment_method)} · {paidOn(payment.paid_at)} · {formatCentavosPhp(payment.amount_centavos)}
                             </span>
                             {isTest && payment.provider_payment_id.startsWith("pay_sim") && (
                               <ResendWebhookButton checkoutId={payment.checkout_id} />

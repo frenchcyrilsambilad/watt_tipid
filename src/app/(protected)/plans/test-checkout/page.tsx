@@ -3,7 +3,8 @@
 import { FormEvent, Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CreditCard, FlaskConical, Loader2, Lock } from "lucide-react";
+import { CheckCircle2, CreditCard, FlaskConical, Loader2, Lock, Smartphone, XCircle } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,6 +25,15 @@ const TEST_CARDS = [
   { number: "4400 0000 0000 0016", result: "Card is declined", brand: "Visa" },
   { number: "5100 0000 0000 0198", result: "Insufficient funds", brand: "Mastercard" },
 ] as const;
+
+type Method = "card" | "gcash" | "paymaya";
+
+/** Payment options shown on the simulated checkout, as PayMongo offers them in the Philippines */
+const METHODS: { id: Method; label: string; note: string }[] = [
+  { id: "card", label: "Card", note: "Visa or Mastercard" },
+  { id: "gcash", label: "GCash", note: "E-wallet" },
+  { id: "paymaya", label: "Maya", note: "E-wallet" },
+];
 
 const groupCard = (value: string) =>
   value.replace(/\D/g, "").slice(0, 16).replace(/(\d{4})(?=\d)/g, "$1 ");
@@ -46,6 +56,7 @@ function SimulatedCheckout() {
   const params = useSearchParams();
   const raw = params.get("checkout") ?? "";
   const id = CHECKOUT_ID_PATTERN.test(raw) ? raw : null;
+  const [method, setMethod] = useState<Method>("card");
   const [card, setCard] = useState("");
   const [expiry, setExpiry] = useState("12/30");
   const [cvc, setCvc] = useState("123");
@@ -77,7 +88,7 @@ function SimulatedCheckout() {
     }
     setPaying(true);
     try {
-      const result = await checkoutService.simulatePayment(id, digits);
+      const result = await checkoutService.simulatePayment(id, { method: "card", card_number: digits });
       if (result.status === "failed") {
         setError(DECLINE_MESSAGES[digits] ?? "The payment failed. Try another test card.");
         setPaying(false);
@@ -90,6 +101,27 @@ function SimulatedCheckout() {
       setPaying(false);
     }
   };
+
+  /** E-wallets: PayMongo's test mode asks whether to authorize or fail the payment */
+  const payWithWallet = async (wallet: "gcash" | "paymaya", outcome: "paid" | "failed") => {
+    if (!id) return;
+    setError(null);
+    setPaying(true);
+    try {
+      const result = await checkoutService.simulatePayment(id, { method: wallet, outcome });
+      if (result.status === "failed") {
+        setError(`The ${wallet === "gcash" ? "GCash" : "Maya"} payment was not authorized. Try again or choose another method.`);
+        setPaying(false);
+        return;
+      }
+      router.replace(returnUrl);
+    } catch (err) {
+      setError(getAxiosErrorMessage(err) ?? "The test payment could not be processed. Try again.");
+      setPaying(false);
+    }
+  };
+
+  const walletName = method === "gcash" ? "GCash" : "Maya";
 
   if (!id) {
     return (
@@ -134,6 +166,68 @@ function SimulatedCheckout() {
             </div>
           )}
 
+          <fieldset>
+            <legend className="mb-2 text-sm font-semibold">Pay with</legend>
+            <div className="grid grid-cols-3 gap-2">
+              {METHODS.map((item) => {
+                const selected = method === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-pressed={selected}
+                    disabled={paying}
+                    onClick={() => { setMethod(item.id); setError(null); }}
+                    className={cn(
+                      "flex flex-col items-center gap-1 rounded-xl border px-2 py-3 text-sm font-semibold transition-colors cursor-pointer",
+                      selected ? "border-primary bg-primary/10 text-primary" : "border-border hover:bg-muted/60",
+                    )}
+                  >
+                    {item.id === "card"
+                      ? <CreditCard className="size-5" aria-hidden />
+                      : <Smartphone className="size-5" aria-hidden />}
+                    {item.label}
+                    <span className="text-[11px] font-normal text-muted-foreground">{item.note}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+
+          {method !== "card" ? (
+            <div className="space-y-4">
+              <div className="rounded-xl border bg-muted/40 px-4 py-4 text-sm">
+                <p className="font-semibold">Pay {session ? formatCentavos(session.amount_centavos) : ""} with {walletName}</p>
+                <p className="mt-1 text-muted-foreground">
+                  In a live payment, {walletName} asks you to log in and approve this amount in the {walletName} app.
+                  In test mode no account is used: choose how the test payment ends.
+                </p>
+              </div>
+              {error && <FormError message={error} />}
+              <div className="grid gap-2 sm:grid-cols-2">
+                <Button
+                  type="button"
+                  className="gap-2 rounded-xl py-6 font-semibold"
+                  disabled={paying || !session}
+                  onClick={() => payWithWallet(method, "paid")}
+                >
+                  {paying ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <CheckCircle2 className="size-4" aria-hidden />}
+                  Authorize test payment
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="gap-2 rounded-xl py-6 font-semibold"
+                  disabled={paying || !session}
+                  onClick={() => payWithWallet(method, "failed")}
+                >
+                  <XCircle className="size-4" aria-hidden />
+                  Fail test payment
+                </Button>
+              </div>
+            </div>
+          ) : (
+          <>
           <form className="space-y-4" onSubmit={pay} noValidate>
             <div className="space-y-1.5">
               <Label htmlFor="card-number">Card number</Label>
@@ -191,6 +285,8 @@ function SimulatedCheckout() {
             </ul>
             <p className="mt-2 text-xs text-muted-foreground">Any future expiry date and any 3-digit CVC.</p>
           </div>
+          </>
+          )}
         </div>
 
         <footer className="flex items-center justify-between border-t px-6 py-3 text-xs text-muted-foreground">

@@ -66,11 +66,14 @@ export const checkoutService = {
     return response.data;
   },
 
-  /** Test mode simulator only: pay with one of the listed test cards */
-  async simulatePayment(id: string, cardNumber: string): Promise<CheckoutSession> {
+  /** Test mode simulator only: a listed test card, or a GCash/Maya test authorization */
+  async simulatePayment(
+    id: string,
+    payment: { method: "card"; card_number: string } | { method: "gcash" | "paymaya"; outcome: "paid" | "failed" },
+  ): Promise<CheckoutSession> {
     const response = await apiClient.post<CheckoutSession>(
       `/subscriptions/checkout/${encodeURIComponent(id)}/simulate-payment`,
-      { card_number: cardNumber },
+      payment,
     );
     return response.data;
   },
