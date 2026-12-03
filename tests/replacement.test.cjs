@@ -51,3 +51,11 @@ test('payback appears only for an entered price and never invents one', () => {
   assert.match(r.paybackText({ purchase_cost_php: 1200, simple_payback_months: 6, monthly_savings_php: 200 }), /^About 6 months to recover/);
   assert.match(r.paybackText({ purchase_cost_php: 30000, simple_payback_months: null, monthly_savings_php: 0 }), /can't be estimated/);
 });
+
+test('the referral preview searches Shopee for the exact suggested model', () => {
+  const keyword = (name) => new URL(r.shopeeSearchUrl(name)).searchParams.get('keyword');
+  assert.equal(keyword('Panasonic 1.0 HP ECO Premium Inverter (CS-U9CKQ / CU-U9CKQ)'), 'Panasonic CS-U9CKQ');
+  assert.equal(keyword('Haier 211 L frost-free refrigerator (HT220IVFBPH)'), 'Haier HT220IVFBPH');
+  assert.equal(keyword('Philips Essential LED E27 806 lm (8719514441194)'), 'Philips Essential LED E27 806 lm');
+  assert.ok(r.shopeeSearchUrl('X (Y)').startsWith('https://shopee.ph/search?keyword='));
+});

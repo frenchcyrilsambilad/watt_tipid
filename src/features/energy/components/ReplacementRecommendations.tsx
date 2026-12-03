@@ -20,6 +20,7 @@ import {
   peso,
   recommendationParams,
   safeHttpsUrl,
+  shopeeSearchUrl,
 } from "../utils/replacement";
 
 export interface Recommendation {
@@ -254,7 +255,7 @@ function RecommendationCard({ item, askForPrice }: Readonly<{ item: Recommendati
         <p className="text-sm text-muted-foreground">Enter a price above to estimate payback.</p>
       ) : null}
 
-      {productLink && (
+      {productLink ? (
         <div className="space-y-1.5 rounded-lg border bg-card p-3">
           <a
             href={productLink}
@@ -268,6 +269,24 @@ function RecommendationCard({ item, askForPrice }: Readonly<{ item: Recommendati
           </a>
           <p className="text-xs text-muted-foreground">
             WattTipid may earn a commission if you buy through this link. It doesn&apos;t change this comparison.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-1.5 rounded-lg border border-dashed bg-card p-3">
+          <a
+            href={shopeeSearchUrl(item.replacement_name)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={buttonVariants({ size: "sm", variant: "outline", className: "gap-1.5 rounded-lg" })}
+          >
+            <ShoppingBag aria-hidden className="size-3.5" />
+            Find this model on Shopee
+            <span className="sr-only">(opens a Shopee search in a new tab)</span>
+          </a>
+          <p className="text-xs text-muted-foreground">
+            <span className="font-semibold">Referral preview:</span> WattTipid doesn&apos;t earn from this link yet.
+            Once affiliate links are set up, this button uses them and WattTipid may earn a commission.
+            It never changes this comparison. Check that the listing is the same model before buying.
           </p>
         </div>
       )}

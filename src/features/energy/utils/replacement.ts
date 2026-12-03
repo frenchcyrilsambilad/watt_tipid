@@ -47,6 +47,19 @@ export const safeHttpsUrl = (value: string | null | undefined): string | null =>
   }
 };
 
+/**
+ * Shopee search for a suggested model, used as a labelled referral preview until an affiliate
+ * link exists. "Panasonic 1.0 HP ... (CS-U9CKQ / CU-U9CKQ)" searches "Panasonic CS-U9CKQ".
+ */
+export const shopeeSearchUrl = (replacementName: string): string => {
+  const code = replacementName.match(/\(([^)/]+)/)?.[1]?.trim();
+  const brand = replacementName.trim().split(/\s+/)[0] ?? "";
+  const keyword = code && !/^\d+$/.test(code)
+    ? `${brand} ${code}`
+    : replacementName.replace(/\s*\([^)]*\)\s*/g, " ").trim();
+  return `https://shopee.ph/search?keyword=${encodeURIComponent(keyword)}`;
+};
+
 export const peso = (n: number) => n.toLocaleString("en-PH", { style: "currency", currency: "PHP" });
 export const kwh = (n: number) => `${n.toLocaleString("en-PH", { maximumFractionDigits: 1 })} kWh`;
 
