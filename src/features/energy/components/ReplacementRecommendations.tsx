@@ -106,6 +106,13 @@ function CapacityInputs({
   const kwhValue = Number(monthlyKwh);
   const validKwh = monthlyKwh !== "" && kwhValue > 0 && kwhValue <= 10000;
 
+  // Other sizes have no suggested model yet; take the household to the manual comparison
+  const openManual = () => {
+    const field = document.getElementById("replacement-name");
+    field?.scrollIntoView({ behavior: "smooth", block: "center" });
+    field?.focus({ preventScroll: true });
+  };
+
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (otherSize || wrongHours || !validKwh) return;
@@ -122,7 +129,7 @@ function CapacityInputs({
         To compare fairly, enter the size and how much electricity <strong>one</strong> {isFridge ? "refrigerator" : "unit"} uses
         in 30 days now. Use a plug-in meter reading or the current model&apos;s energy label at similar use.
       </p>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className={otherSize ? "grid gap-3 sm:grid-cols-1 sm:max-w-sm" : "grid gap-3 sm:grid-cols-3"}>
         <FormSelect
           id="replacement-capacity"
           label={isFridge ? "Refrigerator type and size" : "Capacity"}
@@ -130,6 +137,7 @@ function CapacityInputs({
           options={[{ value: choice.value, label: choice.label }, { value: "other", label: choice.other }]}
           onChange={(e) => setCapacity(e.target.value)}
         />
+        {!otherSize && (<>
         <FormInput
           id="replacement-current-kwh"
           label="Current kWh per unit, 30 days"
@@ -139,7 +147,6 @@ function CapacityInputs({
           step="any"
           inputMode="decimal"
           value={monthlyKwh}
-          disabled={otherSize}
           onChange={(e) => setMonthlyKwh(e.target.value)}
         />
         <FormInput
@@ -151,15 +158,21 @@ function CapacityInputs({
           step="0.01"
           inputMode="decimal"
           value={price}
-          disabled={otherSize}
           onChange={(e) => setPrice(e.target.value)}
         />
+        </>)}
       </div>
       {otherSize ? (
-        <p className="text-sm text-muted-foreground">
-          Suggestions only cover {isFridge ? "frost-free refrigerators around 210 L" : "1.0 HP air conditioners"} for now.
-          Use the manual comparison below for other sizes.
-        </p>
+        <div className="space-y-2 rounded-lg border border-dashed bg-card p-3 text-sm">
+          <p>
+            We have a suggested model only for {isFridge ? "frost-free refrigerators around 210 L" : "1.0 HP air conditioners"} so far.
+            For your {isFridge ? "refrigerator" : "unit"}, enter any replacement you&apos;re considering in the manual comparison:
+            its name and its average watts from the energy label or store listing.
+          </p>
+          <Button type="button" size="sm" variant="outline" onClick={openManual}>
+            Compare a model of my own
+          </Button>
+        </div>
       ) : wrongHours ? (
         <p className="text-sm text-muted-foreground">
           This comparison is for a refrigerator plugged in 24 hours a day. Your record says{" "}
@@ -171,14 +184,16 @@ function CapacityInputs({
           from your appliance record. The price lets us estimate payback.
         </p>
       )}
-      <Button
-        type="submit"
-        size="sm"
-        className="h-auto min-h-8 max-w-full whitespace-normal py-1.5"
-        disabled={otherSize || wrongHours || !validKwh}
-      >
-        Compare with a suggested model
-      </Button>
+      {!otherSize && (
+        <Button
+          type="submit"
+          size="sm"
+          className="h-auto min-h-8 max-w-full whitespace-normal py-1.5"
+          disabled={wrongHours || !validKwh}
+        >
+          Compare with a suggested model
+        </Button>
+      )}
     </form>
   );
 }
