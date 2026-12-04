@@ -77,3 +77,17 @@ export function paybackText(item: {
   const years = months >= 24 ? ` (about ${(months / 12).toLocaleString("en-PH", { maximumFractionDigits: 1 })} years)` : "";
   return `About ${months.toLocaleString("en-PH", { maximumFractionDigits: 1 })} months${years} to recover ${peso(item.purchase_cost_php)} from the savings.`;
 }
+
+/** Size unit people use for each kind in the Philippines */
+export const SIZE_UNIT: Record<CapacityKind, string> = { fridge: "cu ft", ac: "HP" };
+
+/**
+ * Average operating watts from an energy-label figure: kWh per 30 days at the saved daily hours.
+ * A refrigerator plugged in day and night: 23.7 kWh -> 23.7 × 1000 ÷ (30 × 24) ≈ 32.9 W.
+ */
+export const wattsFromMonthlyKwh = (monthlyKwh: number, hoursPerDay: number): number | null =>
+  monthlyKwh > 0 && hoursPerDay > 0 ? Math.round(((monthlyKwh * 1000) / (30 * hoursPerDay)) * 10) / 10 : null;
+
+/** True when two sizes differ by more than 15% of the larger one */
+export const sizesDiffer = (a: number, b: number): boolean =>
+  a > 0 && b > 0 && Math.abs(a - b) / Math.max(a, b) > 0.15;

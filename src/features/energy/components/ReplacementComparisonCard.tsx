@@ -11,7 +11,7 @@ import { getAxiosErrorMessage } from "@/shared/utils/error";
 import { ApplianceResponse, ReferenceSource } from "../types/types";
 import { ReferenceSourceDetails } from "./ReferenceSourceDetails";
 import { ReplacementRecommendations } from "./ReplacementRecommendations";
-import { hasSuggestions } from "../utils/replacement";
+import { SIZE_UNIT, capacityKindFor, hasSuggestions, sizesDiffer, wattsFromMonthlyKwh } from "../utils/replacement";
 
 interface Comparison {
   current_name: string; replacement_name: string; quantity: number; daily_usage_hours: number;
@@ -47,7 +47,21 @@ export function ReplacementComparisonCard({ appliances, showRecommendations }: R
 }
 
 function ComparisonForm({ appliance }: Readonly<{ appliance: ApplianceResponse }>) {
-  const [values, setValues] = useState({ name: "", watts: "", cost: "", age: "", source: "", url: "" });
+  const [values, setValues] = useState({
+    name: "", watts: "", cost: "", age: "", source: "", url: "", currentSize: "", newSize: "", labelKwh: "",
+  });
+  const kind = capacityKindFor(appliance.name);
+  const unit = kind ? SIZE_UNIT[kind] : null;
+  const noun = kind === "fridge" ? "refrigerator" : kind === "ac" ? "air conditioner" : "appliance";
+  const hours = appliance.daily_usage_hours;
+  const recordedKwh = (appliance.wattage_watts * hours * 30) / 1000;
+  const sizeMismatch = sizesDiffer(Number(values.currentSize), Number(values.newSize));
+  // Typing the new model's label kWh fills in its average watts at the saved hours
+  const changeLabelKwh = (value: string) => {
+    const watts = wattsFromMonthlyKwh(Number(value), hours);
+    setValues((previous) => ({ ...previous, labelKwh: value, ...(watts != null ? { watts: String(watts) } : {}) }));
+    comparison.reset();
+  };
   const comparison = useMutation({ mutationFn: async () => {
     const response = await apiClient.post<Comparison>(`/energy/appliances/${appliance.id}/replacement-comparison`, {
       replacement_name: values.name.trim(), replacement_wattage_watts: Number(values.watts),
@@ -66,23 +80,50 @@ function ComparisonForm({ appliance }: Readonly<{ appliance: ApplianceResponse }
   const error = getAxiosErrorMessage(comparison.error);
   return (
     <div className="space-y-4">
-      <p className="text-sm">Current inputs: {appliance.wattage_watts} W × {appliance.daily_usage_hours} operating hours/day × {appliance.quantity ?? 1} unit(s). Correct these in your appliance record before comparing.</p>
+      <p className="text-sm">
+        Your current {noun}: {appliance.wattage_watts} W × {hours} hours a day × {appliance.quantity ?? 1} unit(s)
+        ≈ {kwh(recordedKwh)} per unit in 30 days. Correct these in your appliance record before comparing.
+      </p>
+      {kind === "fridge" && (
+        <p className="text-xs text-muted-foreground">
+          A refrigerator&apos;s compressor turns on and off, so nameplate watts × 24 hours overstates its use. If you know your
+          current refrigerator&apos;s label or meter reading in kWh per month, set its watts to that number ÷ 0.72 in your
+          appliance list (for example, 45 kWh ÷ 0.72 = 62.5 W).
+        </p>
+      )}
       <form onSubmit={submit} className="space-y-3">
         <div className="grid gap-3 sm:grid-cols-2">
-          <FormInput id="replacement-name" label="Replacement model / scenario" required maxLength={120} value={values.name} onChange={(e) => change("name", e.target.value)} disabled={comparison.isPending} />
-          <FormInput id="replacement-watts" label="Comparable average operating watts (W)" type="number" required min="0.01" max="10000" step="any" value={values.watts} onChange={(e) => change("watts", e.target.value)} disabled={comparison.isPending} />
+          <FormInput id="replacement-name" label={`New ${noun} to compare (brand and model)`} placeholder={kind === "fridge" ? "e.g. Haier 7 cu ft inverter" : kind === "ac" ? "e.g. 1.5 HP inverter split type" : "e.g. LED TV 43-inch"} required maxLength={120} value={values.name} onChange={(e) => change("name", e.target.value)} disabled={comparison.isPending} />
+          {unit && (
+            <>
+              <FormInput id="current-size" label={`Your current ${noun} size (${unit})`} type="number" min="0" max="100" step="any" value={values.currentSize} onChange={(e) => change("currentSize", e.target.value)} disabled={comparison.isPending} />
+              <FormInput id="new-size" label={`New ${noun} size (${unit})`} type="number" min="0" max="100" step="any" value={values.newSize} onChange={(e) => change("newSize", e.target.value)} disabled={comparison.isPending} />
+            </>
+          )}
+          <FormInput id="replacement-label-kwh" label={`New model's energy-label kWh per month (optional)`} type="number" min="0" max="10000" step="any" value={values.labelKwh} onChange={(e) => changeLabelKwh(e.target.value)} disabled={comparison.isPending} />
+          <FormInput id="replacement-watts" label="New model's average watts (W)" type="number" required min="0.01" max="10000" step="any" value={values.watts} onChange={(e) => change("watts", e.target.value)} disabled={comparison.isPending} />
           <FormInput id="replacement-cost" label="Total purchase cost for all units (PHP, optional)" type="number" min="0" max="10000000" step="0.01" value={values.cost} onChange={(e) => change("cost", e.target.value)} disabled={comparison.isPending} />
           <FormInput id="replacement-age" label="Age of current appliance (years, optional)" type="number" min="0" max="100" step="0.1" value={values.age} onChange={(e) => change("age", e.target.value)} disabled={comparison.isPending} />
           <FormInput id="replacement-source" label="Source / energy label model (optional)" maxLength={160} value={values.source} onChange={(e) => change("source", e.target.value)} disabled={comparison.isPending} />
           <FormInput id="replacement-url" label="Source URL (optional)" type="url" maxLength={1000} value={values.url} onChange={(e) => change("url", e.target.value)} disabled={comparison.isPending} />
         </div>
+        {sizeMismatch && (
+          <p role="status" className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-950 dark:text-amber-50">
+            These sizes differ by more than 15%. For a fair result, compare a new {noun} of about the same size ({values.currentSize} {unit}).
+          </p>
+        )}
+        {values.labelKwh && wattsFromMonthlyKwh(Number(values.labelKwh), hours) != null && (
+          <p className="text-xs text-muted-foreground">
+            {values.labelKwh} kWh a month at {hours} hours a day ≈ {wattsFromMonthlyKwh(Number(values.labelKwh), hours)} W average, filled in above.
+          </p>
+        )}
         <p className="text-xs text-muted-foreground">Match capacity and operating conditions. For refrigerators and inverter air conditioners, maximum rated watts × all hours plugged in can overestimate use. Check the <a className="underline" href="https://pelp.eumb.ph/product-list" target="_blank" rel="noopener noreferrer">DOE energy-label directory</a> or use measured average power.</p>
         <FormError message={typeof error === "string" ? error : null} />
         <Button type="submit" disabled={comparison.isPending || !values.name.trim()}>{comparison.isPending ? "Calculating…" : "Compare estimates"}</Button>
       </form>
       {result && <div className="space-y-3 border-t pt-4" aria-live="polite">
         <h3 className="font-bold">{result.monthly_savings_php > 0 ? `${peso(result.monthly_savings_php)} estimated savings per month` : result.monthly_savings_php < 0 ? `${peso(-result.monthly_savings_php)} higher estimated cost per month` : "No estimated running-cost change"}</h3>
-        <div className="overflow-x-auto"><table className="w-full text-left text-sm"><caption className="sr-only">Current and replacement monthly estimates</caption><thead><tr><th scope="col" className="p-2">Per 30 days</th><th scope="col" className="p-2">{result.current_name}</th><th scope="col" className="p-2">{result.replacement_name}</th></tr></thead><tbody><tr><th scope="row" className="p-2">Consumption</th><td className="p-2 whitespace-nowrap tabular-nums">{kwh(result.current_monthly_kwh)}</td><td className="p-2 whitespace-nowrap tabular-nums">{kwh(result.replacement_monthly_kwh)}</td></tr><tr><th scope="row" className="p-2">Running cost</th><td className="p-2 whitespace-nowrap tabular-nums">{peso(result.current_monthly_cost_php)}</td><td className="p-2 whitespace-nowrap tabular-nums">{peso(result.replacement_monthly_cost_php)}</td></tr></tbody></table></div>
+        <div className="overflow-x-auto"><table className="w-full text-left text-sm"><caption className="sr-only">Current and replacement monthly estimates</caption><thead><tr><th scope="col" className="p-2">Per 30 days</th><th scope="col" className="p-2">{result.current_name}</th><th scope="col" className="p-2">{result.replacement_name}</th></tr></thead><tbody>{unit && (values.currentSize || values.newSize) && <tr><th scope="row" className="p-2">Size</th><td className="p-2 whitespace-nowrap tabular-nums">{values.currentSize ? `${values.currentSize} ${unit}` : "—"}</td><td className="p-2 whitespace-nowrap tabular-nums">{values.newSize ? `${values.newSize} ${unit}` : "—"}</td></tr>}<tr><th scope="row" className="p-2">Consumption</th><td className="p-2 whitespace-nowrap tabular-nums">{kwh(result.current_monthly_kwh)}</td><td className="p-2 whitespace-nowrap tabular-nums">{kwh(result.replacement_monthly_kwh)}</td></tr><tr><th scope="row" className="p-2">Running cost</th><td className="p-2 whitespace-nowrap tabular-nums">{peso(result.current_monthly_cost_php)}</td><td className="p-2 whitespace-nowrap tabular-nums">{peso(result.replacement_monthly_cost_php)}</td></tr></tbody></table></div>
         <p className="text-sm">Rate: {peso(result.electricity_rate_php_kwh)}/kWh · {result.daily_usage_hours} hours/day · {result.quantity} unit(s).</p>
         <p className="text-sm">Annual estimated difference: {peso(result.yearly_savings_php)}. {result.three_year_net_savings_php == null ? "Enter a purchase cost to estimate payback and the three-year net difference." : `Three-year estimated net savings after purchase: ${peso(result.three_year_net_savings_php)}. Simple payback: ${result.simple_payback_months == null ? "not established" : `${result.simple_payback_months} months`}.`}</p>
         <ReferenceSourceDetails source={result.source} audience="household" />

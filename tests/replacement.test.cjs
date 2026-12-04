@@ -59,3 +59,16 @@ test('the referral preview searches Shopee for the exact suggested model', () =>
   assert.equal(keyword('Philips Essential LED E27 806 lm (8719514441194)'), 'Philips Essential LED E27 806 lm');
   assert.ok(r.shopeeSearchUrl('X (Y)').startsWith('https://shopee.ph/search?keyword='));
 });
+
+test('energy-label kWh converts to average watts at the saved hours', () => {
+  assert.equal(r.wattsFromMonthlyKwh(23.7, 24), 32.9);
+  assert.equal(r.wattsFromMonthlyKwh(75.6, 9), 280);
+  assert.equal(r.wattsFromMonthlyKwh(0, 24), null);
+  assert.equal(r.wattsFromMonthlyKwh(20, 0), null);
+});
+
+test('sizes more than 15% apart are flagged', () => {
+  assert.equal(r.sizesDiffer(7, 7.5), false);
+  assert.equal(r.sizesDiffer(7, 10), true);
+  assert.equal(r.sizesDiffer(0, 10), false);
+});
