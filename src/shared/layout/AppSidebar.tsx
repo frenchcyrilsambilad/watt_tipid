@@ -1,5 +1,6 @@
 "use client";
 
+import { Fragment } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/features/authentication";
@@ -52,7 +53,7 @@ export function AppSidebar({
           ADMIN_PANEL_ITEM,
           ...HOUSEHOLD_MENU_ITEMS.map((item) =>
             item.url === "/plans"
-              ? { ...item, title: "Demo Plans", url: "/admin/plans" }
+              ? { ...item, title: "Plans", url: "/admin/plans" }
               : item,
           ),
         ]
@@ -108,7 +109,11 @@ export function AppSidebar({
               const Icon = item.icon;
 
               return (
-                <SidebarMenuItem key={item.title}>
+                <Fragment key={item.title}>
+                {item.dividerBefore && !isCollapsed && (
+                  <li role="separator" aria-hidden className="mx-3 border-t border-border" />
+                )}
+                <SidebarMenuItem>
                   <SidebarMenuButton
                     isActive={isActive}
                     tooltip={item.title}
@@ -156,6 +161,7 @@ export function AppSidebar({
                     }
                   />
                 </SidebarMenuItem>
+                </Fragment>
               );
             })}
           </SidebarMenu>

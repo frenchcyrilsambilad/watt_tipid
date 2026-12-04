@@ -21,25 +21,31 @@ export interface SidebarNavItem {
   disabled?: boolean;
   /** Other pages that belong to this item (shown under its title and highlight) */
   relatedUrls?: string[];
+  /** Draw a divider above this item to start a new group */
+  dividerBefore?: boolean;
 }
 
+/**
+ * In the order a household uses WattTipid: see the overview, set up appliances and bills,
+ * get tips and advice, track savings, then upgrade. Account pages come last.
+ */
 export const HOUSEHOLD_MENU_ITEMS: SidebarNavItem[] = [
   { title: "Dashboard", url: "/dashboard", icon: ChartNoAxesColumn },
-  { title: "My Household", url: "/household", icon: House },
-  { title: "My Bills", url: "/bills", icon: Receipt },
-  { title: "Savings Report", url: "/report", icon: FileChartColumn },
   { title: "Appliances", url: "/appliances", icon: Zap },
-  { title: "AI Advisor", url: "/chat", icon: MessageSquare },
+  { title: "My Bills", url: "/bills", icon: Receipt },
   {
     title: "Savings Tips",
     url: "/savings-tips",
     icon: Lightbulb,
     relatedUrls: ["/savings-guide"],
   },
+  { title: "AI Advisor", url: "/chat", icon: MessageSquare },
+  { title: "Savings Report", url: "/report", icon: FileChartColumn },
   { title: "30-Day Challenge", url: "/challenge", icon: Trophy },
-  { title: "Help & Support", url: "/support", icon: LifeBuoy },
   { title: "Plans (demo)", url: "/plans", icon: BadgeCheck },
+  { title: "My Household", url: "/household", icon: House, dividerBefore: true },
   { title: "Settings", url: "/settings", icon: Settings },
+  { title: "Help & Support", url: "/support", icon: LifeBuoy },
 ];
 
 export const ADMIN_PANEL_ITEM: SidebarNavItem = {
