@@ -141,7 +141,34 @@
 @media print {
   @page {
     size: A4;
-    margin: 14mm;
+    margin: 14mm 14mm 16mm;
+    /* Browsers that support page margin boxes print these on every page */
+    /* Empty top boxes stop the browser printing its own date and title there */
+    @top-left { content: ""; }
+    @top-center { content: ""; }
+    @top-right { content: ""; }
+    @bottom-left {
+      content: "WattTipid";
+      font-size: 8pt;
+      font-weight: 700;
+      color: #15803d;
+    }
+    @bottom-right {
+      content: "Page " counter(page) " of " counter(pages);
+      font-size: 8pt;
+      color: #555;
+    }
+  }
+  [data-print-keep] {
+    break-inside: avoid;
+  }
+  /* Pop-ups, tours and toasts never print over a report */
+  [data-slot="dialog-overlay"],
+  [data-slot="dialog-content"],
+  [data-slot="alert-dialog-overlay"],
+  [data-slot="alert-dialog-content"],
+  .Toastify {
+    display: none !important;
   }
   [data-slot="sidebar-gap"],
   [data-slot="sidebar-container"],

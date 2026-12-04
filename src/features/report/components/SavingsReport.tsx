@@ -14,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FormSelect } from "@/shared/ui/FormSelect";
+import { PrintFooterNote, PrintLetterhead } from "@/shared/ui/PrintLetterhead";
 import { ErrorScreen } from "@/shared/ui/ErrorScreen";
 import { useAuth } from "@/features/authentication";
 import {
@@ -68,16 +69,20 @@ export function SavingsReport({ protectedInput = false }: Readonly<{ protectedIn
 
   return (
     <div className="space-y-5 print:space-y-3">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 print:border-b print:pb-2">
+      <PrintLetterhead
+        kicker="Household savings report"
+        title="Savings Report"
+        lines={[
+          `${formatBillMonth(before.billing_month)} → ${formatBillMonth(after.billing_month)} bills`,
+          ...(user ? [`Prepared for ${user.first_name} ${user.last_name}`] : []),
+          `Made with WattTipid on ${new Date().toLocaleDateString("en-PH", { dateStyle: "long", timeZone: "Asia/Manila" })}`,
+        ]}
+      />
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 print:hidden">
         <div className="space-y-1">
-          <h1 className="text-3xl font-extrabold tracking-tight print:text-2xl">Savings Report</h1>
-          <p className="text-sm text-muted-foreground print:hidden">
+          <h1 className="text-3xl font-extrabold tracking-tight">Savings Report</h1>
+          <p className="text-sm text-muted-foreground">
             Compare two saved bills.
-          </p>
-          <p className="hidden print:block text-sm">
-            {user ? `${user.first_name} ${user.last_name} · ` : ""}
-            Made with WattTipid on{" "}
-            {new Date().toLocaleDateString("en-PH", { dateStyle: "long" })}
           </p>
         </div>
         <Button
@@ -122,7 +127,13 @@ export function SavingsReport({ protectedInput = false }: Readonly<{ protectedIn
       </div>
 
       {isOrderValid ? (
-        <ReportBody before={before} after={after} />
+        <>
+          <ReportBody before={before} after={after} />
+          <PrintFooterNote>
+            Based on the two bills saved in WattTipid. Estimates and splits are calculated from those bills and are
+            not a statement from your electricity provider.
+          </PrintFooterNote>
+        </>
       ) : (
         <p role="alert" className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-900 dark:text-amber-200">
           Pick an earlier month on the left and a later month on the right.
