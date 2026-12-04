@@ -78,6 +78,27 @@ export function paybackText(item: {
   return `About ${months.toLocaleString("en-PH", { maximumFractionDigits: 1 })} months${years} to recover ${peso(item.purchase_cost_php)} from the savings.`;
 }
 
+/** Remembers a household's last comparison inputs per appliance, in this browser only */
+export const loadSaved = <T,>(key: string): T | null => {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+};
+
+export const saveSaved = (key: string, value: unknown) => {
+  if (typeof window === "undefined") return;
+  try {
+    if (value == null) window.localStorage.removeItem(key);
+    else window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    /* Private mode or full storage: the comparison still works, it just isn't remembered */
+  }
+};
+
 /** Size unit people use for each kind in the Philippines */
 export const SIZE_UNIT: Record<CapacityKind, string> = { fridge: "cu ft", ac: "HP" };
 

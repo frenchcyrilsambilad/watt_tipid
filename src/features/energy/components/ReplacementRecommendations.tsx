@@ -20,6 +20,8 @@ import {
   peso,
   recommendationParams,
   safeHttpsUrl,
+  loadSaved,
+  saveSaved,
   shopeeSearchUrl,
 } from "../utils/replacement";
 
@@ -51,7 +53,13 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
 export function ReplacementRecommendations({ appliance }: Readonly<{ appliance: ApplianceResponse }>) {
   const kind = capacityKindFor(appliance.name);
   // Air conditioners and refrigerators need the per-unit kWh and size before a fair comparison
-  const [inputs, setInputs] = useState<RecommendationInputs | null>(null);
+  const storageKey = `watttipid:recommendation:${appliance.id}`;
+  const [inputs, setInputsState] = useState<RecommendationInputs | null>(() =>
+    kind ? loadSaved<RecommendationInputs>(storageKey) : null);
+  const setInputs = (next: RecommendationInputs) => {
+    saveSaved(storageKey, next);
+    setInputsState(next);
+  };
   const ready = kind === null || inputs !== null;
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["replacementRecommendations", appliance.id, appliance.updated_at, inputs],
@@ -68,7 +76,7 @@ export function ReplacementRecommendations({ appliance }: Readonly<{ appliance: 
   return (
     <section className="space-y-3" aria-labelledby="recommendations-title">
       <h3 id="recommendations-title" className="font-semibold">Suggested models to compare</h3>
-      {kind && <CapacityInputs kind={kind} appliance={appliance} onCompare={setInputs} />}
+      {kind && <CapacityInputs kind={kind} appliance={appliance} initial={inputs} onCompare={setInputs} />}
       {ready && isLoading && <p role="status" className="text-sm text-muted-foreground">Checking manufacturer models…</p>}
       {ready && error && (
         <div className="space-y-2">
@@ -93,12 +101,18 @@ export function ReplacementRecommendations({ appliance }: Readonly<{ appliance: 
 function CapacityInputs({
   kind,
   appliance,
+  initial,
   onCompare,
-}: Readonly<{ kind: CapacityKind; appliance: ApplianceResponse; onCompare: (inputs: RecommendationInputs) => void }>) {
+}: Readonly<{
+  kind: CapacityKind;
+  appliance: ApplianceResponse;
+  initial: RecommendationInputs | null;
+  onCompare: (inputs: RecommendationInputs) => void;
+}>) {
   const choice = CAPACITY_CHOICES[kind];
   const [capacity, setCapacity] = useState<string>(choice.value);
-  const [monthlyKwh, setMonthlyKwh] = useState("");
-  const [price, setPrice] = useState("");
+  const [monthlyKwh, setMonthlyKwh] = useState(initial ? String(initial.currentMonthlyKwh) : "");
+  const [price, setPrice] = useState(initial?.purchaseCostPhp != null ? String(initial.purchaseCostPhp) : "");
   const isFridge = kind === "fridge";
   // The refrigerator label figure is for a fridge plugged in day and night
   const wrongHours = isFridge && appliance.daily_usage_hours !== 24;
@@ -198,7 +212,18 @@ function CapacityInputs({
   );
 }
 
-function RecommendationCard({ item, askForPrice }: Readonly<{ item: Recommendation; askForPrice: boolean }>) {
+export function RecommendationCard({
+  item,
+  askForPrice,
+  variant = "suggested",
+  sizes,
+}: Readonly<{
+  item: Recommendation;
+  askForPrice: boolean;
+  /** "manual" is a model the household entered: no referral link */
+  variant?: "suggested" | "manual";
+  sizes?: { current?: string; replacement?: string };
+}>) {
   const sourceLink = safeHttpsUrl(item.source.source_url);
   const productLink = safeHttpsUrl(item.affiliate_url);
   const payback = paybackText(item);
@@ -211,7 +236,9 @@ function RecommendationCard({ item, askForPrice }: Readonly<{ item: Recommendati
     <article className="space-y-4 rounded-xl border border-primary/20 bg-primary/5 p-4 sm:p-5" aria-label={`Comparison with ${item.replacement_name}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wider text-primary">Suggested model</p>
+          <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+            {variant === "manual" ? "Your comparison" : "Suggested model"}
+          </p>
           <h4 className="font-semibold break-words">{item.replacement_name}</h4>
         </div>
         {sourceLink && (
@@ -230,12 +257,13 @@ function RecommendationCard({ item, askForPrice }: Readonly<{ item: Recommendati
 
       <div className="grid grid-cols-2 gap-2 sm:gap-3">
         {[
-          { label: "Your current", name: item.current_name, kwhValue: item.current_monthly_kwh, cost: item.current_monthly_cost_php },
-          { label: "Suggested", name: item.replacement_name, kwhValue: item.replacement_monthly_kwh, cost: item.replacement_monthly_cost_php },
+          { label: "Your current", name: item.current_name, kwhValue: item.current_monthly_kwh, cost: item.current_monthly_cost_php, size: sizes?.current },
+          { label: variant === "manual" ? "New model" : "Suggested", name: item.replacement_name, kwhValue: item.replacement_monthly_kwh, cost: item.replacement_monthly_cost_php, size: sizes?.replacement },
         ].map((side) => (
           <section key={side.label} className="min-w-0 rounded-lg bg-card p-3 ring-1 ring-border" aria-label={`${side.label}: ${side.name}`}>
             <p className="text-xs font-semibold text-muted-foreground">{side.label}</p>
             <p className="text-sm font-semibold break-words line-clamp-2" title={side.name}>{side.name}</p>
+            {side.size && <p className="text-xs text-muted-foreground">Size: {side.size}</p>}
             <dl className="mt-2 space-y-1 text-sm">
               <div>
                 <dt className="text-xs text-muted-foreground">Per 30 days</dt>
@@ -253,7 +281,7 @@ function RecommendationCard({ item, askForPrice }: Readonly<{ item: Recommendati
       {/* Two peso amounts only fit side by side from tablet width */}
       <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3">
         <div className="rounded-lg bg-card p-3 ring-1 ring-border">
-          <dt className="text-xs text-muted-foreground">Monthly savings</dt>
+          <dt className="text-xs text-muted-foreground">{item.monthly_savings_php < 0 ? "Higher cost per month" : "Monthly savings"}</dt>
           <dd className="text-xl font-extrabold tracking-tight tabular-nums sm:text-2xl">{peso(item.monthly_savings_php)}</dd>
           <dd className="text-xs text-muted-foreground tabular-nums">{kwh(item.monthly_savings_kwh)} less</dd>
         </div>
@@ -270,7 +298,7 @@ function RecommendationCard({ item, askForPrice }: Readonly<{ item: Recommendati
         <p className="text-sm text-muted-foreground">Enter a price above to estimate payback.</p>
       ) : null}
 
-      {productLink ? (
+      {variant === "suggested" && (productLink ? (
         <div className="space-y-1.5 rounded-lg border bg-card p-3">
           <a
             href={productLink}
@@ -304,7 +332,7 @@ function RecommendationCard({ item, askForPrice }: Readonly<{ item: Recommendati
             It never changes this comparison. Check that the listing is the same model before buying.
           </p>
         </div>
-      )}
+      ))}
 
       <div className="space-y-1">
         <h5 className="text-sm font-semibold">How this is estimated</h5>

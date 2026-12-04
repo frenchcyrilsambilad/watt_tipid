@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiClient } from "@/shared/api";
 import { Button } from "@/components/ui/button";
@@ -9,9 +9,8 @@ import { FormSelect } from "@/shared/ui/FormSelect";
 import { FormError } from "@/shared/ui/FormError";
 import { getAxiosErrorMessage } from "@/shared/utils/error";
 import { ApplianceResponse, ReferenceSource } from "../types/types";
-import { ReferenceSourceDetails } from "./ReferenceSourceDetails";
-import { ReplacementRecommendations } from "./ReplacementRecommendations";
-import { SIZE_UNIT, capacityKindFor, hasSuggestions, sizesDiffer, wattsFromMonthlyKwh } from "../utils/replacement";
+import { RecommendationCard, ReplacementRecommendations } from "./ReplacementRecommendations";
+import { SIZE_UNIT, capacityKindFor, hasSuggestions, loadSaved, saveSaved, sizesDiffer, wattsFromMonthlyKwh } from "../utils/replacement";
 
 interface Comparison {
   current_name: string; replacement_name: string; quantity: number; daily_usage_hours: number;
@@ -47,9 +46,9 @@ export function ReplacementComparisonCard({ appliances, showRecommendations }: R
 }
 
 function ComparisonForm({ appliance }: Readonly<{ appliance: ApplianceResponse }>) {
-  const [values, setValues] = useState({
-    name: "", watts: "", cost: "", age: "", source: "", url: "", currentSize: "", newSize: "", labelKwh: "",
-  });
+  const empty = { name: "", watts: "", cost: "", age: "", source: "", url: "", currentSize: "", newSize: "", labelKwh: "" };
+  const storageKey = `watttipid:comparison:${appliance.id}`;
+  const [values, setValues] = useState<typeof empty>(() => ({ ...empty, ...loadSaved<Partial<typeof empty>>(storageKey) }));
   const kind = capacityKindFor(appliance.name);
   const unit = kind ? SIZE_UNIT[kind] : null;
   const noun = kind === "fridge" ? "refrigerator" : kind === "ac" ? "air conditioner" : "appliance";
@@ -70,7 +69,18 @@ function ComparisonForm({ appliance }: Readonly<{ appliance: ApplianceResponse }
       source_name: values.source.trim(), source_url: values.url.trim(),
     });
     return response.data;
-  } });
+  }, onSuccess: () => saveSaved(storageKey, values) });
+  // Show the last comparison again when the household comes back to this appliance
+  useEffect(() => {
+    if (values.name.trim() && Number(values.watts) > 0) comparison.mutate();
+    // Runs once on open; later comparisons start from the form
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const clear = () => {
+    saveSaved(storageKey, null);
+    setValues(empty);
+    comparison.reset();
+  };
   const change = (key: keyof typeof values, value: string) => {
     setValues((previous) => ({ ...previous, [key]: value }));
     comparison.reset();
@@ -119,16 +129,38 @@ function ComparisonForm({ appliance }: Readonly<{ appliance: ApplianceResponse }
         )}
         <p className="text-xs text-muted-foreground">Match capacity and operating conditions. For refrigerators and inverter air conditioners, maximum rated watts × all hours plugged in can overestimate use. Check the <a className="underline" href="https://pelp.eumb.ph/product-list" target="_blank" rel="noopener noreferrer">DOE energy-label directory</a> or use measured average power.</p>
         <FormError message={typeof error === "string" ? error : null} />
-        <Button type="submit" disabled={comparison.isPending || !values.name.trim()}>{comparison.isPending ? "Calculating…" : "Compare estimates"}</Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button type="submit" disabled={comparison.isPending || !values.name.trim()}>{comparison.isPending ? "Calculating…" : "Compare estimates"}</Button>
+          {(values.name || result) && (
+            <Button type="button" variant="ghost" size="sm" onClick={clear} disabled={comparison.isPending}>Clear</Button>
+          )}
+        </div>
       </form>
-      {result && <div className="space-y-3 border-t pt-4" aria-live="polite">
-        <h3 className="font-bold">{result.monthly_savings_php > 0 ? `${peso(result.monthly_savings_php)} estimated savings per month` : result.monthly_savings_php < 0 ? `${peso(-result.monthly_savings_php)} higher estimated cost per month` : "No estimated running-cost change"}</h3>
-        <div className="overflow-x-auto"><table className="w-full text-left text-sm"><caption className="sr-only">Current and replacement monthly estimates</caption><thead><tr><th scope="col" className="p-2">Per 30 days</th><th scope="col" className="p-2">{result.current_name}</th><th scope="col" className="p-2">{result.replacement_name}</th></tr></thead><tbody>{unit && (values.currentSize || values.newSize) && <tr><th scope="row" className="p-2">Size</th><td className="p-2 whitespace-nowrap tabular-nums">{values.currentSize ? `${values.currentSize} ${unit}` : "—"}</td><td className="p-2 whitespace-nowrap tabular-nums">{values.newSize ? `${values.newSize} ${unit}` : "—"}</td></tr>}<tr><th scope="row" className="p-2">Consumption</th><td className="p-2 whitespace-nowrap tabular-nums">{kwh(result.current_monthly_kwh)}</td><td className="p-2 whitespace-nowrap tabular-nums">{kwh(result.replacement_monthly_kwh)}</td></tr><tr><th scope="row" className="p-2">Running cost</th><td className="p-2 whitespace-nowrap tabular-nums">{peso(result.current_monthly_cost_php)}</td><td className="p-2 whitespace-nowrap tabular-nums">{peso(result.replacement_monthly_cost_php)}</td></tr></tbody></table></div>
-        <p className="text-sm">Rate: {peso(result.electricity_rate_php_kwh)}/kWh · {result.daily_usage_hours} hours/day · {result.quantity} unit(s).</p>
-        <p className="text-sm">Annual estimated difference: {peso(result.yearly_savings_php)}. {result.three_year_net_savings_php == null ? "Enter a purchase cost to estimate payback and the three-year net difference." : `Three-year estimated net savings after purchase: ${peso(result.three_year_net_savings_php)}. Simple payback: ${result.simple_payback_months == null ? "not established" : `${result.simple_payback_months} months`}.`}</p>
-        <ReferenceSourceDetails source={result.source} audience="household" />
-        <details><summary className="cursor-pointer text-sm font-semibold">Assumptions and limitations</summary><ul className="list-disc pl-5 text-xs space-y-1 mt-2">{result.assumptions.map((a) => <li key={a}>{a}</li>)}</ul></details>
-      </div>}
+      {result && (
+        <div className="space-y-2 border-t pt-4" aria-live="polite">
+          <RecommendationCard
+            variant="manual"
+            askForPrice={false}
+            sizes={unit ? {
+              current: values.currentSize ? `${values.currentSize} ${unit}` : undefined,
+              replacement: values.newSize ? `${values.newSize} ${unit}` : undefined,
+            } : undefined}
+            item={{
+              ...result,
+              monthly_savings_kwh: Math.round((result.current_monthly_kwh - result.replacement_monthly_kwh) * 10) / 10,
+              purchase_cost_php: values.cost === "" ? null : Number(values.cost),
+              replacement_wattage_watts: Number(values.watts),
+              affiliate_url: null,
+            }}
+          />
+          {result.three_year_net_savings_php != null && (
+            <p className="text-sm text-muted-foreground">
+              Three-year estimated net savings after purchase: {peso(result.three_year_net_savings_php)}.
+            </p>
+          )}
+          {!values.cost && <p className="text-sm text-muted-foreground">Enter a purchase cost above to estimate payback.</p>}
+        </div>
+      )}
     </div>
   );
 }
