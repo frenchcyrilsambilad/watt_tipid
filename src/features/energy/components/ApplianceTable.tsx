@@ -37,6 +37,18 @@ function RankBadge({ rank }: Readonly<{ rank?: number }>) {
   );
 }
 
+/** Thin bar sized to the appliance's share of the household's monthly kWh */
+function UsageBar({ share, color, className = "" }: Readonly<{ share: number; color: string; className?: string }>) {
+  return (
+    <div className={`h-1.5 rounded-full bg-muted overflow-hidden ${className}`} aria-hidden>
+      <div
+        className="h-full rounded-full"
+        style={{ width: `${share > 0 ? Math.max(share, 2) : 0}%`, backgroundColor: color }}
+      />
+    </div>
+  );
+}
+
 interface ApplianceTableProps {
   appliances: ApplianceResponse[];
   onEdit: (appliance: ApplianceResponse) => void;
@@ -58,6 +70,8 @@ export function ApplianceTable({
   // Highest monthly consumption first; paused appliances go last and are not ranked
   const ranked = rankByConsumption(appliances ?? []);
   const shareOf = (app: ApplianceResponse) => consumptionShare(app, totalKwh);
+  const colorOf = (app: ApplianceResponse) =>
+    CATEGORY_COLORS[app.category] || CATEGORY_COLORS.Other;
   const rankOf = new Map(
     ranked.filter((a) => a.is_active).map((a, index) => [a.id, index + 1]),
   );
@@ -84,8 +98,11 @@ export function ApplianceTable({
         ) : (
           <>
             <p className="border-b border-border bg-muted/20 px-5 py-2.5 text-xs sm:text-sm text-muted-foreground">
-              Sorted by <span className="font-semibold text-foreground">monthly consumption, highest first</span>.
-              The share is each appliance&apos;s part of your {totalKwh.toFixed(1)} kWh a month.
+              Ranked by <span className="font-semibold text-foreground">monthly use, highest first</span>
+              {" · "}
+              <span className="whitespace-nowrap">
+                <span className="font-semibold text-foreground">{totalKwh.toFixed(1)} kWh</span> total
+              </span>
             </p>
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
@@ -162,6 +179,13 @@ export function ApplianceTable({
                         <span className="block text-xs text-muted-foreground">
                           {app.is_active ? `${formatShare(shareOf(app))} of total` : "Paused"}
                         </span>
+                        {app.is_active && (
+                          <UsageBar
+                            share={shareOf(app)}
+                            color={colorOf(app)}
+                            className="mt-1.5 ml-auto w-28"
+                          />
+                        )}
                       </td>
 
                       <td className="px-6 py-4 text-right font-bold text-foreground">
@@ -292,6 +316,9 @@ export function ApplianceTable({
                       </span>
                     </div>
                   </div>
+                  {app.is_active && (
+                    <UsageBar share={shareOf(app)} color={colorOf(app)} />
+                  )}
                 </div>
               ))}
             </div>
