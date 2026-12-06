@@ -7,6 +7,7 @@ import { ApplianceResponse } from "../types/types";
 import { CATEGORY_COLORS } from "../constants/constants";
 import { AnalysisStatusBadge } from "./AnalysisStatusBadge";
 import { formatPeso } from "../utils/estimates";
+import { consumptionShare, formatShare, rankByConsumption } from "../utils/consumption";
 
 function QuantityBadge({ quantity }: Readonly<{ quantity?: number }>) {
   if (!quantity || quantity <= 1) return null;
@@ -16,6 +17,22 @@ function QuantityBadge({ quantity }: Readonly<{ quantity?: number }>) {
       title={`You have ${quantity} of these`}
     >
       × {quantity}
+    </span>
+  );
+}
+
+/** Rank number by monthly consumption; blank for paused appliances */
+function RankBadge({ rank }: Readonly<{ rank?: number }>) {
+  return (
+    <span
+      className={`inline-flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+        rank === 1
+          ? "bg-primary text-primary-foreground"
+          : "bg-muted text-muted-foreground"
+      }`}
+      aria-label={rank ? `Rank ${rank} by monthly consumption` : "Not counted"}
+    >
+      {rank ?? "–"}
     </span>
   );
 }
@@ -38,6 +55,12 @@ export function ApplianceTable({
   electricityRate,
 }: Readonly<ApplianceTableProps>) {
   const hasAppliances = appliances && appliances.length > 0;
+  // Highest monthly consumption first; paused appliances go last and are not ranked
+  const ranked = rankByConsumption(appliances ?? []);
+  const shareOf = (app: ApplianceResponse) => consumptionShare(app, totalKwh);
+  const rankOf = new Map(
+    ranked.filter((a) => a.is_active).map((a, index) => [a.id, index + 1]),
+  );
 
   return (
     <div data-tour="appliances-table" className="flex flex-col gap-4">
@@ -60,11 +83,16 @@ export function ApplianceTable({
           </div>
         ) : (
           <>
+            <p className="border-b border-border bg-muted/20 px-5 py-2.5 text-xs sm:text-sm text-muted-foreground">
+              Sorted by <span className="font-semibold text-foreground">monthly consumption, highest first</span>.
+              The share is each appliance&apos;s part of your {totalKwh.toFixed(1)} kWh a month.
+            </p>
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b text-xs uppercase tracking-wider text-muted-foreground/70 bg-muted/30">
-                    <th className="px-6 py-3.5 font-semibold">Appliance</th>
+                    <th className="pl-6 pr-2 py-3.5 font-semibold w-12" aria-label="Rank">#</th>
+                    <th className="px-4 py-3.5 font-semibold">Appliance</th>
                     <th className="px-6 py-3.5 font-semibold">Category</th>
                     <th className="px-6 py-3.5 font-semibold">Savings tips</th>
                     <th className="px-6 py-3.5 text-right font-semibold">
@@ -74,7 +102,7 @@ export function ApplianceTable({
                       Hrs/Day
                     </th>
                     <th className="px-6 py-3.5 text-right font-semibold">
-                      Monthly kWh
+                      Monthly kWh ↓
                     </th>
                     <th className="px-6 py-3.5 text-right font-semibold">
                       Cost / month
@@ -85,14 +113,18 @@ export function ApplianceTable({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/50 text-sm text-foreground">
-                  {appliances.map((app) => (
+                  {ranked.map((app) => (
                     <tr
                       key={app.id}
                       className={`transition-colors hover:bg-muted/40 ${
                         !app.is_active ? "opacity-50" : ""
                       }`}
                     >
-                      <td className="px-6 py-4 font-semibold text-foreground">
+                      <td className="pl-6 pr-2 py-4">
+                        <RankBadge rank={rankOf.get(app.id)} />
+                      </td>
+
+                      <td className="px-4 py-4 font-semibold text-foreground">
                         {app.name}
                         <QuantityBadge quantity={app.quantity} />
                       </td>
@@ -123,8 +155,13 @@ export function ApplianceTable({
                         {formatUsage(app.daily_usage_hours)}
                       </td>
 
-                      <td className="px-6 py-4 text-right text-muted-foreground">
-                        {app.monthly_kwh.toFixed(1)} kWh
+                      <td className="px-6 py-4 text-right">
+                        <span className="font-semibold text-foreground">
+                          {app.monthly_kwh.toFixed(1)} kWh
+                        </span>
+                        <span className="block text-xs text-muted-foreground">
+                          {app.is_active ? `${formatShare(shareOf(app))} of total` : "Paused"}
+                        </span>
                       </td>
 
                       <td className="px-6 py-4 text-right font-bold text-foreground">
@@ -160,7 +197,7 @@ export function ApplianceTable({
             </div>
 
             <div className="md:hidden divide-y divide-border/60">
-              {appliances.map((app) => (
+              {ranked.map((app) => (
                 <div
                   key={app.id}
                   className={`p-4 space-y-3 transition-colors ${
@@ -168,6 +205,7 @@ export function ApplianceTable({
                   }`}
                 >
                   <div className="flex items-start justify-between gap-3">
+                    <RankBadge rank={rankOf.get(app.id)} />
                     <div className="space-y-0.5 min-w-0 flex-1">
                       <h3 className="font-bold text-base text-foreground truncate leading-snug">
                         {app.name}
@@ -235,9 +273,14 @@ export function ApplianceTable({
                       <span className="text-[10px] uppercase font-semibold text-muted-foreground block">
                         Monthly
                       </span>
-                      <span className="font-medium text-foreground">
+                      <span className="font-semibold text-foreground">
                         {app.monthly_kwh.toFixed(1)} kWh
                       </span>
+                      {app.is_active && (
+                        <span className="block text-[10px] text-muted-foreground">
+                          {formatShare(shareOf(app))} of total
+                        </span>
+                      )}
                     </div>
 
                     <div>

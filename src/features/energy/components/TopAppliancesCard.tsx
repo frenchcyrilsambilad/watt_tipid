@@ -1,11 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAppliances } from "../hooks/useAppliances";
 import { CATEGORY_COLORS } from "../constants/constants";
 import { formatPeso } from "../utils/estimates";
+import { consumptionShare, formatShare, rankByConsumption } from "../utils/consumption";
 
 const TOP_COUNT = 5;
 
@@ -13,11 +15,12 @@ interface TopAppliancesCardProps {
   electricityRate: number;
 }
 
-/** The appliances that add the most to the estimated bill */
+/** Every appliance's monthly consumption, highest first (the top few until expanded) */
 export function TopAppliancesCard({
   electricityRate,
 }: Readonly<TopAppliancesCardProps>) {
   const { appliances, isLoading } = useAppliances();
+  const [showAll, setShowAll] = useState(false);
 
   if (isLoading) {
     return <Skeleton className="h-full min-h-80 rounded-2xl" />;
@@ -25,12 +28,12 @@ export function TopAppliancesCard({
 
   const active = appliances.filter((a) => a.is_active && a.monthly_kwh > 0);
   const totalKwh = active.reduce((sum, a) => sum + a.monthly_kwh, 0);
-  const top = [...active]
-    .sort((a, b) => b.monthly_kwh - a.monthly_kwh)
-    .slice(0, TOP_COUNT);
+  const ranked = rankByConsumption(active);
+  const top = showAll ? ranked : ranked.slice(0, TOP_COUNT);
+  const topFew = ranked.slice(0, TOP_COUNT);
   const topShare =
     totalKwh > 0
-      ? Math.round((top.reduce((sum, a) => sum + a.monthly_kwh, 0) / totalKwh) * 100)
+      ? Math.round((topFew.reduce((sum, a) => sum + a.monthly_kwh, 0) / totalKwh) * 100)
       : 0;
 
   return (
@@ -39,10 +42,10 @@ export function TopAppliancesCard({
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
             <h2 className="text-base font-bold text-foreground">
-              What uses the most electricity
+              Monthly consumption by appliance
             </h2>
             <p className="text-sm text-muted-foreground">
-              Estimated cost per month at ₱{electricityRate.toFixed(2)} per kWh
+              Highest first · {totalKwh.toFixed(1)} kWh in all · cost at ₱{electricityRate.toFixed(2)} per kWh
             </p>
           </div>
           <Link
@@ -60,7 +63,7 @@ export function TopAppliancesCard({
         ) : (
           <ol className="space-y-3.5">
             {top.map((app, index) => {
-              const share = totalKwh > 0 ? (app.monthly_kwh / totalKwh) * 100 : 0;
+              const share = consumptionShare(app, totalKwh);
               const color = CATEGORY_COLORS[app.category] ?? CATEGORY_COLORS.Other;
               return (
                 <li key={app.id} className="space-y-1.5">
@@ -78,11 +81,11 @@ export function TopAppliancesCard({
                     </span>
                     <span className="shrink-0 text-right">
                       <span className="font-bold text-foreground">
-                        {formatPeso(app.monthly_kwh * electricityRate)}
+                        {app.monthly_kwh.toFixed(1)} kWh
                       </span>
                       <span className="text-muted-foreground">
                         {" "}
-                        · {Math.round(share)}%
+                        · {formatPeso(app.monthly_kwh * electricityRate)} · {formatShare(share)}
                       </span>
                     </span>
                   </div>
@@ -101,10 +104,21 @@ export function TopAppliancesCard({
           </ol>
         )}
 
+        {ranked.length > TOP_COUNT && (
+          <button
+            type="button"
+            onClick={() => setShowAll((value) => !value)}
+            className="self-start text-sm font-semibold text-primary hover:underline cursor-pointer"
+            aria-expanded={showAll}
+          >
+            {showAll ? `Show top ${TOP_COUNT} only` : `Show all ${ranked.length} appliances`}
+          </button>
+        )}
+
         {top.length > 0 && (
           <p className="mt-auto text-sm text-muted-foreground border-t pt-3">
-            {top.length < active.length
-              ? `These ${top.length} make up ${topShare}% of your estimated usage. `
+            {ranked.length > TOP_COUNT
+              ? `The top ${TOP_COUNT} make up ${topShare}% of your estimated usage. `
               : ""}
             <Link
               href="/savings-tips"
