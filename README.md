@@ -186,6 +186,6 @@ Configuration is validated via `@/shared/config/env.ts`:
 
 ## License
 
-Copyright (c) 2026 Paul Corsino. All rights reserved.
+Copyright (c) 2026 French Cyril B. Sambilad, Lance Eigenman Omega, RJ N. Roble, and John Lloyd E. Repolido, College of Computer Studies, University of Cebu – Main Campus. All rights reserved.
 
 This repository is publicly available for portfolio and educational viewing purposes only. No permission is granted to copy, modify, distribute, or use the source code for commercial purposes without prior written permission.
