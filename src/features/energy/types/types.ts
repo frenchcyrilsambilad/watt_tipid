@@ -12,6 +12,9 @@ export interface ApplianceResponse {
   daily_usage_hours: number;
   // Missing until the backend stores quantity; treat as 1.
   quantity?: number;
+  // Missing on older backends; treat as 100 (full power) and 7 (every day).
+  duty_cycle_percent?: number;
+  days_per_week?: number;
   icon?: string;
   is_active: boolean;
   monthly_kwh: number;
@@ -27,6 +30,8 @@ export interface ApplianceCreate {
   wattage_watts: number;
   daily_usage_hours: number;
   quantity?: number;
+  duty_cycle_percent?: number;
+  days_per_week?: number;
   icon?: string;
 }
 
@@ -36,6 +41,8 @@ export interface ApplianceUpdate {
   wattage_watts?: number;
   daily_usage_hours?: number;
   quantity?: number;
+  duty_cycle_percent?: number;
+  days_per_week?: number;
   icon?: string;
   is_active?: boolean;
 }

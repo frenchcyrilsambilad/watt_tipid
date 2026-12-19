@@ -65,6 +65,9 @@ test('energy-label kWh converts to average watts at the saved hours', () => {
   assert.equal(r.wattsFromMonthlyKwh(75.6, 9), 280);
   assert.equal(r.wattsFromMonthlyKwh(0, 24), null);
   assert.equal(r.wattsFromMonthlyKwh(20, 0), null);
+  // Label kWh already includes cycling: divide by the saved running share so it isn't counted twice
+  assert.equal(r.wattsFromMonthlyKwh(23.7, 24, 0.4), 82.3);
+  assert.equal(r.wattsFromMonthlyKwh(23.7, 24, 0), null);
 });
 
 test('sizes more than 15% apart are flagged', () => {

@@ -105,9 +105,14 @@ export const SIZE_UNIT: Record<CapacityKind, string> = { fridge: "cu ft", ac: "H
 /**
  * Average operating watts from an energy-label figure: kWh per 30 days at the saved daily hours.
  * A refrigerator plugged in day and night: 23.7 kWh -> 23.7 × 1000 ÷ (30 × 24) ≈ 32.9 W.
+ * `share` is the saved appliance's running share × days-per-week factor (1 = full power every day).
+ * The comparison applies that share to both models, so a label figure (which already
+ * includes cycling) is divided by it here to avoid counting cycling twice.
  */
-export const wattsFromMonthlyKwh = (monthlyKwh: number, hoursPerDay: number): number | null =>
-  monthlyKwh > 0 && hoursPerDay > 0 ? Math.round(((monthlyKwh * 1000) / (30 * hoursPerDay)) * 10) / 10 : null;
+export const wattsFromMonthlyKwh = (monthlyKwh: number, hoursPerDay: number, share = 1): number | null =>
+  monthlyKwh > 0 && hoursPerDay > 0 && share > 0
+    ? Math.round(((monthlyKwh * 1000) / (30 * hoursPerDay * Math.min(1, share))) * 10) / 10
+    : null;
 
 /** True when two sizes differ by more than 15% of the larger one */
 export const sizesDiffer = (a: number, b: number): boolean =>

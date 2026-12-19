@@ -36,6 +36,16 @@ export const applianceSchema = z.object({
       MAX_APPLIANCE_QUANTITY,
       `Enter ${MAX_APPLIANCE_QUANTITY} or fewer`,
     ),
+  duty_cycle_percent: z
+    .number({ message: "Enter a percent from 1 to 100" })
+    .int("Enter a whole percent")
+    .min(1, "Enter at least 1%")
+    .max(100, "100% is the most"),
+  days_per_week: z
+    .number({ message: "Pick how many days a week" })
+    .int()
+    .min(1, "Pick at least 1 day")
+    .max(7, "A week has 7 days"),
   icon: z.string(),
 });
 

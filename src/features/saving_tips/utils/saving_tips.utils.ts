@@ -43,8 +43,12 @@ export function calculateTipBreakdown(tip: SavingTipResponse): TipBreakdown {
     Math.max(0, tip.recommended_daily_usage_reduction_hours ?? DEFAULT_REDUCTION_HOURS),
   );
   const newHours = Math.max(0, currentHours - reductionHours);
-  const newMonthlyKwh = (wattage * quantity * newHours * 30) / 1000;
-  const monthlyKwhSaved = (wattage * quantity * reductionHours * 30) / 1000;
+  // The saved monthly kWh already includes the running share and days per week;
+  // apply the same share to the "what if" hours so the numbers agree.
+  const plainKwh = (wattage * quantity * currentHours * 30) / 1000;
+  const share = tip.appliance_monthly_kwh && plainKwh > 0 ? Math.min(1, tip.appliance_monthly_kwh / plainKwh) : 1;
+  const newMonthlyKwh = ((wattage * quantity * newHours * 30) / 1000) * share;
+  const monthlyKwhSaved = ((wattage * quantity * reductionHours * 30) / 1000) * share;
   const estimatedSavings = tip.estimated_monthly_savings || 0;
 
   const impliedRate =

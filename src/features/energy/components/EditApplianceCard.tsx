@@ -46,6 +46,8 @@ export function EditApplianceCard({
             wattage_watts: appliance.wattage_watts,
             daily_usage_hours: appliance.daily_usage_hours,
             quantity: appliance.quantity ?? 1,
+            duty_cycle_percent: appliance.duty_cycle_percent ?? 100,
+            days_per_week: appliance.days_per_week ?? 7,
             icon: appliance.icon,
           }}
           submitLabel="Save Changes"

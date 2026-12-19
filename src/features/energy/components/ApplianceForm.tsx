@@ -10,8 +10,13 @@ import {
 } from "../schemas/appliance.schema";
 import {
   DAYS_PER_MONTH,
+  DEFAULT_DAYS_PER_WEEK,
+  DEFAULT_DUTY_CYCLE_PERCENT,
+  DUTY_CYCLE_PRESETS,
   estimateMonthlyKwh,
   formatPeso,
+  suggestedDutyCycle,
+  usageDaysPerMonth,
 } from "../utils/estimates";
 import { formatUsage, MAX_DAILY_HOURS, splitHours, toHours } from "../utils/usage";
 import { Button } from "@/components/ui/button";
@@ -57,6 +62,8 @@ export function ApplianceForm({
       wattage_watts: 0,
       daily_usage_hours: 0,
       quantity: 1,
+      duty_cycle_percent: DEFAULT_DUTY_CYCLE_PERCENT,
+      days_per_week: DEFAULT_DAYS_PER_WEEK,
       icon: "plug",
       ...defaultValues,
     },
@@ -67,11 +74,21 @@ export function ApplianceForm({
   const hours = useWatch({ control, name: "daily_usage_hours" });
   const quantity = useWatch({ control, name: "quantity" });
   const selectedCategory = useWatch({ control, name: "category" });
+  const name = useWatch({ control, name: "name" });
+  const dutyCycle = useWatch({ control, name: "duty_cycle_percent" });
+  const daysPerWeek = useWatch({ control, name: "days_per_week" });
 
   const safeWattage = Number(wattage) || 0;
   const safeHours = Number(hours) || 0;
   const safeQuantity = Number(quantity) || 0;
-  const liveKwh = estimateMonthlyKwh(safeWattage, safeHours, safeQuantity);
+  const safeDuty = Number(dutyCycle) || DEFAULT_DUTY_CYCLE_PERCENT;
+  const safeDays = Number(daysPerWeek) || DEFAULT_DAYS_PER_WEEK;
+  const liveKwh = estimateMonthlyKwh(safeWattage, safeHours, safeQuantity, safeDuty, safeDays);
+  const suggestion = suggestedDutyCycle(name);
+  const setDuty = (value: number) =>
+    setValue("duty_cycle_percent", value, { shouldValidate: true, shouldDirty: true });
+  const setDays = (value: number) =>
+    setValue("days_per_week", value, { shouldValidate: true, shouldDirty: true });
   const hasEstimate = liveKwh > 0;
 
   const usage = splitHours(safeHours);
@@ -266,6 +283,105 @@ export function ApplianceForm({
             </p>
           )}
         </div>
+
+        <div className="space-y-2 md:col-span-2 rounded-xl border border-border p-3">
+          <Label
+            htmlFor="duty-cycle"
+            className="text-xs font-medium text-muted-foreground tracking-wider"
+          >
+            Running time at full power
+          </Label>
+          <p className="text-xs text-muted-foreground">
+            Refrigerators and aircons switch their compressor on and off (inverter models slow down),
+            so they don&apos;t use full watts the whole time they&apos;re on. Keep 100% for TVs, fans,
+            lights and most other appliances.
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            {DUTY_CYCLE_PRESETS.map((preset) => (
+              <Button
+                key={preset.key}
+                type="button"
+                size="sm"
+                variant={safeDuty === preset.percent ? "default" : "outline"}
+                aria-pressed={safeDuty === preset.percent}
+                onClick={() => setDuty(preset.percent)}
+                disabled={isLoading}
+                className="rounded-lg"
+              >
+                {preset.label} · {preset.percent}%
+              </Button>
+            ))}
+            <div className="relative w-24">
+              <Input
+                id="duty-cycle"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={100}
+                step={1}
+                onFocus={(e) => e.currentTarget.select()}
+                {...register("duty_cycle_percent", { valueAsNumber: true })}
+                className="rounded-lg pr-7"
+              />
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground">
+                %
+              </span>
+            </div>
+          </div>
+          {errors.duty_cycle_percent ? (
+            <p className="text-xs text-destructive font-medium">
+              {errors.duty_cycle_percent.message}
+            </p>
+          ) : (
+            suggestion &&
+            safeDuty !== suggestion.percent && (
+              <p className="text-xs text-amber-800 dark:text-amber-200">
+                A typical {suggestion.label.toLowerCase()} runs at full power about {suggestion.percent}%
+                of the time.{" "}
+                <button
+                  type="button"
+                  className="font-medium underline underline-offset-2"
+                  onClick={() => setDuty(suggestion.percent)}
+                >
+                  Use {suggestion.percent}%
+                </button>
+              </p>
+            )
+          )}
+        </div>
+
+        <div className="space-y-2 md:col-span-2">
+          <Label className="text-xs font-medium text-muted-foreground tracking-wider">
+            Days used per week
+          </Label>
+          <input type="hidden" {...register("days_per_week", { valueAsNumber: true })} />
+          <div role="group" aria-label="Days used per week" className="flex flex-wrap gap-1.5">
+            {[1, 2, 3, 4, 5, 6, 7].map((day) => (
+              <Button
+                key={day}
+                type="button"
+                size="sm"
+                variant={safeDays === day ? "default" : "outline"}
+                aria-pressed={safeDays === day}
+                aria-label={day === 7 ? "Every day" : `${day} ${day === 1 ? "day" : "days"} a week`}
+                onClick={() => setDays(day)}
+                disabled={isLoading}
+                className="rounded-lg min-w-10"
+              >
+                {day === 7 ? "7 (every day)" : day}
+              </Button>
+            ))}
+          </div>
+          {errors.days_per_week ? (
+            <p className="text-xs text-destructive font-medium">
+              {errors.days_per_week.message}
+            </p>
+          ) : (
+            <p className="text-xs text-muted-foreground">
+              Not used every day? A washing machine used only on weekends is 2 days.
+            </p>
+          )}
+        </div>
       </div>
 
       <div
@@ -290,7 +406,10 @@ export function ApplianceForm({
             <p className="text-xs opacity-80">
               {safeWattage} W × {safeQuantity}{" "}
               {safeQuantity === 1 ? "unit" : "units"} × {formatUsage(safeHours)} a day ×{" "}
-              {DAYS_PER_MONTH} days
+              {safeDuty < 100 && `${safeDuty}% running time × `}
+              {safeDays === 7
+                ? `${DAYS_PER_MONTH} days`
+                : `${Number(usageDaysPerMonth(safeDays).toFixed(1))} days (${safeDays} a week)`}
               {electricityRate !== undefined &&
                 ` × ₱${electricityRate.toFixed(2)} per kWh`}
             </p>

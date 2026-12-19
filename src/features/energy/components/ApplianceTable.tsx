@@ -21,6 +21,25 @@ function QuantityBadge({ quantity }: Readonly<{ quantity?: number }>) {
   );
 }
 
+/** "40% running · 5 days/wk" when the appliance doesn't run full power every day */
+function RunningPattern({ app }: Readonly<{ app: ApplianceResponse }>) {
+  const duty = app.duty_cycle_percent ?? 100;
+  const days = app.days_per_week ?? 7;
+  const parts = [
+    ...(duty < 100 ? [`${duty}% running`] : []),
+    ...(days < 7 ? [`${days} ${days === 1 ? "day" : "days"}/wk`] : []),
+  ];
+  if (!parts.length) return null;
+  return (
+    <span
+      className="block text-xs text-muted-foreground/80"
+      title="Running time at full power and days used per week, from your appliance details"
+    >
+      {parts.join(" · ")}
+    </span>
+  );
+}
+
 /** Rank number by monthly consumption; blank for paused appliances */
 function RankBadge({ rank }: Readonly<{ rank?: number }>) {
   return (
@@ -170,6 +189,7 @@ export function ApplianceTable({
 
                       <td className="px-6 py-4 text-right text-muted-foreground">
                         {formatUsage(app.daily_usage_hours)}
+                        <RunningPattern app={app} />
                       </td>
 
                       <td className="px-6 py-4 text-right">
@@ -291,6 +311,7 @@ export function ApplianceTable({
                       <span className="font-medium text-foreground">
                         {formatUsage(app.daily_usage_hours)}/day
                       </span>
+                      <RunningPattern app={app} />
                     </div>
 
                     <div>

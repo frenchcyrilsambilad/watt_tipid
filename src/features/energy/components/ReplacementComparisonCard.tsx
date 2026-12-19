@@ -9,6 +9,7 @@ import { FormSelect } from "@/shared/ui/FormSelect";
 import { FormError } from "@/shared/ui/FormError";
 import { getAxiosErrorMessage } from "@/shared/utils/error";
 import { ApplianceResponse, ReferenceSource } from "../types/types";
+import { usageFactor } from "../utils/estimates";
 import { RecommendationCard, ReplacementRecommendations } from "./ReplacementRecommendations";
 import { SIZE_UNIT, capacityKindFor, hasSuggestions, loadSaved, saveSaved, sizesDiffer, wattsFromMonthlyKwh } from "../utils/replacement";
 
@@ -53,11 +54,14 @@ function ComparisonForm({ appliance }: Readonly<{ appliance: ApplianceResponse }
   const unit = kind ? SIZE_UNIT[kind] : null;
   const noun = kind === "fridge" ? "refrigerator" : kind === "ac" ? "air conditioner" : "appliance";
   const hours = appliance.daily_usage_hours;
-  const recordedKwh = (appliance.wattage_watts * hours * 30) / 1000;
+  const duty = appliance.duty_cycle_percent ?? 100;
+  const days = appliance.days_per_week ?? 7;
+  const share = usageFactor(duty, days);
+  const recordedKwh = (appliance.wattage_watts * hours * 30 * share) / 1000;
   const sizeMismatch = sizesDiffer(Number(values.currentSize), Number(values.newSize));
   // Typing the new model's label kWh fills in its average watts at the saved hours
   const changeLabelKwh = (value: string) => {
-    const watts = wattsFromMonthlyKwh(Number(value), hours);
+    const watts = wattsFromMonthlyKwh(Number(value), hours, share);
     setValues((previous) => ({ ...previous, labelKwh: value, ...(watts != null ? { watts: String(watts) } : {}) }));
     comparison.reset();
   };
@@ -92,13 +96,15 @@ function ComparisonForm({ appliance }: Readonly<{ appliance: ApplianceResponse }
     <div className="space-y-4">
       <p className="text-sm">
         Your current {noun}: {appliance.wattage_watts} W × {hours} hours a day × {appliance.quantity ?? 1} unit(s)
-        ≈ {kwh(recordedKwh)} per unit in 30 days. Correct these in your appliance record before comparing.
+        {duty < 100 && <> × {duty}% running time</>}
+        {days < 7 && <> × {days} days a week</>}
+        {" "}≈ {kwh(recordedKwh)} per unit in 30 days. Correct these in your appliance record before comparing.
       </p>
       {kind === "fridge" && (
         <p className="text-xs text-muted-foreground">
-          A refrigerator&apos;s compressor turns on and off, so nameplate watts × 24 hours overstates its use. If you know your
-          current refrigerator&apos;s label or meter reading in kWh per month, set its watts to that number ÷ 0.72 in your
-          appliance list (for example, 45 kWh ÷ 0.72 = 62.5 W).
+          A refrigerator&apos;s compressor turns on and off, so nameplate watts × 24 hours overstates its use. In your
+          appliance list, set its running time at full power (about 40% is typical). If you know its label or meter reading
+          in kWh per month, you can instead set its watts to that number ÷ 0.72 and keep 100% (for example, 45 kWh ÷ 0.72 = 62.5 W).
         </p>
       )}
       <form onSubmit={submit} className="space-y-3">
@@ -111,7 +117,7 @@ function ComparisonForm({ appliance }: Readonly<{ appliance: ApplianceResponse }
             </>
           )}
           <FormInput id="replacement-label-kwh" label={`New model's energy-label kWh per month (optional)`} type="number" min="0" max="10000" step="any" value={values.labelKwh} onChange={(e) => changeLabelKwh(e.target.value)} disabled={comparison.isPending} />
-          <FormInput id="replacement-watts" label="New model's average watts (W)" type="number" required min="0.01" max="10000" step="any" value={values.watts} onChange={(e) => change("watts", e.target.value)} disabled={comparison.isPending} />
+          <FormInput id="replacement-watts" label={share < 1 ? "New model's rated watts (W), same running time as yours" : "New model's average watts (W)"} type="number" required min="0.01" max="10000" step="any" value={values.watts} onChange={(e) => change("watts", e.target.value)} disabled={comparison.isPending} />
           <FormInput id="replacement-cost" label="Total purchase cost for all units (PHP, optional)" type="number" min="0" max="10000000" step="0.01" value={values.cost} onChange={(e) => change("cost", e.target.value)} disabled={comparison.isPending} />
           <FormInput id="replacement-age" label="Age of current appliance (years, optional)" type="number" min="0" max="100" step="0.1" value={values.age} onChange={(e) => change("age", e.target.value)} disabled={comparison.isPending} />
           <FormInput id="replacement-source" label="Source / energy label model (optional)" maxLength={160} value={values.source} onChange={(e) => change("source", e.target.value)} disabled={comparison.isPending} />
@@ -122,9 +128,9 @@ function ComparisonForm({ appliance }: Readonly<{ appliance: ApplianceResponse }
             These sizes differ by more than 15%. For a fair result, compare a new {noun} of about the same size ({values.currentSize} {unit}).
           </p>
         )}
-        {values.labelKwh && wattsFromMonthlyKwh(Number(values.labelKwh), hours) != null && (
+        {values.labelKwh && wattsFromMonthlyKwh(Number(values.labelKwh), hours, share) != null && (
           <p className="text-xs text-muted-foreground">
-            {values.labelKwh} kWh a month at {hours} hours a day ≈ {wattsFromMonthlyKwh(Number(values.labelKwh), hours)} W average, filled in above.
+            {values.labelKwh} kWh a month at {hours} hours a day ≈ {wattsFromMonthlyKwh(Number(values.labelKwh), hours, share)} W average, filled in above.
           </p>
         )}
         <p className="text-xs text-muted-foreground">Match capacity and operating conditions. For refrigerators and inverter air conditioners, maximum rated watts × all hours plugged in can overestimate use. Check the <a className="underline" href="https://pelp.eumb.ph/product-list" target="_blank" rel="noopener noreferrer">DOE energy-label directory</a> or use measured average power.</p>
