@@ -55,6 +55,8 @@ export const DUTY_CYCLE_PRESETS: readonly DutyCyclePreset[] = [
 export function suggestedDutyCycle(name: string | undefined): DutyCyclePreset | null {
   const text = (name ?? "").toLowerCase();
   const find = (key: DutyCyclePreset["key"]) => DUTY_CYCLE_PRESETS.find((p) => p.key === key) ?? null;
+  // "Refrigerator (average draw)" and similar already include cycling in their watts
+  if (/\baverage\b|\bavg\b/.test(text)) return null;
   if (/\b(ref|fridge|freezer)|refriger/.test(text)) return find("fridge");
   if (/air ?con|\bac\b|\baircon|split ?type|window ?type/.test(text)) {
     return /non[- ]?inverter/.test(text) ? find("ac") : /inverter/.test(text) ? find("inverter-ac") : find("ac");

@@ -39,5 +39,8 @@ test('typical running share is suggested from the appliance name', () => {
   assert.equal(suggestedDutyCycle('Window type AC non-inverter')?.percent, 85);
   assert.equal(suggestedDutyCycle('Aircon 1.0 HP')?.percent, 85);
   assert.equal(suggestedDutyCycle('LED TV'), null);
+  // Average-draw presets already include cycling, so no suggestion (it would count cycling twice)
+  assert.equal(suggestedDutyCycle('Refrigerator (average draw)'), null);
+  assert.equal(suggestedDutyCycle('Ref avg 7 cu ft'), null);
   assert.equal(suggestedDutyCycle('Electric fan'), null);
 });
